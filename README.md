@@ -9,7 +9,7 @@
   <a href="https://github.com/crisandrews/claude-whatsapp/stargazers"><img src="https://img.shields.io/github/stars/crisandrews/claude-whatsapp?style=for-the-badge&color=blue" alt="Stars"></a>
   <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/crisandrews/claude-whatsapp/main/.github/clone-count.json&style=for-the-badge" alt="Clones">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge" alt="MIT License"></a>
-  <img src="https://img.shields.io/badge/node-%E2%89%A5%2018-blue?style=for-the-badge&logo=node.js&logoColor=white" alt="Node ≥ 18">
+  <img src="https://img.shields.io/badge/node-%E2%89%A5%2022-blue?style=for-the-badge&logo=node.js&logoColor=white" alt="Node ≥ 22">
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-blue?style=for-the-badge" alt="Platform">
 </p>
 
@@ -45,7 +45,7 @@ This plugin fills that gap. It connects your WhatsApp number directly to Claude 
 
 ## [Prerequisites](#prerequisites)
 
-- [Node.js](https://nodejs.org/) v18+
+- [Node.js](https://nodejs.org/) v22+
 
 ## [Quick Setup](#quick-setup)
 
