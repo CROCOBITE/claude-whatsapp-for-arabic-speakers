@@ -16,6 +16,7 @@
     "tsx": "^4.19.0",
     "@huggingface/transformers": "^4.0.0",
     "ogg-opus-decoder": "*",
-    "better-sqlite3": "^12.9.0"
+    "better-sqlite3": "^12.9.0",
+    "msedge-tts": "2.1.1"
   }
 }
