@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "start": "node bootstrap.mjs",
-    "test": "node --test tests/*.test.ts"
+    "test": "node --test tests/*.test.ts",
+    "daemon": "node daemon.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.0",

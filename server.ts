@@ -189,6 +189,9 @@ function detectProjectDir(): string | undefined {
   return undefined
 }
 
+/** Headless daemon: runs without Claude Code (see daemon.mjs). */
+const DAEMON_MODE = process.env.WHATSAPP_DAEMON === '1'
+
 const PROJECT_DIR = process.env.CLAUDE_PROJECT_DIR || detectProjectDir()
 const CHANNEL_DIR = PROJECT_DIR
   ? path.join(PROJECT_DIR, '.whatsapp')
@@ -6057,32 +6060,48 @@ function shutdown() {
   setTimeout(() => process.exit(0), 2000)
 }
 
-process.stdin.on('end', shutdown)
-process.stdin.on('close', shutdown)
 process.on('SIGTERM', shutdown)
 process.on('SIGINT', shutdown)
 
-// Parent-death watchdog: stdin handlers above don't fire reliably when the MCP
-// SDK consumes process.stdin in paused mode. PPID changes only when the parent
-// exits and we get reparented (to launchd/init on Unix), so it's a bulletproof
-// signal of "Claude Code died, time to clean up".
-const ORIGINAL_PPID = process.ppid
-const ppidWatchdog: any = setInterval(() => {
-  if (process.ppid !== ORIGINAL_PPID) {
-    syslog(`parent process exited (ppid ${ORIGINAL_PPID} → ${process.ppid}), shutting down`)
-    shutdown()
-  }
-}, 5000)
-if (typeof ppidWatchdog?.unref === 'function') ppidWatchdog.unref()
+if (!DAEMON_MODE) {
+  process.stdin.on('end', shutdown)
+  process.stdin.on('close', shutdown)
+
+  // Parent-death watchdog: stdin handlers above don't fire reliably when the MCP
+  // SDK consumes process.stdin in paused mode. PPID changes only when the parent
+  // exits and we get reparented (to launchd/init on Unix), so it's a bulletproof
+  // signal of "Claude Code died, time to clean up".
+  // In daemon mode there is no Claude Code parent: the service manager or
+  // daemon.mjs owns the process and stops it with SIGTERM.
+  const ORIGINAL_PPID = process.ppid
+  const ppidWatchdog: any = setInterval(() => {
+    if (process.ppid !== ORIGINAL_PPID) {
+      syslog(`parent process exited (ppid ${ORIGINAL_PPID} → ${process.ppid}), shutting down`)
+      shutdown()
+    }
+  }, 5000)
+  if (typeof ppidWatchdog?.unref === 'function') ppidWatchdog.unref()
+}
 
 // ---------------------------------------------------------------------------
 // Start
 // ---------------------------------------------------------------------------
 async function main() {
-  // Start MCP server FIRST — must respond to handshake immediately
-  const transport = new StdioServerTransport()
-  await mcp.connect(transport)
-  attachPermissionRequestInterceptor(transport)
+  if (DAEMON_MODE) {
+    // No Claude Code on the other end: keep WhatsApp connected and every
+    // inbound message indexed, and log what would have gone to the agent.
+    // The daemon keeps the single-instance lock, so a Claude Code session
+    // started meanwhile waits and takes over once the daemon stops.
+    ;(mcp as any).notification = async (n: { method: string; params?: { content?: string } }) => {
+      syslog(`daemon: ${n.method}${n.params?.content ? ` — ${String(n.params.content).slice(0, 120).replace(/\s+/g, ' ')}` : ''}`)
+    }
+    syslog(`daemon mode: running without Claude Code (pid ${process.pid})`)
+  } else {
+    // Start MCP server FIRST — must respond to handshake immediately
+    const transport = new StdioServerTransport()
+    await mcp.connect(transport)
+    attachPermissionRequestInterceptor(transport)
+  }
 
   // Try to load Baileys and other heavy deps
   const ready = await loadDeps()

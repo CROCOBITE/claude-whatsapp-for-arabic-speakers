@@ -365,7 +365,7 @@ Full migration walkthrough in [docs/configuration.md#auth-migration](docs/config
 
 > *Full recipes (launchd, systemd, Task Scheduler) in [docs/operations.md#background-service](docs/operations.md#background-service).*
 
-To keep your WhatsApp agent running permanently, wrap Claude Code with your platform's process manager:
+To keep your WhatsApp agent running permanently, wrap Claude Code with your platform's process manager, or run the connection on its own with the headless daemon: `node daemon.mjs --dir <agent-folder>` (see [docs/operations.md#headless-daemon-no-claude-code](docs/operations.md#headless-daemon-no-claude-code)).
 
 **macOS (launchd)** — create a `com.whatsapp-agent.plist` under `~/Library/LaunchAgents/` that runs `claude --dangerously-load-development-channels plugin:whatsapp@claude-whatsapp --dangerously-skip-permissions` with `RunAtLoad` and `KeepAlive` set.
 
