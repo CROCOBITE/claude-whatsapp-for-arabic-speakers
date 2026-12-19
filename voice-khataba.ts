@@ -166,7 +166,15 @@ export const edgeSynth: Synth = async (text, outFile, opts) => {
     throw new Error('msedge-tts is not installed: run `npm install msedge-tts`')
   })
   const o = { ...DEFAULT_VOICE, ...opts }
-  const tts = new mod.MsEdgeTTS()
+  // The WebSocket ignores HTTPS_PROXY by itself; behind a proxy, hand it an agent.
+  const proxy = process.env.HTTPS_PROXY || process.env.https_proxy
+  let agent: unknown
+  if (proxy) {
+    const pa: any = await import('https-proxy-agent').catch(() => null)
+    if (!pa) throw new Error('HTTPS_PROXY is set: run `npm install https-proxy-agent` so the voice can pass the proxy')
+    agent = new pa.HttpsProxyAgent(proxy)
+  }
+  const tts = new mod.MsEdgeTTS(agent ? { agent } : undefined)
   await tts.setMetadata(o.voice, mod.OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3 ?? 'audio-24khz-96kbitrate-mono-mp3')
   // msedge-tts wraps the input in its own SSML without escaping it.
   const { audioStream } = await tts.toStream(escapeXml(text), { rate: o.rate, pitch: o.pitch })

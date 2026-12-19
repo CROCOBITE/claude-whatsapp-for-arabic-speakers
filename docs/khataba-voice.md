@@ -24,7 +24,7 @@ node voice-khataba.ts "السَّلَامُ عَلَيْكُمْ وَرَحْم�
 - Show the plan without making audio: `--plan`.
 - ElevenLabs instead of Salma: `--provider elevenlabs`, with `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` set (`ELEVENLABS_MODEL_ID` is optional).
 
-Requires ffmpeg.
+Requires ffmpeg. Behind an HTTPS proxy, the Edge voice also needs the optional `https-proxy-agent` package.
 
 ## Limits
 

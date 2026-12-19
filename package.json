@@ -18,5 +18,8 @@
     "ogg-opus-decoder": "*",
     "better-sqlite3": "^12.9.0",
     "msedge-tts": "2.1.1"
+  },
+  "optionalDependencies": {
+    "https-proxy-agent": "7.0.6"
   }
 }
