@@ -26,7 +26,7 @@ Everything you need to let someone DM the bot, lock access down when you're done
 | `/whatsapp:access deny <code>` | Reject a pending pairing. |
 | `/whatsapp:access allow <jid>` | Add a user directly (skip the pairing dance). |
 | `/whatsapp:access revoke <jid>` | Remove a user from `allowFrom`. |
-| `/whatsapp:access policy <mode>` | Set DM policy: `pairing`, `allowlist`, or `disabled`. |
+| `/whatsapp:access policy <mode>` | Set DM policy: `pairing`, `allowlist`, `assistant`, or `disabled`. |
 | `/whatsapp:access show-owner` | Print the cross-chat owner JIDs. |
 | `/whatsapp:access set-owner <jid>` | Designate a JID as an owner (must already be allowlisted). |
 | `/whatsapp:access show-scope <chat>` | Print the effective history scope for a chat. |
@@ -68,7 +68,7 @@ Set with `/whatsapp:access policy <mode>`.
 | `allowlist` | | Message dropped silently. Nothing leaves the bot. |
 | `disabled` | | Every DM dropped — even from allowlisted contacts. Hard kill-switch. |
 
-`pairing` is the right choice while you're building or onboarding people. `allowlist` is right once the set of allowed contacts is stable. `disabled` is for "take the bot off the air without unlinking the session" — e.g. while traveling.
+`pairing` is the right choice while you're building or onboarding people. `allowlist` is right once the set of allowed contacts is stable. `disabled` is for "take the bot off the air without unlinking the session" — e.g. while traveling. `assistant` is for a personal assistant on your own number: DMs from people not on the allowlist are kept for you (indexed with `meta.held = "true"`, searchable and in the transcripts) while the sender gets nothing back — no pairing code, typing indicator or ack — and the agent gets no turn for them. Media from these senders is not downloaded.
 
 > Changing `dmPolicy` does not erase `allowFrom`. A flip back to `pairing` or `allowlist` picks up the same allowlist you had before.
 

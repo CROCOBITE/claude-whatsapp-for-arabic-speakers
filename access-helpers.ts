@@ -125,3 +125,28 @@ export function canApprovePermission(access: AccessView, senderId: string): bool
 export function newGroupAutoRegistration(): { requireMention: boolean; allowFrom: string[] } {
   return { requireMention: true, allowFrom: [] }
 }
+
+// ---------------------------------------------------------------------------
+// DMs from senders who are not on the allowlist
+// ---------------------------------------------------------------------------
+export type DmPolicy = 'pairing' | 'allowlist' | 'disabled' | 'assistant'
+
+/**
+ * What happens to a DM from someone not on the allowlist.
+ *  - pairing:   reply with a pairing code (initial capture of JIDs).
+ *  - allowlist: drop silently.
+ *  - disabled:  drop (the gate already dropped everything earlier).
+ *  - assistant: HOLD — keep the message (indexed, logged) for the owner, send
+ *               nothing to the sender: no pairing code, no typing indicator,
+ *               no ack reaction, and do not forward it to the agent as a
+ *               normal inbound. Replies to a held sender only ever go out
+ *               after the owner approves them.
+ * The bot's own account is never paired or held: its JID can arrive here via
+ * cross-device sync or receipt echoes.
+ */
+export function unknownDmAction(policy: DmPolicy, senderIsSelf: boolean): 'pair' | 'hold' | 'drop' {
+  if (senderIsSelf) return 'drop'
+  if (policy === 'pairing') return 'pair'
+  if (policy === 'assistant') return 'hold'
+  return 'drop'
+}

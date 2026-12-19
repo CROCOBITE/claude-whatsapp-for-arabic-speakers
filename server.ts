@@ -59,7 +59,7 @@ import { writeInboundMarker } from './marker.js'
 import { writeRequestEnvelope } from './envelope.js'
 import { buildChannelMeta } from './channel-meta.js'
 import { downloadMedia, findMediaNode, reviveStoredMessage, forEachIsolated, downloadFailedSuffix, MediaDownloadError } from './media-download.js'
-import { permissionApprovers, canApprovePermission, newGroupAutoRegistration, isOwnerDmCommandText, parseOwnerDmCommand, ownerDmMutationsActive } from './access-helpers.js'
+import { permissionApprovers, canApprovePermission, newGroupAutoRegistration, isOwnerDmCommandText, parseOwnerDmCommand, ownerDmMutationsActive, unknownDmAction, type DmPolicy } from './access-helpers.js'
 import {
   ContactRequestRegistry,
   REQUEST_TTL_MS,
@@ -627,7 +627,7 @@ interface PendingEntry {
 }
 
 interface AccessState {
-  dmPolicy: 'pairing' | 'allowlist' | 'disabled'
+  dmPolicy: DmPolicy
   allowFrom: string[]
   // JIDs of the cross-chat owner(s). Stored as an array because the same human
   // can appear under multiple JID formats (@lid vs @s.whatsapp.net); both are
@@ -725,7 +725,7 @@ function saveAccess(state: AccessState) {
 // ---------------------------------------------------------------------------
 // Gate – decides what to do with an inbound message
 // ---------------------------------------------------------------------------
-type GateResult = 'deliver' | 'pair' | 'drop'
+type GateResult = 'deliver' | 'pair' | 'hold' | 'drop'
 
 interface GateMentions {
   mentioned: string[]
@@ -781,16 +781,10 @@ function gate(
 
   if (isGroup) return 'drop'
 
-  // DM from unknown sender
-  if (access.dmPolicy === 'allowlist') return 'drop'
-  if (access.dmPolicy === 'pairing') {
-    // Never pair the owner with themselves. Their own JID can arrive on this
-    // path via cross-device sync / receipt echoes where fromMe is false.
-    if (matchesBot(senderId) || matchesBot(chatId)) return 'drop'
-    return 'pair'
-  }
-
-  return 'drop'
+  // DM from unknown sender. Never pair or hold the owner's own account: their
+  // JID can arrive on this path via cross-device sync / receipt echoes where
+  // fromMe is false.
+  return unknownDmAction(access.dmPolicy, matchesBot(senderId) || matchesBot(chatId))
 }
 
 // ---------------------------------------------------------------------------
@@ -1615,6 +1609,13 @@ async function handleInbound(msg: proto.IWebMessageInfo) {
 
   if (isGroup && access.groups[chatId]?.imagesOnly && !hasImage(msg)) return
 
+  // Assistant policy, unknown sender: keep the message for the owner and send
+  // the sender nothing (no typing indicator, ack, pairing code or agent turn).
+  if (result === 'hold') {
+    await holdInbound(msg, chatId, senderId, pushName, messageId)
+    return
+  }
+
   // Show "typing..." indicator while Claude processes the message
   try { await sock!.sendPresenceUpdate('composing', chatId) } catch {}
 
@@ -2351,6 +2352,34 @@ async function extractMessage(msg: proto.IWebMessageInfo): Promise<{ text: strin
   // Fallback
   const msgType = getContentType(m) || 'unknown'
   return { text: `[${msgType} message received]`, meta }
+}
+
+// ---------------------------------------------------------------------------
+// Held inbound (dmPolicy "assistant")
+// ---------------------------------------------------------------------------
+// A DM from someone not on the allowlist is indexed with meta.held = "true" and
+// logged, so search, export and the owner's review see it, but nothing is sent
+// back and the agent gets no turn for it. Text only: media from strangers is
+// not downloaded (it is described by type instead).
+async function holdInbound(msg: proto.IWebMessageInfo, chatId: string, senderId: string, pushName: string, messageId: string) {
+  const raw = rawInboundText(msg)
+  const media = findMediaNode(msg.message)
+  const meta: Record<string, string> = { held: 'true', held_reason: 'unknown_sender' }
+  if (media) meta.attachment_kind = media.type
+  const text = raw || (media ? `[${media.type} message received — not downloaded from an unknown sender]` : '[message received]')
+  indexMessage({
+    id: messageId,
+    chat_id: chatId,
+    sender_id: senderId,
+    push_name: pushName,
+    ts: Math.floor((msg.messageTimestamp as number) || Date.now() / 1000),
+    direction: 'in',
+    text,
+    meta,
+    raw_message: msg,
+  })
+  logConversation('in', inboundSenderLabel(pushName, senderId), text, meta)
+  syslog(`held DM from unknown sender ${senderId} (message ${messageId})`)
 }
 
 // ---------------------------------------------------------------------------
