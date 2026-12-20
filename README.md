@@ -116,6 +116,8 @@ Now only your approved contacts can reach Claude.
 
 In-depth guides, each with worked examples end-to-end. The README is the at-a-glance reference; these pages are where the tutorials live.
 
+**Project site and management files (English / العربية):** [crocobite.github.io/claude-whatsapp-for-arabic-speakers](https://crocobite.github.io/claude-whatsapp-for-arabic-speakers/) · [docs/pm/](docs/pm/) — charter, scope baseline, plan, status and real-device tests, research notes.
+
 **Setup & access**
 
 - **[docs/access.md](docs/access.md)** — DM access tutorial: pairing flow, the three policies, JID formats, recovery.

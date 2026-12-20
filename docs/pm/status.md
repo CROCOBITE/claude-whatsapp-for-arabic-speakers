@@ -1,0 +1,56 @@
+# Baselines and status · الخُطُوطُ المَرْجِعِيَّةُ وَالحَالَةُ
+
+*Status date / تَارِيخُ الحَالَةِ: 20 Dec 2026 · ٢٠ دِيسَمْبِرَ ٢٠٢٦*
+
+## Baselines · الخُطُوطُ المَرْجِعِيَّةُ
+
+| # | Baseline (EN) | الخَطُّ (AR) | Status · الحَالَةُ |
+|---|---|---|---|
+| **B0** | WhatsApp, Salma's voice, TV screen, Siri — due **15 Jan 2027** (review 1 Jan) | الوَاتْسَاب، وَصَوْتُ سَلْمَى، وَشَاشَةُ التِّلْفَازِ، وَ«سِيرِي» — المَوْعِدُ ١٥ يَنَايِرَ ٢٠٢٧ | **Code complete, 184/184 tests pass. Real-device acceptance not started.** · اكْتَمَلَ الكُودُ، وَبَقِيَتْ تَجْرِبَةُ الأَجْهِزَةِ الحَقِيقِيَّةِ. |
+| B1 | Messenger + external Postgres mirror (CR-01, option A) | «مَاسِنْجَر» وَنَسْخُ البَيَانَاتِ إِلَى «بُوسْتْجِرِيس» | Not started; Meta API research first · لَمْ يَبْدَأْ |
+| B2 | Meta apps (Instagram…) | تَطْبِيقَاتُ «مِيتَا» | Not started · لَمْ يَبْدَأْ |
+| B3 | Google apps (Gmail, Chat…) | تَطْبِيقَاتُ «جُوجِل» | Not started · لَمْ يَبْدَأْ |
+| B4 | Any channel via API or MCP | أَيُّ قَنَاةٍ بِوَاجِهَةٍ أَوْ مُوَصِّلٍ | Not started · لَمْ يَبْدَأْ |
+
+## Baseline 0 work packages · حُزَمُ الخَطِّ «صِفْر»
+
+✅ built and unit-tested · 🔶 built, waits for a real device · ⏳ not done
+
+| WBS | Package | State | Where |
+|---|---|---|---|
+| 1.1–1.4 | Charter, WBS, risks, change log | ✅ | [charter.en.md](charter.en.md) · [charter.ar.html](charter.ar.html) |
+| 2.1 | Node 22, Baileys 7.2.4 | ✅ | `package.json` |
+| 2.2 | Headless daemon | 🔶 | [operations.md](../operations.md#headless-daemon-no-claude-code) |
+| 2.3 | Assistant mode for strangers | ✅ | [access.md](../access.md) |
+| 2.4 | Arabic search without diacritics | ✅ | [search-export.md](../search-export.md) |
+| 3.1–3.4 | Drafts, self-chat approval, send guard | 🔶 | [human-first.md](../human-first.md) |
+| 4.1–4.4 | Q&A base, clarifying loop | ✅ | [qa-base.md](../qa-base.md) |
+| 5.1–5.4 | Brain (4 models), importance, spam, Fusha check | 🔶 needs API keys | [assistant-brain.md](../assistant-brain.md) |
+| 6.1–6.3 | TV feed, Arabic UI, key and privacy mode | ✅ | [tv.md](../tv.md) |
+| 6.4 | Test on the real Samsung TV | ⏳ | — |
+| 7.1–7.3 | Salma voice, waqf, broadcast sound, Mushaf spelling of «اللَّٰه» | ✅ | [voice-salma.md](../voice-salma.md) · [khataba-voice.md](../khataba-voice.md) |
+| 7.4 | Samples judged by ear | 🔶 spelling 4 chosen; reply samples pending | — |
+| 8.1 | Tests | ✅ 184/184 | `npm test` |
+| 8.2 | Run guide | ✅ | [operations.md](../operations.md) |
+| 8.3 | Siri / CarPlay guide | 🔶 | [siri-carplay.md](../siri-carplay.md) |
+| 8.4 | Release on GitHub | 🔶 PR open | — |
+
+**Change requests after approval** (logged and approved by the owner): voice replies («صوت / كلاهما CODE»), the secretary reply mode per person and per WhatsApp list, the Mushaf spelling of the word of Majesty. None moved the B0 date.
+
+## Real-device acceptance tests · اخْتِبَارَاتُ القَبُولِ عَلَى الأَجْهِزَةِ
+
+Run these in order. Use the **second number** first (ban risk), then your own number. Each line is one pass/fail.
+
+| # | Test (EN) | الاخْتِبَارُ (AR) | Pass when |
+|---|---|---|---|
+| T1 | Link the number: `node daemon.mjs --dir <agent-folder>`, scan the QR | رَبْطُ الرَّقْمِ وَمَسْحُ الرَّمْزِ | Connected, survives closing Claude Code |
+| T2 | A friend messages you; a draft arrives in your self-chat | يُرَاسِلُكَ صَدِيقٌ فَتَصِلُكَ مُسَوَّدَةٌ | Draft with a code; nothing sent to the friend |
+| T3 | 👍 the draft | تَضَعُ 👍 | Friend receives the text once |
+| T4 | Let the assistant's own message sit in the self-chat | رِسَالَةُ المُسَاعِدِ وَحْدَهَا | It never approves itself |
+| T5 | «صوت CODE» and «كلاهما CODE» | الرَّدُّ بِصَوْتِ سَلْمَى | Voice note plays on the phone; «اللَّٰه» sounds right |
+| T6 | «قائمة العائلة: صوت», then a family member writes | ضَبْطُ القَائِمَةِ | Prompt shows the saved mode (labels sync on your account) |
+| T7 | Open `http://<computer-ip>:8787/tv/?k=<key>` on the Samsung and Android TVs | فَتْحُ الشَّاشَةِ عَلَى التِّلْفَازَيْنِ | Page fills the screen, updates within seconds; «خصوصية» hides text |
+| T8 | In the car: "Hey Siri, read my WhatsApp messages", answer "نعم CODE" by voice | «سِيرِي» فِي السَّيَّارَةِ | Reply sent after your spoken approval |
+| T9 | Brain with a real key (`brain.provider`) | العَقْلُ بِمِفْتَاحٍ حَقِيقِيٍّ | Importance reason shown; reply fully diacritised |
+
+Record results in the PR or a GitHub issue; a failed line becomes a fix before 1 Jan.
