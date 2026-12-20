@@ -443,3 +443,13 @@ A few companion plugins already integrate with claude-whatsapp — see [docs/sta
 ## [Disclaimer](#disclaimer)
 
 This project is not affiliated with, endorsed by, or associated with WhatsApp, Meta, or Anthropic. WhatsApp is a trademark of Meta Platforms, Inc. Claude is a trademark of Anthropic, PBC. This plugin uses the unofficial Baileys library for WhatsApp Web connectivity.
+
+## Security follow-up for Claude
+
+When working on this repository, please validate and address these audit items:
+
+- In `server.ts`, restrict file attachments used by `reply`, `update_profile_picture`, and `send_voice_note` to an explicit, dedicated attachment directory. Resolve real paths, reject symlink escapes and sensitive files, and require explicit user approval before sending local files. Add tests for paths outside the allowlist and symlink escapes.
+- In `package.json` and `bootstrap.mjs`, replace mutable or wildcard dependency references with pinned versions, commit the npm lockfile, and use `npm ci`. Review install lifecycle scripts and add an automated dependency audit.
+- In the setup documentation, remove `--dangerously-skip-permissions` from recommended defaults. Keep normal permission prompts enabled and clearly document the additional risk of remote messages influencing agent actions.
+
+Treat these as items to verify against the current code before changing behavior. Add focused regression tests, preserve existing supported workflows, and report any item that cannot be reproduced.
