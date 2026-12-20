@@ -1,0 +1,150 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import http from 'node:http'
+import fs from 'node:fs'
+import { TvFeed, maskLabel, tvPage, tvHandler, tokenOk, newTvToken, reasonLabels } from '../tv.ts'
+import { parseAssistantOwnerCommand } from '../assistant.ts'
+
+function clock(start = Date.UTC(2026, 11, 20, 8, 0)) {
+  let t = start
+  return { now: () => t, advance: (ms: number) => { t += ms } }
+}
+
+test('feed: inbox, drafts, sent and counts', () => {
+  const c = clock()
+  const f = new TvFeed({ tz: 'UTC', now: c.now })
+  f.inbound({ chatId: 'a@s', name: 'Um Khalid (201001234567)', text: 'هل نؤجل الموعد؟', level: 1 })
+  f.inbound({ chatId: 'b@s', name: 'Mohamed', text: 'ضروري', level: 3 })
+  f.draftProposed({ code: 'd4k2', chatId: 'a@s', name: 'Um Khalid (201001234567)', text: 'نَعَمْ' })
+  let s = f.snapshot()
+  assert.equal(s.inbox.length, 2)
+  assert.equal(s.inbox[0].name, 'Mohamed', 'newest first')
+  assert.equal(s.inbox[1].status, 'draft')
+  assert.equal(s.draft?.code, 'd4k2')
+  assert.equal(s.draft?.inbound, 'هل نؤجل الموعد؟', 'the draft shows the message it answers')
+  assert.deepEqual(s.stats, { urgent: 1, drafts: 1, answered: 0, today: 2 })
+  assert.equal(s.inbox[0].time, '08:00')
+  f.sent({ chatId: 'a@s', name: 'Um Khalid', how: 'draft', text: 'نَعَمْ' })
+  f.draftClosed('d4k2')
+  s = f.snapshot()
+  assert.equal(s.draft, null)
+  assert.equal(s.stats.answered, 1)
+  assert.equal(s.inbox[1].status, 'answered')
+  c.advance(24 * 3600_000)
+  assert.deepEqual(f.snapshot().stats, { urgent: 0, drafts: 0, answered: 0, today: 0 }, 'counts start again each day')
+})
+
+test('feed: drafts the store no longer holds as pending drop off', () => {
+  const f = new TvFeed()
+  f.draftProposed({ code: 'aaaa', chatId: 'a', name: 'A', text: 'x' })
+  f.draftProposed({ code: 'bbbb', chatId: 'b', name: 'B', text: 'y' })
+  const s = f.snapshot((code) => code === 'bbbb')
+  assert.equal(s.draft?.code, 'bbbb')
+  assert.equal(s.pendingDrafts, 1)
+})
+
+test('feed: urgent takeover and reading strip expire', () => {
+  const c = clock()
+  const f = new TvFeed({ now: c.now, urgentMs: 60_000 })
+  f.urgent({ name: 'Mohamed', text: 'ضروري', reasons: ['words:ضروري', 'vip'] })
+  f.reading('نص', 10_000)
+  let s = f.snapshot()
+  assert.deepEqual(s.urgent?.reasons, ['«ضروري»', 'مِنَ المُهِمِّينَ'])
+  assert.equal(s.reading?.text, 'نص')
+  c.advance(30_000)
+  s = f.snapshot()
+  assert.ok(s.urgent)
+  assert.equal(s.reading, null)
+  c.advance(31_000)
+  assert.equal(f.snapshot().urgent, null)
+})
+
+test('privacy mode: no message text leaves the feed; numbers are always masked', () => {
+  const f = new TvFeed()
+  f.inbound({ chatId: 'a', name: 'Sara (201001234567)', text: 'سر', level: 2 })
+  f.draftProposed({ code: 'cccc', chatId: 'a', name: 'Sara (201001234567)', text: 'رد خاص' })
+  f.urgent({ name: 'Sara', text: 'سر عاجل', reasons: [] })
+  f.sent({ chatId: 'a', name: 'Sara', how: 'qa', text: 'جواب' })
+  f.reading('سر مقروء', 5000)
+  const open = JSON.stringify(f.snapshot())
+  assert.ok(!open.includes('201001234567'), 'full phone number never shown')
+  assert.ok(open.includes('سر'))
+  f.setPrivacy(true)
+  const hidden = JSON.stringify(f.snapshot())
+  for (const secret of ['سر', 'رد خاص', 'جواب', 'سر عاجل', 'سر مقروء']) assert.ok(!hidden.includes(secret), `"${secret}" hidden`)
+  assert.equal(maskLabel('+20 100 123 4567'), '\u2066+2010•••567\u2069')
+  assert.equal(maskLabel('Sara'), 'Sara')
+})
+
+test('owner command «خصوصية» toggles TV privacy', () => {
+  assert.deepEqual(parseAssistantOwnerCommand('خصوصية'), { action: 'privacy' })
+  assert.deepEqual(parseAssistantOwnerCommand('خُصُوصِيَّة'), { action: 'privacy' })
+  assert.deepEqual(parseAssistantOwnerCommand('privacy'), { action: 'privacy' })
+  assert.equal(parseAssistantOwnerCommand('الخصوصية مهمة'), null)
+})
+
+test('reason labels', () => {
+  assert.deepEqual(reasonLabels(['repeated:5', 'brain']), ['5 رَسَائِلَ فِي دَقَائِقَ', 'تَقْدِيرُ المُسَاعِدِ'])
+})
+
+test('page: RTL, ES5 polling, and stranger text only ever goes in as textContent', () => {
+  const html = tvPage()
+  assert.match(html, /<html lang="ar" dir="rtl">/)
+  assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(|new Function/.test(html), 'no HTML sinks')
+  const script = html.slice(html.indexOf('<script>'), html.indexOf('</script>'))
+  assert.ok(!/=>|\blet\b|\bconst\b|`|fetch\(/.test(script), 'ES5 only for old TV browsers')
+  assert.ok(script.includes('XMLHttpRequest'))
+  assert.ok(!/method\s*[:=]\s*['"]POST|open\('POST/.test(script), 'the page never writes')
+  assert.match(tvPage({ big: true }), /#dtext\{font-size:48px/)
+})
+
+test('token check', () => {
+  const t = newTvToken()
+  assert.ok(t.length >= 20)
+  assert.ok(tokenOk(t, t))
+  assert.ok(!tokenOk(t.slice(1), t))
+  assert.ok(!tokenOk('', t))
+  assert.ok(!tokenOk(null, t))
+})
+
+test('server: key required, GET only, read-only', async () => {
+  const token = newTvToken()
+  const f = new TvFeed()
+  f.inbound({ chatId: 'a', name: 'A', text: 'مرحبا', level: 1 })
+  const server = http.createServer(tvHandler({ token, snapshot: () => f.snapshot() }))
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()))
+  const port = (server.address() as any).port
+  const get = (p: string, method = 'GET') => new Promise<{ status: number; body: string; headers: http.IncomingHttpHeaders }>((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port, path: p, method }, (res) => {
+      let body = ''
+      res.on('data', (d) => (body += d))
+      res.on('end', () => resolve({ status: res.statusCode!, body, headers: res.headers }))
+    })
+    req.on('error', reject)
+    req.end()
+  })
+  try {
+    assert.equal((await get('/tv/')).status, 403)
+    assert.equal((await get('/tv/state?k=wrong')).status, 403)
+    assert.equal((await get(`/tv/state?k=${token}`, 'POST')).status, 405)
+    assert.equal((await get(`/tv/state?k=${token}`, 'DELETE')).status, 405)
+    const redirect = await get(`/tv?k=${token}`)
+    assert.equal(redirect.status, 302)
+    assert.equal(redirect.headers.location, `/tv/?k=${token}`)
+    const page = await get(`/tv/?k=${token}`)
+    assert.equal(page.status, 200)
+    assert.match(String(page.headers['content-security-policy']), /default-src 'none'/)
+    assert.equal(page.headers['cache-control'], 'no-store')
+    const state = await get(`/tv/state?k=${token}`)
+    assert.equal(state.status, 200)
+    assert.equal(JSON.parse(state.body).inbox[0].text, 'مرحبا')
+    assert.equal((await get(`/other?k=${token}`)).status, 404)
+  } finally {
+    server.close()
+  }
+})
+
+test('tripwire: tv.ts cannot reach WhatsApp', () => {
+  const src = fs.readFileSync(new URL('../tv.ts', import.meta.url), 'utf8')
+  for (const w of ['sendMessage', 'updateBlockStatus', 'sendPermits', 'proposeDraft', 'decide(', 'baileys']) assert.ok(!src.includes(w), `tv.ts must not mention ${w}`)
+})

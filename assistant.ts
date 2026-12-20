@@ -32,6 +32,7 @@ export type AssistantOwnerCommand =
   | { action: 'vip'; jid: string }
   | { action: 'unvip'; jid: string }
   | { action: 'digest' }
+  | { action: 'privacy' }
 
 const MARKS = '[\\u064B-\\u0652\\u0670\\u0640]*'
 function kw(word: string): string {
@@ -46,6 +47,8 @@ const UNSPAM_RE = CMD(ALT('فك', 'unspam'))
 const VIP_RE = CMD(ALT('مهم', 'vip'))
 const UNVIP_RE = CMD(ALT('عادي', 'unvip'))
 const DIGEST_RE = new RegExp(`^\\s*${ALT('الملخص', 'digest')}\\s*$`, 'iu')
+// TV privacy mode: hides message text on the screen (toggle).
+const PRIVACY_RE = new RegExp(`^\\s*${ALT('خصوصية', 'privacy')}\\s*$`, 'iu')
 
 /** "+20 100-123 4567" or Arabic-Indic digits → "201001234567@s.whatsapp.net". */
 export function phoneToJid(raw: string): string | null {
@@ -61,6 +64,7 @@ export function parseAssistantOwnerCommand(text: string | null | undefined): Ass
   if (!text) return null
   const t = text.replace(/[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g, '')
   if (DIGEST_RE.test(t)) return { action: 'digest' }
+  if (PRIVACY_RE.test(t)) return { action: 'privacy' }
   for (const [re, action] of [[SPAM_RE, 'spam'], [UNSPAM_RE, 'unspam'], [VIP_RE, 'vip'], [UNVIP_RE, 'unvip']] as const) {
     const m = re.exec(t)
     if (m) {

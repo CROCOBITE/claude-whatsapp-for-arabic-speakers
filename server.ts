@@ -92,6 +92,7 @@ import {
   HINDI_SPAM_MESSAGE,
 } from './assistant.js'
 import { resolveBrain, makeComplete, decide, type BrainConfig, type CompleteFn } from './brain.js'
+import { TvFeed, startTvServer, newTvToken } from './tv.js'
 import { writeRequestEnvelope } from './envelope.js'
 import { buildChannelMeta } from './channel-meta.js'
 import { downloadMedia, findMediaNode, reviveStoredMessage, forEachIsolated, downloadFailedSuffix, MediaDownloadError } from './media-download.js'
@@ -467,6 +468,11 @@ interface PluginConfig {
   // fushaCheck: warn on drafts with little tashkeel (default true).
   brain?: BrainConfig
   ownerName?: string
+  // TV screen (work package 6): a read-only page on the home network.
+  // {port} turns it on (e.g. 8787); host defaults to 0.0.0.0 so TVs can reach
+  // it; timeZone for the times shown. The link carries a secret key kept in
+  // tv-token next to config.json.
+  tv?: { port?: number; host?: string; timeZone?: string }
   digestHours?: number
   fushaCheck?: boolean
 }
@@ -1040,6 +1046,8 @@ let sock: WASocket | null = null
 let draftStore: DraftStore | null = null
 let qaStore: QaStore | null = null
 let assistantStore: AssistantStore | null = null
+// What the TV shows (memory only). Fed even when no TV server runs: cheap.
+const tvFeed = new TvFeed({ tz: loadConfig().tv?.timeZone })
 const assistantIds = new AssistantIdRegistry()
 // Message ids an approved draft may be sent under. In assistant mode the send
 // wrapper refuses anything addressed to a contact that is not in this set.
@@ -2837,6 +2845,36 @@ function openDraftStore(): void {
   try { requireDraftStore(); requireQaStore(); requireAssistantStore() } catch (err) { syslog(`drafts unavailable: ${err}`) }
 }
 
+/** TV page, only when config.tv.port is set. Read-only: it can show, never act. */
+let tvStarted = false
+async function startTv(): Promise<void> {
+  const cfg = loadConfig().tv
+  if (tvStarted || !cfg?.port) return
+  const port = Number(cfg.port)
+  if (!Number.isInteger(port) || port < 1024 || port > 65535) { syslog(`tv: port ${cfg.port} not allowed (1024–65535)`); return }
+  tvStarted = true
+  const tokenFile = path.join(CHANNEL_DIR, 'tv-token')
+  let token = ''
+  try { token = fs.readFileSync(tokenFile, 'utf8').trim() } catch {}
+  if (token.length < 20) {
+    token = newTvToken()
+    fs.writeFileSync(tokenFile, token + '\n', { mode: 0o600 })
+  }
+  const isPending = (code: string): boolean => {
+    const d = draftStore?.get(code)
+    return !!d && d.status === 'pending' && d.expires_at > Math.floor(Date.now() / 1000)
+  }
+  try {
+    await startTvServer({ port, host: cfg.host, token, snapshot: () => tvFeed.snapshot(isPending), log: syslog })
+    const lan = Object.values(os.networkInterfaces()).flat().find((i) => i && i.family === 'IPv4' && !i.internal)?.address ?? 'localhost'
+    syslog(`tv: screen ready at http://${lan}:${port}/tv/?k=… (full link in ${tokenFile})`)
+    process.stderr.write(`whatsapp channel: TV screen at http://${lan}:${port}/tv/?k=${token}\n`)
+  } catch (err) {
+    tvStarted = false
+    syslog(`tv: could not start on port ${port}: ${err}`)
+  }
+}
+
 let draftSweepTimer: ReturnType<typeof setInterval> | null = null
 function startDraftSweeper(): void {
   if (draftSweepTimer) return
@@ -2892,6 +2930,7 @@ async function proposeDraft(input: { chat_id: string; text: string; reply_to?: s
     throw new Error('The approval prompt could not be delivered to the owner; nothing was sent.')
   }
   syslog(`drafts: ${draft.code} proposed for ${input.chat_id} (${prompts} prompt(s))`)
+  tvFeed.draftProposed({ code: draft.code, chatId: input.chat_id, name: recipientLabel(input.chat_id), text: draft.text })
   return { draft, prompts }
 }
 
@@ -2925,6 +2964,8 @@ async function sendApprovedDraft(code: string): Promise<void> {
       raw_message: sent,
     })
     syslog(`drafts: ${code} sent to ${draft.chat_id} (approved by ${draft.decided_by})`)
+    tvFeed.draftClosed(code)
+    tvFeed.sent({ chatId: draft.chat_id, name: recipientLabel(draft.chat_id), how: 'draft', text: body })
     await notifyOwners(`✅ أُرْسِلَتِ المُسَوَّدَةُ ${code}.`)
   } catch (err) {
     store.markFailed(code, String(err))
@@ -2978,7 +3019,10 @@ async function applyOwnerDraftDecision(opts: { text: string | null; reaction: st
   }
   syslog(`drafts: ${code} ${decision === 'approve' ? (edited ? 'approved with edit' : 'approved') : 'rejected'} by ${opts.decidedBy}`)
   if (decision === 'approve') await sendApprovedDraft(code)
-  else await notifyOwners(`🗑️ رُفِضَتِ المُسَوَّدَةُ ${code} وَلَمْ تُرْسَلْ.`)
+  else {
+    tvFeed.draftClosed(code)
+    await notifyOwners(`🗑️ رُفِضَتِ المُسَوَّدَةُ ${code} وَلَمْ تُرْسَلْ.`)
+  }
   return true
 }
 
@@ -3132,6 +3176,7 @@ async function sendQaEntry(chatId: string, entryId: number, replyTo?: string): P
       raw_message: sent,
     })
     syslog(`qa: #${e.id} (${e.kind}) sent to ${chatId}`)
+    tvFeed.sent({ chatId, name: recipientLabel(chatId), how: e.kind === 'clarify' ? 'clarify' : 'qa', text: e.answer })
   } finally {
     sendPermits.delete(messageId)
   }
@@ -3199,6 +3244,10 @@ async function applyOwnerAssistantCommand(text: string | null, by: string): Prom
         store.setVip(cmd.jid, cmd.action === 'vip', by)
         await notifyOwners(cmd.action === 'vip' ? `⭐ صَارَ ${num} مِنَ المُهِمِّينَ: رَسَائِلُهُ تَصِلُكَ فَوْرًا.` : `☆ لَمْ يَعُدْ ${num} مِنَ المُهِمِّينَ.`)
         return true
+      case 'privacy':
+        tvFeed.setPrivacy(!tvFeed.privacy)
+        await notifyOwners(tvFeed.privacy ? '🔒 وَضْعُ الخُصُوصِيَّةِ مُشْتَغِلٌ: لَا يَظْهَرُ نَصُّ الرَّسَائِلِ عَلَى الشَّاشَةِ.' : '🔓 وَضْعُ الخُصُوصِيَّةِ مُطْفَأٌ: تَظْهَرُ الرَّسَائِلُ عَلَى الشَّاشَةِ.')
+        return true
       case 'digest':
         lastDigestAt = Date.now()
         await notifyOwners(formatDigest(store.takeDigest()))
@@ -3241,7 +3290,11 @@ function observeChannelNotification(n: { method: string; params?: { content?: st
   const recent = assistantStore.recentFrom(senderId) + 1
   const { level, reasons } = ruleImportance({ text: content, isVip: assistantStore.isVip(senderId, chatId), recentFromSender: recent })
   assistantStore.record({ chat_id: chatId, sender_id: senderId, sender_label: label, text: content, importance: level })
-  if (level === 3) notifyOwners(formatUrgentAlert(label, content, reasons)).catch(() => {})
+  tvFeed.inbound({ chatId, name: label, text: content, level })
+  if (level === 3) {
+    tvFeed.urgent({ name: label, text: content, reasons })
+    notifyOwners(formatUrgentAlert(label, content, reasons)).catch(() => {})
+  }
   if (DAEMON_MODE) enqueueBrain({ chatId, senderId, messageId: meta.message_id, content, label, ruleLevel: level, stranger: meta.stranger === 'true' })
 }
 
@@ -3303,7 +3356,10 @@ async function runBrain(job: BrainJob): Promise<void> {
   syslog(`brain(${r.provider}): ${job.chatId} → ${d.action}${d.entry_id ? ` #${d.entry_id}` : ''} [importance ${d.importance}]${d.reason ? ` — ${d.reason}` : ''}`)
   if (d.importance > job.ruleLevel) {
     assistantStore?.setImportance(job.chatId, d.importance)
-    if (d.importance === 3) await notifyOwners(formatUrgentAlert(job.label, job.content, ['brain']))
+    if (d.importance === 3) {
+      tvFeed.urgent({ name: job.label, text: job.content, reasons: ['brain'] })
+      await notifyOwners(formatUrgentAlert(job.label, job.content, ['brain']))
+    }
   }
   switch (d.action) {
     case 'qa':
@@ -3316,9 +3372,11 @@ async function runBrain(job: BrainJob): Promise<void> {
       await proposeDraft({ chat_id: job.chatId, text: d.text!, reply_to: job.messageId, note: d.reason })
       return
     case 'spam':
+      tvFeed.mark(job.chatId, 'spam_suspect')
       await notifyOwners(`🚫 يَبْدُو أَنَّ هَذَا مُزْعِجٌ: ${job.label}\n«${job.content.slice(0, 200)}»\nلِلْحَظْرِ مَعَ الرِّسَالَةِ الهِنْدِيَّةِ: مزعج ${job.chatId.split('@')[0]}`)
       return
     case 'none':
+      tvFeed.mark(job.chatId, 'no_reply')
       return
   }
 }
@@ -7055,6 +7113,7 @@ async function main() {
           await initDb(MESSAGES_DB_PATH)
           openDraftStore()
           startDraftSweeper()
+          startTv().catch(() => {})
           watchApproved()
           watchConfig()
           startContactRequestSweeper()
@@ -7090,6 +7149,7 @@ async function main() {
 
   openDraftStore()
   startDraftSweeper()
+  startTv().catch(() => {})
 
   // Initialize audio transcription if enabled (non-blocking)
   initTranscriber().catch(() => {})

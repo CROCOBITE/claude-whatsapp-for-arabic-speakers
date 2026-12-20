@@ -1,0 +1,466 @@
+// TV screen (work package 6): a read-only page for Samsung (Tizen) and
+// Android TVs on the home network. It shows what the assistant sees and what
+// waits for the owner's approval; it can never send, approve or block. Those
+// stay in the owner's phone (human first).
+//
+// Pure parts (TvFeed, maskLabel, tvPage) are tested directly; startTvServer
+// is a small node:http wrapper.
+
+import http from 'node:http'
+import crypto from 'node:crypto'
+
+export type TvLevel = 1 | 2 | 3
+export type TvStatus = 'new' | 'draft' | 'answered' | 'no_reply' | 'spam_suspect'
+
+export interface TvInbound { chatId: string; name: string; text: string; level: TvLevel; ts: number; status: TvStatus }
+export interface TvDraft { code: string; chatId: string; name: string; text: string; inbound: string; ts: number }
+export interface TvSent { name: string; how: 'draft' | 'qa' | 'clarify'; text: string; ts: number }
+
+export interface TvSnapshot {
+  privacy: boolean
+  inbox: Array<{ name: string; text: string; level: TvLevel; status: TvStatus; time: string }>
+  draft: { code: string; name: string; text: string; inbound: string; time: string } | null
+  pendingDrafts: number
+  sent: Array<{ name: string; how: TvSent['how']; text: string; time: string }>
+  stats: { urgent: number; drafts: number; answered: number; today: number }
+  urgent: { name: string; text: string; reasons: string[]; time: string } | null
+  reading: { text: string } | null
+  version: number
+}
+
+const HIDDEN = '•••'
+
+/** ruleImportance reasons ("vip", "words:a,b", "repeated:5", "brain") in words. */
+export function reasonLabels(reasons: string[]): string[] {
+  return reasons.map((r) => r === 'vip' ? 'مِنَ المُهِمِّينَ'
+    : r === 'brain' ? 'تَقْدِيرُ المُسَاعِدِ'
+    : r.startsWith('words:') ? r.slice(6).split(',').map((w) => `«${w}»`).join(' ')
+    : r.startsWith('repeated:') ? `${r.slice(9)} رَسَائِلَ فِي دَقَائِقَ`
+    : r)
+}
+
+/** Long digit runs (phone numbers) keep only their ends: "+20 1012 345 678" → "+20 10•••678". */
+export function maskLabel(label: string): string {
+  return String(label ?? '').replace(/\+?\d[\d\s\-]{6,}\d/g, (m) => {
+    const d = m.replace(/[^\d+]/g, '')
+    // Isolated left-to-right so the number reads the right way in Arabic text.
+    return `\u2066${d.slice(0, 5)}${HIDDEN}${d.slice(-3)}\u2069`
+  })
+}
+
+function hhmm(tsMs: number, tz?: string): string {
+  try {
+    return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: tz }).format(tsMs)
+  } catch {
+    const d = new Date(tsMs)
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  }
+}
+
+function dayKey(tsMs: number, tz?: string): string {
+  try { return new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(tsMs) } catch { return new Date(tsMs).toDateString() }
+}
+
+/**
+ * What the TV shows, kept in memory only (a restart starts clean). Message
+ * text is clipped; in privacy mode no message text leaves the feed at all.
+ */
+export class TvFeed {
+  private inbox: TvInbound[] = []
+  private drafts = new Map<string, TvDraft>()
+  private sentList: TvSent[] = []
+  private urgentNow: { name: string; text: string; reasons: string[]; ts: number; until: number } | null = null
+  private readingNow: { text: string; until: number } | null = null
+  private counts = { day: '', urgent: 0, answered: 0, today: 0 }
+  privacy = false
+  version = 0
+
+  private opts: { tz?: string; urgentMs?: number; clip?: number; now?: () => number }
+  constructor(opts: { tz?: string; urgentMs?: number; clip?: number; now?: () => number } = {}) { this.opts = opts }
+
+  private now(): number { return this.opts.now ? this.opts.now() : Date.now() }
+  private clip(s: string): string {
+    const max = this.opts.clip ?? 280
+    const t = String(s ?? '').replace(/\s+/g, ' ').trim()
+    return t.length > max ? t.slice(0, max - 1) + '…' : t
+  }
+  private bump(): void {
+    const day = dayKey(this.now(), this.opts.tz)
+    if (this.counts.day !== day) this.counts = { day, urgent: 0, answered: 0, today: 0 }
+    this.version++
+  }
+
+  inbound(i: { chatId: string; name: string; text: string; level: TvLevel }): void {
+    this.bump()
+    this.counts.today++
+    if (i.level === 3) this.counts.urgent++
+    this.inbox.unshift({ chatId: i.chatId, name: this.clip(i.name), text: this.clip(i.text), level: i.level, ts: this.now(), status: 'new' })
+    if (this.inbox.length > 30) this.inbox.length = 30
+  }
+
+  /** Status of the newest message from a chat. */
+  mark(chatId: string, status: TvStatus): void {
+    const m = this.inbox.find((x) => x.chatId === chatId)
+    if (m) { m.status = status; this.bump() }
+  }
+
+  urgent(u: { name: string; text: string; reasons: string[] }): void {
+    this.bump()
+    const t = this.now()
+    this.urgentNow = { name: this.clip(u.name), text: this.clip(u.text), reasons: reasonLabels(u.reasons.slice(0, 4)), ts: t, until: t + (this.opts.urgentMs ?? 60_000) }
+  }
+
+  draftProposed(d: { code: string; chatId: string; name: string; text: string }): void {
+    this.bump()
+    const inbound = this.inbox.find((x) => x.chatId === d.chatId)?.text ?? ''
+    this.drafts.set(d.code, { code: d.code, chatId: d.chatId, name: this.clip(d.name), text: this.clip(d.text), inbound, ts: this.now() })
+    this.mark(d.chatId, 'draft')
+    if (this.drafts.size > 50) this.drafts.delete(this.drafts.keys().next().value!)
+  }
+
+  draftClosed(code: string): void {
+    if (this.drafts.delete(code)) this.bump()
+  }
+
+  sent(s: { chatId: string; name: string; how: TvSent['how']; text: string }): void {
+    this.bump()
+    this.counts.answered++
+    this.sentList.unshift({ name: this.clip(s.name), how: s.how, text: this.clip(s.text), ts: this.now() })
+    if (this.sentList.length > 20) this.sentList.length = 20
+    this.mark(s.chatId, 'answered')
+  }
+
+  reading(text: string, ms: number): void {
+    this.bump()
+    this.readingNow = { text: this.clip(text), until: this.now() + ms }
+  }
+
+  setPrivacy(on: boolean): void { this.privacy = on; this.bump() }
+
+  /** isPending: the draft store's word on whether a code still waits (expired, rejected or sent drafts drop off). */
+  snapshot(isPending: (code: string) => boolean = () => true): TvSnapshot {
+    const t = this.now()
+    const tz = this.opts.tz
+    if (this.counts.day !== dayKey(t, tz)) this.counts = { day: dayKey(t, tz), urgent: 0, answered: 0, today: 0 }
+    for (const code of [...this.drafts.keys()]) if (!isPending(code)) this.drafts.delete(code)
+    const p = this.privacy
+    const text = (s: string) => (p ? HIDDEN : s)
+    const name = (s: string) => maskLabel(s)
+    const pending = [...this.drafts.values()].sort((a, b) => a.ts - b.ts)
+    const d = pending[0]
+    const u = this.urgentNow && this.urgentNow.until > t ? this.urgentNow : null
+    const r = this.readingNow && this.readingNow.until > t ? this.readingNow : null
+    return {
+      privacy: p,
+      inbox: this.inbox.slice(0, 8).map((m) => ({ name: name(m.name), text: text(m.text), level: m.level, status: m.status, time: hhmm(m.ts, tz) })),
+      draft: d ? { code: d.code, name: name(d.name), text: text(d.text), inbound: text(d.inbound), time: hhmm(d.ts, tz) } : null,
+      pendingDrafts: pending.length,
+      sent: this.sentList.slice(0, 5).map((s) => ({ name: name(s.name), how: s.how, text: text(s.text), time: hhmm(s.ts, tz) })),
+      stats: { urgent: this.counts.urgent, drafts: pending.length, answered: this.counts.answered, today: this.counts.today },
+      urgent: u ? { name: name(u.name), text: text(u.text), reasons: u.reasons, time: hhmm(u.ts, tz) } : null,
+      reading: r ? { text: text(r.text) } : null,
+      version: this.version,
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Access token
+// ---------------------------------------------------------------------------
+
+export function newTvToken(): string {
+  return crypto.randomBytes(18).toString('base64url')
+}
+
+export function tokenOk(given: string | null | undefined, expected: string): boolean {
+  if (!given || !expected) return false
+  const a = Buffer.from(given)
+  const b = Buffer.from(expected)
+  return a.length === b.length && crypto.timingSafeEqual(a, b)
+}
+
+// ---------------------------------------------------------------------------
+// The page. Old TV browsers (Tizen 2.4+, Android WebView): ES5 only, XHR, no
+// modules. Every value from the feed goes in with textContent, never as HTML:
+// message text is written by strangers.
+// ---------------------------------------------------------------------------
+
+export function tvPage(opts: { big?: boolean } = {}): string {
+  return `<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>شاشة المساعد</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;background:#06080c;overflow:hidden}
+#stage{position:absolute;top:0;left:0;width:1920px;height:1080px;box-sizing:border-box;padding:40px 56px;color:#f1f5f9;font-family:Cairo,Tahoma,sans-serif;display:flex;flex-direction:column;transform-origin:0 0}
+.row{display:flex;align-items:center}
+.glass{background:rgba(255,255,255,0.04);border:1px solid rgba(212,175,55,0.2);border-radius:24px}
+header{justify-content:space-between;margin-bottom:28px}
+h1{margin:0 0 0 20px;font-family:Amiri,serif;font-size:52px;color:#d4af37;line-height:1.2}
+.pill{font-size:24px;border-radius:999px;padding:6px 20px;margin-left:16px;border:1px solid rgba(212,175,55,0.35);color:#fbbf24}
+.ok{color:#5eead4;border-color:rgba(94,234,212,0.4)}
+.off{color:#94a3b8;border-color:rgba(148,163,184,0.35)}
+#date{font-size:26px;color:#cbd5e1;margin-left:24px}
+#clock{font-size:72px;font-weight:700;direction:ltr;line-height:1}
+main{flex:1;min-height:0;display:flex}
+#inbox{width:520px;padding:28px;box-sizing:border-box;overflow:hidden}
+#center{flex:1;min-width:0;margin:0 28px;display:flex;flex-direction:column}
+aside{width:440px;display:flex;flex-direction:column}
+h2{margin:0 0 16px;font-size:32px;color:#d4af37}
+.msg{display:flex;padding:16px 18px;border-radius:16px;margin-bottom:14px;border:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.02)}
+.msg.l3{background:rgba(244,63,94,0.10);border-color:rgba(244,63,94,0.45)}
+.msg.l2{background:rgba(212,175,55,0.08);border-color:rgba(212,175,55,0.35)}
+.dot{flex:none;width:14px;height:14px;border-radius:50%;margin:12px 0 0 16px;background:#64748b}
+.l3 .dot{background:#f43f5e}.l2 .dot{background:#fbbf24}
+.mb{flex:1;min-width:0}
+.mh{display:flex;justify-content:space-between}
+.mn{font-size:26px;font-weight:700}
+.mt{font-size:22px;color:#94a3b8;direction:ltr}
+.mx{font-size:24px;color:#cbd5e1;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ms{font-size:20px;color:#94a3b8}.l3 .ms{color:#fb7185}.l2 .ms{color:#fbbf24}
+#current{padding:32px 36px;margin-bottom:24px}
+.sub{font-size:28px;color:#94a3b8}
+.quote{margin:12px 0 0;font-family:Amiri,serif;font-size:44px;line-height:1.7;max-height:224px;overflow:hidden}
+#draft{flex:1;min-height:0;border:2px solid #d4af37;border-radius:24px;padding:32px 36px;background:#100f0c;display:flex;flex-direction:column;overflow:hidden}
+.dh{justify-content:space-between}
+.dt{font-size:28px;font-weight:700;color:#d4af37}
+#dcode{font-size:30px;font-weight:700;color:#06080c;background:#fbbf24;border-radius:12px;padding:4px 18px;direction:ltr}
+#dtext{margin:18px 0;font-family:Amiri,serif;font-size:46px;line-height:1.8;overflow:hidden;flex:1;min-height:0}
+.how{flex-wrap:wrap}.how span{white-space:nowrap;font-size:24px;border-radius:14px;padding:10px 18px;margin:0 0 12px 16px;border:1px solid}
+.h1{color:#5eead4;border-color:rgba(94,234,212,0.45)}.h2{color:#fb7185;border-color:rgba(244,63,94,0.45)}.h3{color:#fbbf24;border-color:rgba(212,175,55,0.35)}
+#empty{flex:1;display:flex;align-items:center;justify-content:center;font-size:40px;color:#94a3b8;font-family:Amiri,serif}
+.stats{display:flex;flex-wrap:wrap;margin:-8px -8px 16px}
+.stat{width:204px;box-sizing:border-box;margin:8px;padding:20px;border-radius:20px}
+.sv{font-size:52px;font-weight:700;line-height:1.1}.sl{font-size:22px;color:#cbd5e1}
+#sent{flex:1;min-height:0;padding:24px 28px;overflow:hidden}
+.sr{padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid rgba(212,175,55,0.12)}
+.sw{font-size:22px}.sh{color:#94a3b8}
+.st{font-size:21px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+footer{margin-top:28px;padding:16px 28px;border-radius:20px}
+#rl{font-size:26px;font-weight:700;color:#fbbf24;margin:0 16px}
+#wave span{display:inline-block;width:6px;margin-left:6px;background:#d4af37;border-radius:3px;vertical-align:middle}
+#rt{flex:1;min-width:0;font-size:24px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 16px}
+#urgent{position:absolute;top:0;left:0;right:0;bottom:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:80px 120px;box-sizing:border-box;background-color:#06080c;background-image:radial-gradient(ellipse at center,rgba(244,63,94,0.18),rgba(6,8,12,0) 70%);z-index:10}
+#ut{font-size:44px;font-weight:700;color:#fb7185;margin:24px 0}
+#un{font-size:64px;font-weight:700}
+#ux{margin:40px 0;max-width:1500px;font-family:Amiri,serif;font-size:72px;line-height:1.7;background:rgba(255,255,255,0.04);border:2px solid rgba(244,63,94,0.5);border-radius:32px;padding:40px 64px}
+#ur{font-size:30px;color:#fbbf24}
+#uf{font-size:26px;color:#94a3b8;margin-top:24px}
+#lost{position:absolute;bottom:16px;left:56px;font-size:22px;color:#fb7185;display:none}
+${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;max-height:82px;white-space:nowrap;text-overflow:ellipsis}#dtext{font-size:48px;line-height:1.7}#rt{font-size:28px}` : ''}
+@media (prefers-reduced-motion: reduce){#wave span{animation:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <header class="row">
+    <div class="row">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#d4af37" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left:20px"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"></path></svg>
+      <h1>المُسَاعِدُ الشَّخْصِيُّ</h1>
+      <span id="conn" class="pill ok">● مُتَّصِلٌ</span>
+      <span class="pill">الإِنْسَانُ أَوَّلًا</span>
+    </div>
+    <div class="row"><div id="date"></div><div id="clock">--:--</div></div>
+  </header>
+  <main>
+    <section id="inbox" class="glass" aria-label="الرسائل الواردة"><h2>الرَّسَائِلُ الوَارِدَةُ</h2><div id="ilist"></div></section>
+    <section id="center">
+      <div id="current" class="glass">
+        <div class="sub">رِسَالَةٌ مِنْ <b id="cname" style="color:#f1f5f9"></b></div>
+        <p id="ctext" class="quote"></p>
+      </div>
+      <div id="draft">
+        <div class="row dh"><span class="dt">الرَّدُّ المُقْتَرَحُ — بِانْتِظَارِ مُوَافَقَتِكَ</span><span id="dcode"></span></div>
+        <p id="dtext"></p>
+        <div class="row how"><span class="h1" id="hy"></span><span class="h2" id="hn"></span><span class="h3" id="he"></span></div>
+      </div>
+      <div id="empty" class="glass">لَا شَيْءَ يَنْتَظِرُ مُوَافَقَتَكَ الآنَ</div>
+    </section>
+    <aside>
+      <div class="stats">
+        <div class="stat glass"><div class="sv" id="s1" style="color:#fb7185">0</div><div class="sl">عَاجِلٌ اليَوْمَ</div></div>
+        <div class="stat glass"><div class="sv" id="s2" style="color:#fbbf24">0</div><div class="sl">مُسَوَّدَاتٌ تَنْتَظِرُ</div></div>
+        <div class="stat glass"><div class="sv" id="s3" style="color:#5eead4">0</div><div class="sl">رُدُودٌ أُرْسِلَتْ</div></div>
+        <div class="stat glass"><div class="sv" id="s4">0</div><div class="sl">رَسَائِلُ اليَوْمِ</div></div>
+      </div>
+      <div id="sent" class="glass"><h2 style="font-size:28px">أُرْسِلَ مُؤَخَّرًا</h2><div id="slist"></div></div>
+    </aside>
+  </main>
+  <footer class="row glass">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M18.5 5.5a9 9 0 0 1 0 13"></path></svg>
+    <span id="rl">آخِرُ رِسَالَةٍ</span>
+    <span id="wave" aria-hidden="true"></span>
+    <span id="rt"></span>
+    <span id="priv" class="pill off">وَضْعُ الخُصُوصِيَّةِ: مُطْفَأٌ</span>
+  </footer>
+  <div id="urgent" role="alert">
+    <svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="#f43f5e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>
+    <div id="ut">رِسَالَةٌ عَاجِلَةٌ</div>
+    <div id="un"></div>
+    <p id="ux"></p>
+    <div id="ur"></div>
+    <div id="uf">تَعُودُ الشَّاشَةُ إِلَى وَضْعِهَا بَعْدَ دَقِيقَةٍ — لَا يُرْسَلُ شَيْءٌ إِلَّا بِإِذْنِكَ.</div>
+  </div>
+  <div id="lost">انْقَطَعَ الِاتِّصَالُ بِالمُسَاعِدِ — نُحَاوِلُ مِنْ جَدِيدٍ…</div>
+</div>
+<script>
+(function () {
+  var STATUS = { 'new': 'جَدِيدَةٌ', draft: 'رَدٌّ مُقْتَرَحٌ يَنْتَظِرُكَ', answered: 'أُجِيبَتْ', no_reply: 'لَا تَحْتَاجُ رَدًّا', spam_suspect: 'مُزْعِجَةٌ؟ تَنْتَظِرُ أَمْرَكَ' };
+  var URG = { 'new': 'عَاجِلَةٌ — نُبِّهْتَ فَوْرًا' };
+  var HOW = { draft: 'مُسَوَّدَةٌ وَافَقْتَ عَلَيْهَا', qa: 'جَوَابٌ مَحْفُوظٌ', clarify: 'اسْتِيضَاحٌ' };
+  function ltr(s) { return '\u2066' + s + '\u2069'; }
+  var key = (location.search.match(/[?&]k=([^&]+)/) || [])[1] || '';
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function fit() {
+    var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    var st = $('stage'), x = (window.innerWidth - 1920 * s) / 2, y = (window.innerHeight - 1080 * s) / 2;
+    st.style.transform = st.style.webkitTransform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
+  }
+  function tick() {
+    var d = new Date();
+    $('clock').textContent = (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
+    var t = '';
+    try { t = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d); } catch (e) {
+      try { t = d.toLocaleDateString('ar'); } catch (e2) { t = ''; }
+    }
+    $('date').textContent = t;
+  }
+  var wave = $('wave');
+  var hs = [14, 26, 36, 22, 30, 40, 18, 28, 34, 16, 24, 38, 20, 32, 26, 14, 30, 22, 36, 18];
+  for (var i = 0; i < hs.length; i++) { var b = el('span'); b.style.height = hs[i] + 'px'; wave.appendChild(b); }
+  function render(s) {
+    var il = $('ilist'); clear(il);
+    for (var i = 0; i < s.inbox.length; i++) {
+      var m = s.inbox[i], row = el('div', 'msg l' + m.level), body = el('div', 'mb'), head = el('div', 'mh');
+      row.appendChild(el('span', 'dot'));
+      head.appendChild(el('span', 'mn', m.name)); head.appendChild(el('span', 'mt', m.time));
+      body.appendChild(head); body.appendChild(el('div', 'mx', m.text));
+      body.appendChild(el('div', 'ms', (m.level === 3 && URG[m.status]) || STATUS[m.status] || ''));
+      row.appendChild(body); il.appendChild(row);
+    }
+    var d = s.draft;
+    $('draft').style.display = d ? 'flex' : 'none';
+    $('current').style.display = d ? 'block' : 'none';
+    $('empty').style.display = d ? 'none' : 'flex';
+    if (d) {
+      $('cname').textContent = d.name; $('ctext').textContent = d.inbound;
+      $('dcode').textContent = d.code; $('dtext').textContent = d.text;
+      $('hy').textContent = 'إِرْسَالٌ: «نعم ' + ltr(d.code) + '» أَوْ إِعْجَابٌ';
+      $('hn').textContent = 'رَفْضٌ: «لا ' + ltr(d.code) + '»';
+      $('he').textContent = 'تَعْدِيلٌ: «تعديل ' + ltr(d.code) + ': …»';
+    }
+    $('s1').textContent = s.stats.urgent; $('s2').textContent = s.stats.drafts;
+    $('s3').textContent = s.stats.answered; $('s4').textContent = s.stats.today;
+    var sl = $('slist'); clear(sl);
+    for (var j = 0; j < s.sent.length; j++) {
+      var r = s.sent[j], sr = el('div', 'sr'), w = el('div', 'sw');
+      w.appendChild(el('b', null, r.name)); w.appendChild(el('span', 'sh', ' · ' + (HOW[r.how] || '') + ' · ' + r.time));
+      sr.appendChild(w); sr.appendChild(el('div', 'st', r.text)); sl.appendChild(sr);
+    }
+    if (s.reading) { $('rl').textContent = 'سَلْمَى تَقْرَأُ الآنَ'; $('rt').textContent = s.reading.text; wave.style.visibility = 'visible'; }
+    else { $('rl').textContent = 'آخِرُ رِسَالَةٍ'; $('rt').textContent = s.inbox.length ? s.inbox[0].name + ': ' + s.inbox[0].text : ''; wave.style.visibility = 'hidden'; }
+    $('priv').textContent = 'وَضْعُ الخُصُوصِيَّةِ: ' + (s.privacy ? 'مُشْتَغِلٌ' : 'مُطْفَأٌ');
+    $('priv').className = 'pill ' + (s.privacy ? '' : 'off');
+    var u = s.urgent;
+    $('urgent').style.display = u ? 'flex' : 'none';
+    if (u) {
+      $('un').textContent = 'مِنْ ' + u.name + ' · ' + u.time; $('ux').textContent = u.text;
+      $('ur').textContent = u.reasons.length ? 'سَبَبُ العَجَلَةِ: ' + u.reasons.join('، ') : '';
+    }
+  }
+  var fails = 0;
+  function poll() {
+    var x = new XMLHttpRequest();
+    x.open('GET', 'state?k=' + encodeURIComponent(key) + '&t=' + Date.now(), true);
+    x.timeout = 8000;
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      if (x.status === 200) {
+        fails = 0; $('lost').style.display = 'none'; $('conn').className = 'pill ok'; $('conn').textContent = '● مُتَّصِلٌ';
+        try { render(JSON.parse(x.responseText)); } catch (e) {}
+      } else {
+        fails++;
+        if (fails > 2) { $('lost').style.display = 'block'; $('conn').className = 'pill off'; $('conn').textContent = '○ غَيْرُ مُتَّصِلٍ'; }
+      }
+      setTimeout(poll, fails ? 6000 : 3000);
+    };
+    x.send();
+  }
+  window.onresize = fit;
+  fit(); tick(); setInterval(tick, 15000); poll();
+})();
+</script>
+</body>
+</html>`
+}
+
+// ---------------------------------------------------------------------------
+// Server: GET only, token required, nothing the TV sends changes anything.
+// ---------------------------------------------------------------------------
+
+export interface TvServerOptions {
+  port: number
+  host?: string
+  token: string
+  snapshot: () => TvSnapshot
+  log?: (s: string) => void
+}
+
+const SECURITY_HEADERS = {
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'X-Frame-Options': 'DENY',
+  'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+}
+
+export function tvHandler(opts: Omit<TvServerOptions, 'port' | 'host'>): http.RequestListener {
+  return (req, res) => {
+    const url = new URL(req.url ?? '/', 'http://tv.local')
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.writeHead(405, { ...SECURITY_HEADERS, Allow: 'GET' }); res.end(); return
+    }
+    if (!tokenOk(url.searchParams.get('k'), opts.token)) {
+      res.writeHead(403, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' })
+      res.end('رابط الشاشة غير صحيح'); return
+    }
+    if (url.pathname === '/tv' || url.pathname === '/tv/') {
+      // "/tv" (no slash) would make the page's relative "state" URL point at
+      // "/state": send the TV to "/tv/" first.
+      if (url.pathname === '/tv') { res.writeHead(302, { ...SECURITY_HEADERS, Location: `/tv/${url.search}` }); res.end(); return }
+      res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'text/html; charset=utf-8' })
+      res.end(req.method === 'HEAD' ? undefined : tvPage({ big: url.searchParams.get('big') === '1' })); return
+    }
+    if (url.pathname === '/tv/state') {
+      let body: string
+      try { body = JSON.stringify(opts.snapshot()) } catch (err) {
+        opts.log?.(`tv: snapshot failed: ${err}`)
+        res.writeHead(500, SECURITY_HEADERS); res.end(); return
+      }
+      res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'application/json; charset=utf-8' })
+      res.end(req.method === 'HEAD' ? undefined : body); return
+    }
+    res.writeHead(404, SECURITY_HEADERS); res.end()
+  }
+}
+
+export function startTvServer(opts: TvServerOptions): Promise<http.Server> {
+  const server = http.createServer(tvHandler(opts))
+  server.headersTimeout = 10_000
+  server.requestTimeout = 15_000
+  return new Promise((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(opts.port, opts.host ?? '0.0.0.0', () => {
+      server.off('error', reject)
+      server.unref()
+      resolve(server)
+    })
+  })
+}
