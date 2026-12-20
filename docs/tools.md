@@ -41,6 +41,9 @@ All tools surface to the model as `mcp__whatsapp__<tool>`. Each one takes a `cha
 |---|---|
 | `draft_reply` | Propose a reply; sent only after the owner approves it ([human-first.md](human-first.md)). |
 | `list_drafts` | Recent drafts and their status. |
+| `search_qa` | Search the owner-approved answer base ([qa-base.md](qa-base.md)). |
+| `send_qa_answer` | Send an approved entry verbatim, within the base's rules. |
+| `propose_qa` | Suggest a reusable answer; usable only after the owner approves. |
 | `reply` | Send text or a file. Auto-chunks text >4096 chars. |
 | `react` | Emoji reaction on any message. |
 | `edit_message` | Rewrite a previously-sent message in place (no push). |

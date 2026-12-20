@@ -216,6 +216,8 @@ CREATE INDEX IF NOT EXISTS assistant_sent_ids_ts ON assistant_sent_ids(ts);
 export class DraftStore {
   private db: Database
   private now: () => number
+  /** Codes used elsewhere (Q&A proposals), so an owner's «نعم CODE» is never ambiguous. */
+  codeTaken: (code: string) => boolean = () => false
 
   constructor(db: Database, now: () => number = () => Math.floor(Date.now() / 1000)) {
     this.db = db
@@ -227,7 +229,7 @@ export class DraftStore {
     const text = input.text.trim()
     if (!text) throw new Error('draft text is empty')
     const ts = this.now()
-    const code = newDraftCode((c) => !!this.get(c))
+    const code = newDraftCode((c) => !!this.get(c) || this.codeTaken(c))
     this.db.prepare(
       `INSERT INTO drafts (code, chat_id, text, reply_to, note, status, created_at, expires_at)
        VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)`,

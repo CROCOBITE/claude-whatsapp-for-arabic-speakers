@@ -42,7 +42,7 @@ Decisions older than 15 minutes (history replays after a reconnect) are ignored.
 ## What is enforced in code
 
 - In assistant mode the send wrapper refuses **any** message to a contact or
-  group unless its id was issued for an approved draft. This covers `reply`,
+  group unless its id was issued for an approved draft or an approved Q&A entry. This covers `reply`,
   reactions (including `ackReaction`), edits, forwards and every `send_*`
   tool, not only `reply`.
 - `reply` refuses with a pointer to `draft_reply`; messages to your own
@@ -58,9 +58,9 @@ Decisions older than 15 minutes (history replays after a reconnect) are ignored.
 Add it as an owner (`/whatsapp:access set-owner <jid>`; it must be allowlisted first, see
 [access.md](access.md)). It receives the same prompts and can approve the same way.
 
-## Not covered yet
+## Limits
 
-- Answers from the approved Q&A knowledge base (sent without a new approval)
-  come in work package 4.
+- Answers you approved once in the Q&A base are the one exception, sent
+  without a new approval under strict rules: see [qa-base.md](qa-base.md).
 - Drafts are text only (max 4000 characters).
 - Not yet tested on a live account; the rules are covered by `tests/drafts.test.ts`.
