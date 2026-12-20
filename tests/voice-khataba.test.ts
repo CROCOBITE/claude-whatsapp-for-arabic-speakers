@@ -97,6 +97,8 @@ test('the word of Majesty: one consistent spelling for the voice', () => {
   assert.equal(fixJalala('اللهم'), N('اللَّٰهُمَّ'))
   assert.equal(fixJalala('رَحْمَةُ اللهِ', 'bare'), N('رَحْمَةُ الله'))
   assert.equal(fixJalala('اللهِ', 'asis'), N('اللهِ'))
+  assert.equal(fixJalala('رَحْمَةُ اللهِ', 'plain'), N('رَحْمَةُ اللَّهِ'))
+  assert.equal(fixJalala('قُلْ هُوَ اللهُ', 'shadda'), N('قُلْ هُوَ اللّه'))
   for (const w of ['اللهو', 'الإله', 'إله', 'آلة']) assert.equal(fixJalala(w), w, `${w} is not the Name`)
   const plan = planSpeech('وَرَحْمَةُ اللهِ.')
   assert.equal(plan[0].text.normalize('NFC'), N('وَرَحْمَةُ اللَّٰهْ'), 'waqf keeps the shadda and dagger alif')

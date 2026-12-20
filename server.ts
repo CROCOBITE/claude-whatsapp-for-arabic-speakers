@@ -478,8 +478,9 @@ interface PluginConfig {
   // tv-token next to config.json.
   tv?: { port?: number; host?: string; timeZone?: string }
   // How Salma's text writes the word of Majesty: 'mushaf' (default,
-  // «اللَّٰهِ»), 'bare' («الله») or 'asis'. Pick by ear (docs/voice-salma.md).
-  voiceJalala?: 'mushaf' | 'bare' | 'asis'
+  // «اللَّٰهِ»), 'plain' («اللَّهِ»), 'shadda' («اللّه»), 'bare' («الله»)
+  // or 'asis'. Pick by ear (docs/voice-salma.md).
+  voiceJalala?: 'mushaf' | 'plain' | 'shadda' | 'bare' | 'asis'
   digestHours?: number
   fushaCheck?: boolean
 }

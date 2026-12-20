@@ -22,7 +22,12 @@ right by ear, in `config.json`:
 { "voiceJalala": "mushaf" }
 ```
 
-`mushaf` (default) · `bare` (no marks, the engine's own reading) · `asis`.
+`mushaf` (default, «اللَّٰهِ») · `plain` («اللَّهِ») · `shadda` («اللّه») ·
+`bare` («الله», the engine's own reading) · `asis`.
+
+The free Edge service refuses SSML `<phoneme>` (tested: the stream is cut
+off), so the heavy lam (tafkheem) of the Name cannot be forced; only the
+spelling that makes Salma say it best can be chosen.
 
 ## What text cannot do
 

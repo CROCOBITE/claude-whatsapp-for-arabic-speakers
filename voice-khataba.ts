@@ -90,12 +90,15 @@ export function applyWaqf(word: string): string {
  *  - 'mushaf': the Mushaf spelling, lam with shadda + fatha + dagger alif
  *    («اللَّٰهِ»), prefixes and the case vowel kept («وَاللَّٰهِ», «لِلَّٰهِ»,
  *    «بِاللَّٰهِ», «اللَّٰهُمَّ»);
+ *  - 'plain': the usual modern spelling, shadda + fatha, no dagger alif
+ *    («اللَّهِ»);
+ *  - 'shadda': shadda only, no vowels on the Name («اللّه»);
  *  - 'bare': no marks on the word at all, so the engine says it the way it
  *    learned it;
  *  - 'asis': unchanged.
  * Which one sounds right on Salma is decided by ear (see docs/voice-salma.md).
  */
-export type JalalaStyle = 'mushaf' | 'bare' | 'asis'
+export type JalalaStyle = 'mushaf' | 'plain' | 'shadda' | 'bare' | 'asis'
 
 const MARKS_RE = /[\u064B-\u0652\u0670\u0640]/g
 const JALALA_RE = /^([وف]?)([بت]?)(الله|لله)(م?)$/
@@ -115,8 +118,11 @@ export function fixJalala(text: string, style: JalalaStyle = 'mushaf'): string {
     let out = conj ? conj + FATHA : ''
     if (prep) out += prep + (prep === 'ب' ? KASRA : FATHA)
     out += core === 'لله' ? 'ل' + KASRA : 'ال'
-    out += 'ل' + SHADDA + FATHA + SUPERSCRIPT_ALIF + 'ه'
-    out += mim ? DAMMA + 'م' + SHADDA + FATHA : vowel
+    if (style === 'shadda') out += 'ل' + SHADDA + 'ه' + (mim ? 'م' + SHADDA : '')
+    else {
+      out += 'ل' + SHADDA + FATHA + (style === 'mushaf' ? SUPERSCRIPT_ALIF : '') + 'ه'
+      out += mim ? DAMMA + 'م' + SHADDA + FATHA : vowel
+    }
     return out.normalize('NFC') // canonical mark order, as typed text usually is
   })
 }
