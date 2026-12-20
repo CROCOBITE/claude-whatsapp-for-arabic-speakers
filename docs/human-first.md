@@ -58,6 +58,10 @@ Decisions older than 15 minutes (history replays after a reconnect) are ignored.
 Add it as an owner (`/whatsapp:access set-owner <jid>`; it must be allowlisted first, see
 [access.md](access.md)). It receives the same prompts and can approve the same way.
 
+## See also
+
+- Importance, digest, spam and the brain switch: [assistant-brain.md](assistant-brain.md).
+
 ## Limits
 
 - Answers you approved once in the Q&A base are the one exception, sent
