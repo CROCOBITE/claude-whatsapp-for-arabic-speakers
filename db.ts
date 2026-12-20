@@ -251,6 +251,12 @@ function arabicIndexReady(): boolean {
   }
 }
 
+// The open SQLite connection, for modules that keep their own tables in the
+// same file (drafts.ts). null when the store is unavailable.
+export function getDbHandle(): Database | null {
+  return dbInstance
+}
+
 export function isDbReady(): boolean {
   return dbInstance !== null
 }

@@ -44,6 +44,7 @@ import {
   inboundSenderLabel,
   sanitizeDisplayName,
   closeDb,
+  getDbHandle,
   type ExportFormat,
   type MessageRow,
 } from './db.js'
@@ -56,6 +57,17 @@ import {
   type ScopeAccessView,
 } from './scope.js'
 import { writeInboundMarker } from './marker.js'
+import {
+  DraftStore,
+  AssistantIdRegistry,
+  classifySelfChat,
+  parseOwnerCommand,
+  reactionDecision,
+  sendAllowed,
+  formatDraftPrompt,
+  finalText,
+  type Draft,
+} from './drafts.js'
 import { writeRequestEnvelope } from './envelope.js'
 import { buildChannelMeta } from './channel-meta.js'
 import { downloadMedia, findMediaNode, reviveStoredMessage, forEachIsolated, downloadFailedSuffix, MediaDownloadError } from './media-download.js'
@@ -129,6 +141,7 @@ let DisconnectReason: any
 let getMediaKeys: any
 let getContentType: any
 let Browsers: any
+let genMessageId: ((userId?: string) => string) | null = null
 let Boom: any
 let pino: any
 let QRCode: any
@@ -145,6 +158,7 @@ async function loadDeps(): Promise<boolean> {
     getMediaKeys = baileys.getMediaKeys
     getContentType = baileys.getContentType
     Browsers = baileys.Browsers
+    genMessageId = (baileys as any).generateMessageIDV2 ?? (baileys as any).generateMessageID
 
     const boom = await import('@hapi/boom')
     Boom = boom.Boom
@@ -411,6 +425,10 @@ interface PluginConfig {
   // messages to the same chat can trigger WhatsApp rate-limits. `0` disables.
   // Default: 200ms.
   outboundDelayMs?: number
+
+  // Human-first drafts: hours an unapproved draft waits before it expires
+  // (never sent). Default 24.
+  draftTtlHours?: number
 }
 
 function loadConfig(): PluginConfig {
@@ -781,6 +799,10 @@ function gate(
 
   if (isGroup) return 'drop'
 
+  // Assistant mode: a second owner number decides drafts from its own DM with
+  // this account, so it must reach handleInbound even when not allowlisted.
+  if (access.dmPolicy === 'assistant' && access.ownerJids.includes(senderId) && !matchesBot(senderId) && !matchesBot(chatId)) return 'deliver'
+
   // DM from unknown sender. Never pair or hold the owner's own account: their
   // JID can arrive on this path via cross-device sync / receipt echoes where
   // fromMe is false.
@@ -965,6 +987,14 @@ Important:
 // WhatsApp connection
 // ---------------------------------------------------------------------------
 let sock: WASocket | null = null
+
+// Human-first drafts (drafts.ts). The store opens with messages.db; the id
+// registry works from the first send, before the store is ready.
+let draftStore: DraftStore | null = null
+const assistantIds = new AssistantIdRegistry()
+// Message ids an approved draft may be sent under. In assistant mode the send
+// wrapper refuses anything addressed to a contact that is not in this set.
+const sendPermits = new Set<string>()
 let firstConnectAnnounced = false
 // "WhatsApp is ready to connect" channel notification is announced once per
 // link cycle, not per QR rotation. Baileys refreshes the QR every ~20s and
@@ -1079,6 +1109,9 @@ async function connectWhatsApp() {
 }
 
 async function connectWhatsAppInner() {
+  // A reconnect scheduled before SIGTERM must not re-take the lock that
+  // shutdown() just released (the process would exit still holding it).
+  if (shuttingDown) return
   const lock = acquireLock()
   if (lock.kind !== 'acquired') {
     let content: string | null = null
@@ -1199,6 +1232,25 @@ async function connectWhatsAppInner() {
   const lastSendByChatId = new Map<string, number>()
   const originalSendMessage = sock.sendMessage.bind(sock)
   ;(sock as any).sendMessage = async function (jid: string, content: any, options?: any) {
+    // Human first: the assistant chooses the id of every message it sends and
+    // records it BEFORE sending, so its own messages in the owner's self-chat
+    // can never be mistaken for the owner (see classifySelfChat).
+    const opts = { ...(options ?? {}) }
+    if (!opts.messageId && genMessageId) opts.messageId = genMessageId(sock?.user?.id)
+    if (opts.messageId) assistantIds.remember(opts.messageId)
+    if (!sendAllowed({
+      assistantMode: isAssistantMode(),
+      jid,
+      messageId: opts.messageId,
+      ownerTargets: ownerTargets(),
+      isPermitted: (id) => sendPermits.has(id),
+    })) {
+      syslog(`assistant mode: blocked an unapproved send to ${jid}`)
+      throw new Error(
+        `Assistant mode: nothing is sent to ${jid} without the owner's approval. Use draft_reply to propose the message; it is sent when the owner approves it.`,
+      )
+    }
+    options = opts
     const cfg = loadConfig()
     const delayMs = typeof cfg.outboundDelayMs === 'number' && cfg.outboundDelayMs >= 0
       ? cfg.outboundDelayMs
@@ -1537,12 +1589,21 @@ async function connectWhatsAppInner() {
 
   // Handle inbound messages
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
+    // The owner's own decisions in self-chat can arrive as 'append' (sent from
+    // his phone while this device is linked); everything else stays notify-only.
+    if (type === 'append') {
+      await forEachIsolated(messages, async (msg) => {
+        if (msg.message && msg.key.fromMe) await handleFromMe(msg)
+      }, (err) => syslog(`self-chat decision failed: ${err}`))
+    }
     if (type !== 'notify') return
 
     // Each message is handled in isolation: whatever one of them throws, the
     // rest of the batch is still processed.
     await forEachIsolated(messages, async (msg) => {
       if (!msg.message) return
+      // fromMe never reaches the agent; handleFromMe only decides drafts.
+      if (msg.key.fromMe) await handleFromMe(msg)
       if (msg.key.fromMe) return
 
       // Capture LID→phone mappings from key.*Alt fields. These are present
@@ -1716,6 +1777,16 @@ async function handleInbound(msg: proto.IWebMessageInfo) {
   // a legitimate response and must not be consumed (otherwise an allowlisted
   // user chatting in an allowlisted group could approve a tool by accident).
   if (!isGroup) {
+    // Draft decisions from an owner number (live owner list, never this account).
+    if (canApprovePermission(loadAccess(), senderId) && !matchesBot(senderId)) {
+      const consumed = await applyOwnerDraftDecision({
+        text: meta.reaction ? null : (text || null),
+        reaction: meta.reaction ? meta.reaction : null,
+        reactedTo: meta.reacted_to_message_id || null,
+        decidedBy: senderId,
+      })
+      if (consumed) return
+    }
     if (meta.reaction && meta.reacted_to_message_id) {
       if (checkPermissionReaction(meta.reaction, meta.reacted_to_message_id, senderId)) return
     }
@@ -2622,6 +2693,233 @@ function checkPermissionReaction(emoji: string, reactedToMessageId: string, send
   return false
 }
 
+
+// ---------------------------------------------------------------------------
+// Human-first drafts (assistant mode)
+// ---------------------------------------------------------------------------
+// The agent proposes with draft_reply; the owner decides in his chat with
+// himself (or from a second owner number); only an approved draft is sent.
+// Rules live in drafts.ts; this is the WhatsApp wiring.
+
+function isAssistantMode(): boolean {
+  try { return loadAccess().dmPolicy === 'assistant' } catch { return true /* fail closed */ }
+}
+
+/** The bot's own account in every form we know (PN, LID). */
+function selfJids(): string[] {
+  const out: string[] = []
+  if (botJidLocal && botJidNamespace) out.push(`${botJidLocal}@${botJidNamespace}`)
+  if (botJidLocalAlt && botJidNamespaceAlt) out.push(`${botJidLocalAlt}@${botJidNamespaceAlt}`)
+  return out
+}
+
+/** Where the assistant may always write: the owner's self-chat and his other numbers. */
+function ownerTargets(): string[] {
+  let owners: string[] = []
+  try { owners = loadAccess().ownerJids } catch {}
+  return [...selfJids(), ...owners]
+}
+
+/** Where approval prompts go: self-chat first, then owner numbers that are not this account. */
+function draftPromptTargets(): string[] {
+  const self = botJidLocal && botJidNamespace ? [`${botJidLocal}@${botJidNamespace}`] : []
+  let owners: string[] = []
+  try { owners = loadAccess().ownerJids } catch {}
+  const others = owners.filter((j) => !isBotJid(j))
+  return [...new Set([...self, ...others])]
+}
+
+function draftTtlSec(): number {
+  const h = loadConfig().draftTtlHours
+  return Math.round((typeof h === 'number' && h > 0 ? h : 24) * 3600)
+}
+
+function requireDraftStore(): DraftStore {
+  if (draftStore) return draftStore
+  const handle = getDbHandle()
+  if (!handle) throw new Error('Drafts need the local message store (messages.db), which is not open: ' + (getLastDbError() ?? 'unknown reason'))
+  draftStore = new DraftStore(handle)
+  assistantIds.attach(draftStore)
+  return draftStore
+}
+
+function openDraftStore(): void {
+  try { requireDraftStore() } catch (err) { syslog(`drafts unavailable: ${err}`) }
+}
+
+let draftSweepTimer: ReturnType<typeof setInterval> | null = null
+function startDraftSweeper(): void {
+  if (draftSweepTimer) return
+  draftSweepTimer = setInterval(() => {
+    try {
+      if (!draftStore) return
+      const n = draftStore.expire()
+      if (n) syslog(`drafts: ${n} expired unapproved (not sent)`)
+      draftStore.pruneSentIds(30 * 24 * 3600)
+    } catch (err) { syslog(`draft sweep failed: ${err}`) }
+  }, 5 * 60_000)
+  draftSweepTimer.unref?.()
+}
+
+async function notifyOwners(text: string): Promise<void> {
+  if (!sock) return
+  for (const jid of draftPromptTargets()) {
+    try { await sock.sendMessage(jid, { text }) } catch (err) { syslog(`drafts: owner notice to ${jid} failed: ${err}`) }
+  }
+}
+
+function recipientLabel(chatId: string): string {
+  try {
+    const rows = getMessages({ chat_id: chatId, limit: 20 } as any) as MessageRow[]
+    const named = rows.find((r: any) => r.direction === 'in' && r.push_name)
+    if (named) return `${sanitizeDisplayName((named as any).push_name)} (${chatId.split('@')[0]})`
+  } catch {}
+  return chatId.split('@')[0]
+}
+
+/** Create a draft and send the approval prompt to the owner. */
+async function proposeDraft(input: { chat_id: string; text: string; reply_to?: string; note?: string }): Promise<{ draft: Draft; prompts: number }> {
+  if (!sock) throw new Error('WhatsApp is not connected')
+  const store = requireDraftStore()
+  const targets = draftPromptTargets()
+  if (!targets.length) throw new Error('No one can approve: the bot identity is not known yet and no owner number is set.')
+  const draft = store.create({ chat_id: input.chat_id, text: input.text, reply_to: input.reply_to, note: input.note, ttlSec: draftTtlSec() })
+  const prompt = formatDraftPrompt(draft, recipientLabel(input.chat_id))
+  let prompts = 0
+  for (const jid of targets) {
+    try {
+      const sent = await sock.sendMessage(jid, { text: prompt })
+      if (sent?.key?.id) { store.addPrompt(draft.code, sent.key.id); prompts++ }
+    } catch (err) {
+      syslog(`drafts: prompt for ${draft.code} to ${jid} failed: ${err}`)
+    }
+  }
+  if (!prompts) {
+    store.markFailed(draft.code, 'approval prompt could not be delivered')
+    throw new Error('The approval prompt could not be delivered to the owner; nothing was sent.')
+  }
+  syslog(`drafts: ${draft.code} proposed for ${input.chat_id} (${prompts} prompt(s))`)
+  return { draft, prompts }
+}
+
+/** Send a draft the owner approved. The only path from a draft to a contact. */
+async function sendApprovedDraft(code: string): Promise<void> {
+  const store = requireDraftStore()
+  const draft = store.claimForSend(code)
+  if (!draft) return
+  if (!sock || !genMessageId) {
+    store.markFailed(code, 'not connected')
+    await notifyOwners(`⚠️ لَمْ تُرْسَلِ المُسَوَّدَةُ ${code}: الِاتِّصَالُ غَيْرُ قَائِمٍ.`)
+    return
+  }
+  const body = finalText(draft)
+  const messageId = genMessageId(sock.user?.id)
+  sendPermits.add(messageId)
+  try {
+    const quoted = draft.reply_to ? buildQuoted(draft.chat_id, draft.reply_to) : undefined
+    const sent: any = await sock.sendMessage(draft.chat_id, { text: body }, { messageId, quoted: quoted as any })
+    const id = sent?.key?.id ?? messageId
+    store.markSent(code, id)
+    indexMessage({
+      id,
+      chat_id: draft.chat_id,
+      sender_id: botJidLocal && botJidNamespace ? `${botJidLocal}@${botJidNamespace}` : null,
+      push_name: 'Claude',
+      ts: Math.floor(Date.now() / 1000),
+      direction: 'out',
+      text: body,
+      meta: { draft_code: code, approved_by: draft.decided_by ?? '' },
+      raw_message: sent,
+    })
+    syslog(`drafts: ${code} sent to ${draft.chat_id} (approved by ${draft.decided_by})`)
+    await notifyOwners(`✅ أُرْسِلَتِ المُسَوَّدَةُ ${code}.`)
+  } catch (err) {
+    store.markFailed(code, String(err))
+    syslog(`drafts: ${code} send failed: ${err}`)
+    await notifyOwners(`⚠️ تَعَذَّرَ إِرْسَالُ المُسَوَّدَةِ ${code}: ${String(err).slice(0, 200)}`)
+  } finally {
+    sendPermits.delete(messageId)
+  }
+}
+
+const DECISION_FAIL_TEXT: Record<string, string> = {
+  unknown: 'لَا تُوجَدُ مُسَوَّدَةٌ بِهَذَا الرَّمْزِ',
+  expired: 'انْتَهَتْ مُدَّةُ هَذِهِ المُسَوَّدَةِ وَلَمْ تُرْسَلْ',
+  already_decided: 'قُضِيَ فِي هَذِهِ المُسَوَّدَةِ مِنْ قَبْلُ',
+}
+
+/**
+ * Apply an owner's decision. `decidedBy` must already be proven to be the
+ * owner (self-chat message we did not send, or a live ownerJids sender).
+ * Returns true when the message was a draft decision and was consumed.
+ */
+async function applyOwnerDraftDecision(opts: { text: string | null; reaction: string | null; reactedTo: string | null; decidedBy: string }): Promise<boolean> {
+  if (!draftStore) return false
+  let code: string | null = null
+  let decision: 'approve' | 'reject' | null = null
+  let edited: string | undefined
+  if (opts.reaction !== null && opts.reactedTo) {
+    code = draftStore.codeForPrompt(opts.reactedTo)
+    decision = reactionDecision(opts.reaction)
+    if (!code) return false
+    if (!decision) return true // another emoji on a prompt: consumed, no effect
+  } else {
+    const cmd = parseOwnerCommand(opts.text)
+    if (!cmd) return false
+    code = cmd.code
+    // Not one of our codes: leave the message alone (it may be ordinary text).
+    if (!draftStore.get(code)) return false
+    decision = cmd.action === 'reject' ? 'reject' : 'approve'
+    if (cmd.action === 'edit') edited = cmd.text
+  }
+  const res = draftStore.decide(code, decision, opts.decidedBy, edited)
+  if (!res.ok) {
+    await notifyOwners(`ℹ️ ${code}: ${DECISION_FAIL_TEXT[res.why]}.`)
+    return true
+  }
+  syslog(`drafts: ${code} ${decision === 'approve' ? (edited ? 'approved with edit' : 'approved') : 'rejected'} by ${opts.decidedBy}`)
+  if (decision === 'approve') await sendApprovedDraft(code)
+  else await notifyOwners(`🗑️ رُفِضَتِ المُسَوَّدَةُ ${code} وَلَمْ تُرْسَلْ.`)
+  return true
+}
+
+/** Text and reaction of a raw message, unwrapping the usual containers. */
+function ownerMessageParts(msg: any): { text: string | null; reaction: string | null; reactedTo: string | null } {
+  let m = msg?.message ?? {}
+  for (let i = 0; i < 3; i++) {
+    const inner = m.ephemeralMessage?.message ?? m.viewOnceMessage?.message ?? m.documentWithCaptionMessage?.message ?? m.deviceSentMessage?.message
+    if (!inner) break
+    m = inner
+  }
+  if (m.reactionMessage) {
+    return { text: null, reaction: m.reactionMessage.text ?? '', reactedTo: m.reactionMessage.key?.id ?? null }
+  }
+  const text = m.conversation ?? m.extendedTextMessage?.text ?? null
+  return { text: typeof text === 'string' ? text : null, reaction: null, reactedTo: null }
+}
+
+/**
+ * A fromMe message: decide whether the owner wrote it in his self-chat, and if
+ * so whether it decides a draft. Every other fromMe message is dropped as
+ * before — the owner's own chats never reach the agent.
+ */
+async function handleFromMe(msg: any): Promise<void> {
+  const verdict = classifySelfChat({
+    fromMe: true,
+    remoteJid: msg.key?.remoteJid,
+    messageId: msg.key?.id,
+    selfJids: selfJids(),
+    isAssistantId: (id) => assistantIds.has(id),
+  })
+  if (verdict !== 'owner') return
+  // Ignore stale replays (history, reconnect backlog): decisions are live acts.
+  const ts = Number(msg.messageTimestamp) || 0
+  if (ts && Date.now() / 1000 - ts > 15 * 60) return
+  const parts = ownerMessageParts(msg)
+  const self = selfJids()[0] ?? 'self'
+  await applyOwnerDraftDecision({ ...parts, decidedBy: `self:${self}` })
+}
+
 /**
  * Handle an inbound permission_request notification: relay a prompt to the
  * owner's DM(s) ONLY and remember message IDs for reaction matching. A
@@ -3383,6 +3681,32 @@ function revokeContactAccessTool(args: Record<string, unknown>) {
 // ---------------------------------------------------------------------------
 mcp.setRequestHandler(ListToolsRequestSchema, async () => ({
   tools: [
+    {
+      name: 'draft_reply',
+      description:
+        'Propose a reply for the owner to approve (human first). The draft is stored and the owner gets it in his chat with himself (and on any second owner number) with a short code. 👍 on that prompt or «نعم CODE» sends it, 👎 or «لا CODE» rejects it, «تعديل CODE: text» sends the owner\'s text instead. Nothing is sent until the owner approves; unapproved drafts expire. In assistant mode (dmPolicy "assistant") this is the only way to send to a contact. You are not notified of the decision; use list_drafts to see it.',
+      inputSchema: {
+        type: 'object' as const,
+        properties: {
+          chat_id: { type: 'string', description: 'The JID of the chat the reply is for (from meta.chat_id)' },
+          text: { type: 'string', description: 'The proposed reply, exactly as it should be sent (max 4000 characters)' },
+          reply_to: { type: 'string', description: 'Optional message ID to quote when it is sent (from meta.message_id)' },
+          note: { type: 'string', description: 'Optional one-line reason shown to the owner (e.g. what the contact asked)' },
+        },
+        required: ['chat_id', 'text'],
+      },
+    },
+    {
+      name: 'list_drafts',
+      description: 'List recent reply drafts and their status (pending, approved, rejected, sent, expired, failed).',
+      inputSchema: {
+        type: 'object' as const,
+        properties: {
+          status: { type: 'string', enum: ['pending', 'approved', 'rejected', 'sent', 'expired', 'failed'], description: 'Only drafts with this status' },
+          limit: { type: 'number', description: 'Max drafts to return (default 20, max 100)' },
+        },
+      },
+    },
     {
       name: 'reply',
       description:
@@ -4204,8 +4528,52 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
   const args = req.params.arguments as Record<string, string>
 
   switch (req.params.name) {
+    case 'draft_reply': {
+      if (!sock) throw new Error('WhatsApp is not connected')
+      const { chat_id, text, reply_to, note } = args
+      if (!chat_id || typeof text !== 'string' || !text.trim()) throw new Error('chat_id and text are required')
+      if (text.length > 4000) throw new Error('Draft is too long (max 4000 characters); shorten it or split it into two drafts.')
+      // A draft may answer an allowlisted chat, or a chat that has written to us
+      // (e.g. a held unknown sender) — the owner approves every one anyway.
+      let known = false
+      try { assertAllowedChat(chat_id); known = true } catch {}
+      if (!known && countMessages(chat_id) === 0) {
+        throw new Error(`Chat ${chat_id} is neither allowlisted nor in the message store; refusing to draft to an unknown chat.`)
+      }
+      const { draft, prompts } = await proposeDraft({ chat_id, text, reply_to: reply_to || undefined, note: note ? String(note).slice(0, 200) : undefined })
+      const hours = Math.round((draft.expires_at - draft.created_at) / 360) / 10
+      return {
+        content: [{
+          type: 'text',
+          text: `Draft ${draft.code} is waiting for the owner's approval (prompt sent to ${prompts} owner chat(s)); nothing has been sent to ${chat_id}. It expires unsent in ${hours}h.`,
+        }],
+      }
+    }
+
+    case 'list_drafts': {
+      const store = requireDraftStore()
+      store.expire()
+      const limit = Math.min(Math.max(Number((args as any).limit) || 20, 1), 100)
+      const rows = store.list((args as any).status || undefined, limit)
+      if (!rows.length) return { content: [{ type: 'text', text: 'No drafts.' }] }
+      const lines = rows.map((d) => {
+        const when = new Date(d.created_at * 1000).toISOString().slice(0, 16).replace('T', ' ')
+        const body = finalText(d).replace(/\s+/g, ' ').slice(0, 120)
+        const extra = d.status === 'failed' && d.error ? ` — ${d.error.slice(0, 120)}` : d.edited_text ? ' (edited by owner)' : ''
+        return `${d.code} [${d.status}] ${when} → ${d.chat_id}: ${body}${extra}`
+      })
+      return { content: [{ type: 'text', text: lines.join('\n') }] }
+    }
+
     case 'reply': {
       if (!sock) throw new Error('WhatsApp is not connected')
+      if (isAssistantMode()) {
+        const target = String(args.chat_id ?? '')
+        const toOwner = ownerTargets().some((j) => j.split('@')[0].split(':')[0] === target.split('@')[0].split(':')[0] && j.split('@')[1] === target.split('@')[1])
+        if (!toOwner) {
+          throw new Error('Assistant mode (human first): reply cannot send to contacts. Use draft_reply with the same chat_id and text; it is sent when the owner approves it.')
+        }
+      }
 
       const { chat_id, text, reply_to, file_path } = args
       assertAllowedChat(chat_id)
@@ -6164,6 +6532,8 @@ async function main() {
           clearInterval(depCheck)
           logger = pino({ level: 'silent' })
           await initDb(MESSAGES_DB_PATH)
+          openDraftStore()
+          startDraftSweeper()
           watchApproved()
           watchConfig()
           startContactRequestSweeper()
@@ -6196,6 +6566,9 @@ async function main() {
         (dbReason ? `: ${dbReason}` : ''),
     )
   }
+
+  openDraftStore()
+  startDraftSweeper()
 
   // Initialize audio transcription if enabled (non-blocking)
   initTranscriber().catch(() => {})

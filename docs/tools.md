@@ -39,6 +39,8 @@ All tools surface to the model as `mcp__whatsapp__<tool>`. Each one takes a `cha
 
 | Tool | One-liner |
 |---|---|
+| `draft_reply` | Propose a reply; sent only after the owner approves it ([human-first.md](human-first.md)). |
+| `list_drafts` | Recent drafts and their status. |
 | `reply` | Send text or a file. Auto-chunks text >4096 chars. |
 | `react` | Emoji reaction on any message. |
 | `edit_message` | Rewrite a previously-sent message in place (no push). |
