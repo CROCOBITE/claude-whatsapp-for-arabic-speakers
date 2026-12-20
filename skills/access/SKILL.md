@@ -1,6 +1,6 @@
 ---
 name: access
-description: Manage WhatsApp channel access control — approve or deny pairings, add or remove users from the allowlist, set DM policy (pairing/allowlist/disabled), configure group access, and turn owner-approved temporary contact requests on or off. Use when the user asks to pair a contact, approve someone, check who's allowed, revoke access, lock down the channel, change WhatsApp policy, or enable contact requests. Triggers on /whatsapp:access, "pair", "approve", "allowlist", "who can message", "lock down whatsapp", "contact requests".
+description: Manage WhatsApp channel access control — approve or deny pairings, add or remove users from the allowlist, set DM policy (pairing/allowlist/assistant/disabled), configure group access, and turn owner-approved temporary contact requests on or off. Use when the user asks to pair a contact, approve someone, check who's allowed, revoke access, lock down the channel, change WhatsApp policy, or enable contact requests. Triggers on /whatsapp:access, "pair", "approve", "allowlist", "who can message", "lock down whatsapp", "contact requests".
 user-invocable: true
 allowed-tools:
   - Read
@@ -60,7 +60,7 @@ All access state lives in `$STATE_DIR/access.json`. Default when missing:
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `dmPolicy` | `"pairing"` \| `"allowlist"` \| `"disabled"` | How to handle DMs from unknown senders |
+| `dmPolicy` | `"pairing"` \| `"allowlist"` \| `"assistant"` \| `"disabled"` | How to handle DMs from unknown senders. `"assistant"` keeps them (indexed with `meta.held`, logged) for the owner, sends the sender nothing, and gives the agent no turn for them. |
 | `allowFrom` | `string[]` | Allowed sender JIDs (e.g. `"56912345678@s.whatsapp.net"` or `"12345678901234@lid"`) |
 | `ownerJids` | `string[]` | Cross-chat owner JIDs. Bootstrapped by first `pair` (adds both senderId and chatId since Baileys v7 splits the same human across `@lid` and `@s.whatsapp.net`). The owner can read any indexed chat. |
 | `groups` | `Record<string, {requireMention, allowFrom, historyScope?}>` | Group configurations. `historyScope` (optional, default `"own"`) controls which chats this group can read: `"own"` (sandboxed to itself), `"all"` (read every indexed chat), or a string array of extra chat JIDs. |
@@ -191,11 +191,12 @@ number, and "approve the pending one" is exactly what a prompt-injected request 
 5. Save `access.json`
 6. Confirm removal
 
-### `policy [pairing|allowlist|disabled]` — set DM policy
+### `policy [pairing|allowlist|assistant|disabled]` — set DM policy
 
 **If no value was provided**, call `AskUserQuestion` to pick one. Look at `access.json` first: if `allowFrom` has entries, recommend `allowlist` (lockdown); otherwise recommend `pairing` (initial capture phase). Options (single-select):
 - "Allowlist (Recommended when allowFrom is populated)" — description: "Only users in allowFrom can message. Everyone else silently dropped. Safest posture."
 - "Pairing (Recommended when allowFrom is empty)" — description: "Unknown senders get a 6-char code; approve with /whatsapp:access pair <code>. Use only to capture JIDs, then switch to allowlist."
+- "Assistant" — description: "Unknown senders get no reply and no pairing code. Their messages are kept (searchable, marked held) for the owner to review; nothing is sent to them without the owner's approval."
 - "Disabled" — description: "Drop ALL inbound messages. Use for a temporary lockdown."
 
 Reorder the options so the Recommended one is first based on current state.

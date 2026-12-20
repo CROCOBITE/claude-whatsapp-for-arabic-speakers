@@ -16,7 +16,20 @@ Running the WhatsApp agent reliably over days or weeks: turning it into a backgr
 
 ## Background service
 
-To keep the agent running permanently, wrap Claude Code with your platform's process manager.
+To keep the agent running permanently, wrap Claude Code with your platform's process manager, or run the headless daemon below.
+
+### Headless daemon (no Claude Code)
+
+`daemon.mjs` keeps the WhatsApp connection up without a Claude Code session. Inbound messages are still received and indexed, so search and export see them. What would have gone to the agent is written to `logs/system.log`. Start it from the plugin folder after `npm install`:
+
+```bash
+node daemon.mjs --dir ~/my-whatsapp-agent
+```
+
+- `--dir` is the agent folder; the session lives in `<dir>/.whatsapp`. Without it, the daemon resolves the folder the same way a Claude Code launch does.
+- It restarts the server after a crash (5 s, doubling to 60 s) and stops cleanly on SIGTERM or Ctrl-C.
+- It holds the single-instance lock. A Claude Code session started in the same folder waits, then takes over within about 10 s once the daemon stops.
+- For a service manager, run `node /path/to/plugin/daemon.mjs --dir <agent-folder>` in place of the `claude …` command in the recipes below.
 
 ### macOS (launchd)
 

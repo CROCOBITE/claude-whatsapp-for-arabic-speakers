@@ -15,3 +15,7 @@ CLAUDE.md
 
 # Dev-local test files — kept locally for verification, not shipped in the public plugin
 *.test.ts
+
+# Voice-over output (voice-khataba.ts)
+voice-out/
+voice-samples/

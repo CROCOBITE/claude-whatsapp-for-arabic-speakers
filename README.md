@@ -9,7 +9,7 @@
   <a href="https://github.com/crisandrews/claude-whatsapp/stargazers"><img src="https://img.shields.io/github/stars/crisandrews/claude-whatsapp?style=for-the-badge&color=blue" alt="Stars"></a>
   <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/crisandrews/claude-whatsapp/main/.github/clone-count.json&style=for-the-badge" alt="Clones">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge" alt="MIT License"></a>
-  <img src="https://img.shields.io/badge/node-%E2%89%A5%2018-blue?style=for-the-badge&logo=node.js&logoColor=white" alt="Node ≥ 18">
+  <img src="https://img.shields.io/badge/node-%E2%89%A5%2022-blue?style=for-the-badge&logo=node.js&logoColor=white" alt="Node ≥ 22">
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-blue?style=for-the-badge" alt="Platform">
 </p>
 
@@ -45,7 +45,7 @@ This plugin fills that gap. It connects your WhatsApp number directly to Claude 
 
 ## [Prerequisites](#prerequisites)
 
-- [Node.js](https://nodejs.org/) v18+
+- [Node.js](https://nodejs.org/) v22+
 
 ## [Quick Setup](#quick-setup)
 
@@ -365,7 +365,7 @@ Full migration walkthrough in [docs/configuration.md#auth-migration](docs/config
 
 > *Full recipes (launchd, systemd, Task Scheduler) in [docs/operations.md#background-service](docs/operations.md#background-service).*
 
-To keep your WhatsApp agent running permanently, wrap Claude Code with your platform's process manager:
+To keep your WhatsApp agent running permanently, wrap Claude Code with your platform's process manager, or run the connection on its own with the headless daemon: `node daemon.mjs --dir <agent-folder>` (see [docs/operations.md#headless-daemon-no-claude-code](docs/operations.md#headless-daemon-no-claude-code)).
 
 **macOS (launchd)** — create a `com.whatsapp-agent.plist` under `~/Library/LaunchAgents/` that runs `claude --dangerously-load-development-channels plugin:whatsapp@claude-whatsapp --dangerously-skip-permissions` with `RunAtLoad` and `KeepAlive` set.
 

@@ -299,3 +299,7 @@ Notice the pattern: **search first, then narrow, then export**. Export without s
 
 **The same message appears twice in results.**
 - Shouldn't happen — `UNIQUE (chat_id, id)` is enforced. If it does, the second row has a different `chat_id` (same JID in two namespaces — `@s.whatsapp.net` and `@lid`) which is a Baileys v7 quirk. The search is still correct; the duplication is cosmetic.
+
+## Arabic search
+
+Arabic queries use a second, normalized index, so you can search the way you type. Both the stored text and the query drop tashkeel and tatweel, fold أ إ آ ٱ to ا, ى and ئ to ي, ؤ to و and ة to ه, and remove the definite article (ال، وال، فال، بال، كال، لل). As a result, «كتب» finds «كَتَبَ», «طالب» finds «الطالب» and «مستشفي» finds «المستشفى». Queries without Arabic letters keep the original index, with English stemming. An existing store is migrated in place the first time the server opens it.

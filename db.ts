@@ -5,6 +5,7 @@
 
 import fs from 'fs'
 import path from 'path'
+import { normalizeArabic, hasArabic } from './arabic-normalize.ts'
 
 // `better-sqlite3` is a native module — kept as a dynamic import so the
 // rest of the server can boot when it isn't installed yet (the deps_missing
@@ -114,6 +115,11 @@ export function inboundSenderLabel(
 const DEFAULT_LIMIT = 50
 const MAX_LIMIT = 500
 
+const ORIGINAL_UPDATE_TRIGGER = `CREATE TRIGGER IF NOT EXISTS messages_au AFTER UPDATE ON messages BEGIN
+  INSERT INTO messages_fts(messages_fts, rowid, text) VALUES('delete', old.rowid, old.text);
+  INSERT INTO messages_fts(rowid, text) VALUES (new.rowid, new.text);
+END;`
+
 const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS messages (
   rowid INTEGER PRIMARY KEY,
@@ -146,10 +152,7 @@ CREATE TRIGGER IF NOT EXISTS messages_ad AFTER DELETE ON messages BEGIN
   INSERT INTO messages_fts(messages_fts, rowid, text) VALUES('delete', old.rowid, old.text);
 END;
 
-CREATE TRIGGER IF NOT EXISTS messages_au AFTER UPDATE ON messages BEGIN
-  INSERT INTO messages_fts(messages_fts, rowid, text) VALUES('delete', old.rowid, old.text);
-  INSERT INTO messages_fts(rowid, text) VALUES (new.rowid, new.text);
-END;
+${ORIGINAL_UPDATE_TRIGGER}
 `
 
 export async function initDb(dbPath: string): Promise<boolean> {
@@ -178,6 +181,8 @@ export async function initDb(dbPath: string): Promise<boolean> {
       // can't be used until the schema catches up.
     }
 
+    migrateArabicSearch()
+
     lastDbError = null
     return true
   } catch (err) {
@@ -185,6 +190,71 @@ export async function initDb(dbPath: string): Promise<boolean> {
     dbInstance = null
     return false
   }
+}
+
+// Arabic search: a second FTS index over a normalized copy of the text
+// (no tashkeel, one form of alif/hamza/ya/ta marbuta, no definite article), so
+// «كتب» finds «كَتَبَ» and «طالب» finds «الطالب». The normalized copy is
+// computed in JS at insert time (text_norm), so no custom SQL function has to
+// be registered for the triggers to work.
+const ARABIC_FTS_SQL = `
+CREATE VIRTUAL TABLE messages_fts_ar USING fts5(
+  text_norm,
+  content='messages',
+  content_rowid='rowid',
+  tokenize='unicode61 remove_diacritics 2'
+);
+CREATE TRIGGER messages_ai_ar AFTER INSERT ON messages BEGIN
+  INSERT INTO messages_fts_ar(rowid, text_norm) VALUES (new.rowid, COALESCE(new.text_norm, ''));
+END;
+CREATE TRIGGER messages_ad_ar AFTER DELETE ON messages BEGIN
+  INSERT INTO messages_fts_ar(messages_fts_ar, rowid, text_norm) VALUES('delete', old.rowid, COALESCE(old.text_norm, ''));
+END;
+CREATE TRIGGER messages_au_ar AFTER UPDATE ON messages BEGIN
+  INSERT INTO messages_fts_ar(messages_fts_ar, rowid, text_norm) VALUES('delete', old.rowid, COALESCE(old.text_norm, ''));
+  INSERT INTO messages_fts_ar(rowid, text_norm) VALUES (new.rowid, COALESCE(new.text_norm, ''));
+END;
+`
+
+function migrateArabicSearch(): void {
+  const db = dbInstance!
+  try {
+    const cols = db.prepare(`PRAGMA table_info(messages)`).all() as any[]
+    if (!cols.some((c) => c.name === 'text_norm')) db.exec(`ALTER TABLE messages ADD COLUMN text_norm TEXT`)
+    const exists = db.prepare(`SELECT 1 FROM sqlite_master WHERE type='table' AND name='messages_fts_ar'`).get()
+    if (exists) return
+    // First run on this store: fill text_norm for existing rows BEFORE the
+    // Arabic triggers exist (an FTS 'delete' with values that were never
+    // indexed would corrupt the index), then build the index in one pass.
+    const rows = db.prepare(`SELECT rowid, text FROM messages WHERE text_norm IS NULL`).all() as Array<{ rowid: number; text: string }>
+    const upd = db.prepare(`UPDATE messages SET text_norm = ? WHERE rowid = ?`)
+    db.transaction(() => {
+      // The backfill changes only text_norm: suspend the original index's
+      // update trigger so it doesn't re-index every unchanged row.
+      db.exec(`DROP TRIGGER IF EXISTS messages_au`)
+      for (const r of rows) upd.run(normalizeArabic(r.text ?? ''), r.rowid)
+      db.exec(ORIGINAL_UPDATE_TRIGGER)
+      db.exec(ARABIC_FTS_SQL)
+      db.exec(`INSERT INTO messages_fts_ar(messages_fts_ar) VALUES('rebuild')`)
+    })()
+  } catch {
+    // Best-effort, like the raw_message migration: without it, Arabic search
+    // falls back to the original index.
+  }
+}
+
+function arabicIndexReady(): boolean {
+  try {
+    return !!dbInstance!.prepare(`SELECT 1 FROM sqlite_master WHERE type='table' AND name='messages_fts_ar'`).get()
+  } catch {
+    return false
+  }
+}
+
+// The open SQLite connection, for modules that keep their own tables in the
+// same file (drafts.ts). null when the store is unavailable.
+export function getDbHandle(): Database | null {
+  return dbInstance
 }
 
 export function isDbReady(): boolean {
@@ -208,14 +278,15 @@ function getInsertStmt(): Statement {
     // Otherwise re-indexing a row (e.g. on edit) without raw_message would wipe
     // the cached proto, breaking forward_message for that message.
     insertStmt = dbInstance!.prepare(`
-      INSERT INTO messages (id, chat_id, sender_id, push_name, ts, direction, text, meta, raw_message)
-      VALUES (@id, @chat_id, @sender_id, @push_name, @ts, @direction, @text, @meta, @raw_message)
+      INSERT INTO messages (id, chat_id, sender_id, push_name, ts, direction, text, meta, raw_message, text_norm)
+      VALUES (@id, @chat_id, @sender_id, @push_name, @ts, @direction, @text, @meta, @raw_message, @text_norm)
       ON CONFLICT(chat_id, id) DO UPDATE SET
         sender_id = excluded.sender_id,
         push_name = excluded.push_name,
         ts = excluded.ts,
         direction = excluded.direction,
         text = excluded.text,
+        text_norm = excluded.text_norm,
         meta = excluded.meta,
         raw_message = COALESCE(excluded.raw_message, raw_message)
     `)
@@ -245,6 +316,7 @@ export function indexMessage(msg: IndexedMessage): void {
       text: msg.text ?? '',
       meta: msg.meta ? JSON.stringify(msg.meta) : null,
       raw_message: safeStringifyRaw(msg.raw_message),
+      text_norm: normalizeArabic(msg.text ?? ''),
     })
   } catch {
     // Swallow — indexing must never break the message hot path.
@@ -337,15 +409,21 @@ export function searchMessages(opts: SearchOptions): MessageRow[] {
   if (opts.chat_ids && opts.chat_ids.length === 0) return []
   const limit = clampLimit(opts.limit)
 
+  // Arabic queries go to the normalized index (with a normalized query);
+  // anything else keeps the original index and its English stemming.
+  const arabic = hasArabic(opts.query) && arabicIndexReady()
+  const fts = arabic ? 'messages_fts_ar' : 'messages_fts'
+  const query = arabic ? normalizeArabic(opts.query) : opts.query
+
   if (opts.chat_id) {
-    const sql = `SELECT m.*, snippet(messages_fts, 0, '«', '»', '…', 12) AS snippet
+    const sql = `SELECT m.*, snippet(${fts}, 0, '«', '»', '…', 12) AS snippet
        FROM messages m
-       JOIN messages_fts ON messages_fts.rowid = m.rowid
-       WHERE messages_fts MATCH @query AND m.chat_id = @chat_id
+       JOIN ${fts} ON ${fts}.rowid = m.rowid
+       WHERE ${fts} MATCH @query AND m.chat_id = @chat_id
        ORDER BY m.ts DESC LIMIT @limit`
     try {
       const rows = dbInstance.prepare(sql).all({
-        query: opts.query,
+        query,
         chat_id: opts.chat_id,
         limit,
       })
@@ -357,29 +435,29 @@ export function searchMessages(opts: SearchOptions): MessageRow[] {
 
   if (opts.chat_ids && opts.chat_ids.length > 0) {
     const placeholders = opts.chat_ids.map(() => '?').join(',')
-    const sql = `SELECT m.*, snippet(messages_fts, 0, '«', '»', '…', 12) AS snippet
+    const sql = `SELECT m.*, snippet(${fts}, 0, '«', '»', '…', 12) AS snippet
        FROM messages m
-       JOIN messages_fts ON messages_fts.rowid = m.rowid
-       WHERE messages_fts MATCH ? AND m.chat_id IN (${placeholders})
+       JOIN ${fts} ON ${fts}.rowid = m.rowid
+       WHERE ${fts} MATCH ? AND m.chat_id IN (${placeholders})
        ORDER BY m.ts DESC LIMIT ?`
     try {
       const rows = dbInstance
         .prepare(sql)
-        .all(opts.query, ...opts.chat_ids, limit)
+        .all(query, ...opts.chat_ids, limit)
       return rows.map(rowToMessage)
     } catch {
       return []
     }
   }
 
-  const sql = `SELECT m.*, snippet(messages_fts, 0, '«', '»', '…', 12) AS snippet
+  const sql = `SELECT m.*, snippet(${fts}, 0, '«', '»', '…', 12) AS snippet
      FROM messages m
-     JOIN messages_fts ON messages_fts.rowid = m.rowid
-     WHERE messages_fts MATCH @query
+     JOIN ${fts} ON ${fts}.rowid = m.rowid
+     WHERE ${fts} MATCH @query
      ORDER BY m.ts DESC LIMIT @limit`
   try {
     const rows = dbInstance.prepare(sql).all({
-      query: opts.query,
+      query,
       limit,
     })
     return rows.map(rowToMessage)

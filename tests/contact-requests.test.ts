@@ -897,6 +897,12 @@ test('tripwire — inbound loop drops non-notify and fromMe before handleInbound
   // The batch runs through forEachIsolated, so the per-message skip is a `return`
   // from the callback rather than a `continue`.
   assert.match(loop, /if \(msg\.key\.fromMe\) return/)
+  // The owner's self-chat path decides drafts and nothing else: it can never
+  // forward the owner's messages to the agent.
+  const fromMe = sliceBetween(serverSrc, 'async function handleFromMe(', '\n}\n')
+  for (const forbidden of ['handleInbound(', 'mcp.notification(', 'deliverToAgent', 'indexMessage(']) {
+    assert.ok(!fromMe.includes(forbidden), `handleFromMe must not reach ${forbidden}`)
+  }
 })
 
 test('tripwire — agent tools cannot enable the feature, approve, or write permanent entries', () => {
