@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import Database from 'better-sqlite3'
@@ -145,4 +146,27 @@ test('helpers', () => {
   const c = newDraftCode()
   assert.doesNotMatch(c, /[01oli]/)
   assert.throws(() => newDraftCode(() => true))
+})
+
+test('voice approval: «صوت CODE» only, and the prompt offers it', () => {
+  assert.deepEqual(parseOwnerCommand('صوت d4k2'), { action: 'voice', code: 'd4k2' })
+  assert.deepEqual(parseOwnerCommand('voice D4K2'), { action: 'voice', code: 'd4k2' })
+  assert.equal(parseOwnerCommand('صوت d4k2 من فضلك'), null)
+  assert.equal(parseOwnerCommand('صوت'), null)
+  const plain = formatDraftPrompt({ code: 'd4k2', text: 'نَعَمْ', note: null }, 'Sara')
+  assert.ok(plain.includes('صوت d4k2'))
+  assert.ok(!plain.includes('🎤'))
+  const voiced = formatDraftPrompt({ code: 'd4k2', text: 'نَعَمْ', note: null }, 'Sara', { inboundVoice: true })
+  assert.ok(voiced.includes('🎤'))
+})
+
+test('tripwire: Salma reads only the approved text, and a failed voice sends nothing', () => {
+  const src = fs.readFileSync(new URL('../server.ts', import.meta.url), 'utf8')
+  const fn = src.slice(src.indexOf('async function sendApprovedDraft('), src.indexOf('const DECISION_FAIL_TEXT'))
+  assert.ok(fn.includes('const body = finalText(draft)'))
+  assert.match(fn, /renderKhataba\(body,/)
+  const failBlock = fn.slice(fn.indexOf('} catch (err) {'), fn.indexOf('} finally {'))
+  assert.ok(failBlock.includes('return'), 'voice failure returns before any send')
+  assert.ok(!failBlock.includes('sendMessage'), 'no fall back to text')
+  assert.ok(fn.indexOf('renderKhataba(') < fn.indexOf('sock.sendMessage('), 'render happens before the one send')
 })

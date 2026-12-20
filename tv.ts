@@ -14,7 +14,7 @@ export type TvStatus = 'new' | 'draft' | 'answered' | 'no_reply' | 'spam_suspect
 
 export interface TvInbound { chatId: string; name: string; text: string; level: TvLevel; ts: number; status: TvStatus }
 export interface TvDraft { code: string; chatId: string; name: string; text: string; inbound: string; ts: number }
-export interface TvSent { name: string; how: 'draft' | 'qa' | 'clarify'; text: string; ts: number }
+export interface TvSent { name: string; how: 'draft' | 'voice' | 'qa' | 'clarify'; text: string; ts: number }
 
 export interface TvSnapshot {
   privacy: boolean
@@ -312,7 +312,7 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
 (function () {
   var STATUS = { 'new': 'جَدِيدَةٌ', draft: 'رَدٌّ مُقْتَرَحٌ يَنْتَظِرُكَ', answered: 'أُجِيبَتْ', no_reply: 'لَا تَحْتَاجُ رَدًّا', spam_suspect: 'مُزْعِجَةٌ؟ تَنْتَظِرُ أَمْرَكَ' };
   var URG = { 'new': 'عَاجِلَةٌ — نُبِّهْتَ فَوْرًا' };
-  var HOW = { draft: 'مُسَوَّدَةٌ وَافَقْتَ عَلَيْهَا', qa: 'جَوَابٌ مَحْفُوظٌ', clarify: 'اسْتِيضَاحٌ' };
+  var HOW = { draft: 'مُسَوَّدَةٌ وَافَقْتَ عَلَيْهَا', voice: 'بِصَوْتِ سَلْمَى', qa: 'جَوَابٌ مَحْفُوظٌ', clarify: 'اسْتِيضَاحٌ' };
   function ltr(s) { return '\u2066' + s + '\u2069'; }
   var key = (location.search.match(/[?&]k=([^&]+)/) || [])[1] || '';
   function $(id) { return document.getElementById(id); }

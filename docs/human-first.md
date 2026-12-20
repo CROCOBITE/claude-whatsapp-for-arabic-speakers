@@ -18,12 +18,27 @@ and nothing it writes reaches a contact until you approve it.
 | `نعم d4k2` / `yes d4k2` | sent (a code that is not a draft is ignored) |
 | `لا d4k2` / `no d4k2` | rejected |
 | `تعديل d4k2: your text` / `edit d4k2: …` | **your** text is sent instead |
+| `صوت d4k2` / `voice d4k2` | the same approved text, read by Salma, sent as a voice note |
 
 The command must be the whole message. A sentence that only contains
 `نعم d4k2`, or a pasted copy of the prompt, does not count.
 
 4. You get a short confirmation (`✅ أُرْسِلَتِ المُسَوَّدَةُ d4k2`), or the
    reason nothing happened (unknown code, expired, already decided).
+
+### Voice replies
+
+`صوت d4k2` approves the draft and sends it as a WhatsApp voice note: Salma
+(the free Edge voice, orator style) reads exactly the approved text — the
+better its tashkeel, the better she reads. If the voice cannot be made (no
+`ffmpeg`, the Edge service is down), **nothing is sent** and you are told; it
+never falls back to text by itself. When the contact's own message was a voice
+note, the prompt says so (🎤) and suggests `صوت`.
+
+Voice notes you receive are turned into text only when transcription is on
+(`/whatsapp:configure audio ar`, local Whisper, nothing leaves the computer).
+The text is then treated like any message (importance, answer base, drafts,
+TV with 🎤).
 
 Drafts you do not answer expire after `draftTtlHours` (config.json, default
 24) and are **never** sent. `list_drafts` shows every draft and its status.

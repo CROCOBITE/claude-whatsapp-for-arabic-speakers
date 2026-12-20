@@ -62,14 +62,18 @@ export type OwnerCommand =
   | { action: 'approve'; code: string }
   | { action: 'reject'; code: string }
   | { action: 'edit'; code: string; text: string }
+  | { action: 'voice'; code: string }
 
 const APPROVE_WORDS = '(?:نعم|موافق|yes|ok)'
 const REJECT_WORDS = '(?:لا|رفض|no)'
 const EDIT_WORDS = '(?:تعديل|عدل|edit)'
+// Approve and send as a voice note read by Salma.
+const VOICE_WORDS = '(?:صوت|voice)'
 const CODE_RE = `([a-z0-9]{${CODE_LENGTH}})`
 
 const APPROVE_RE = new RegExp(`^\\s*${APPROVE_WORDS}\\s+${CODE_RE}\\s*$`, 'iu')
 const REJECT_RE = new RegExp(`^\\s*${REJECT_WORDS}\\s+${CODE_RE}\\s*$`, 'iu')
+const VOICE_RE = new RegExp(`^\\s*${VOICE_WORDS}\\s+${CODE_RE}\\s*$`, 'iu')
 const EDIT_RE = new RegExp(`^\\s*${EDIT_WORDS}\\s+${CODE_RE}\\s*[:：]\\s*([\\s\\S]*\\S)\\s*$`, 'iu')
 
 /**
@@ -87,6 +91,8 @@ export function parseOwnerCommand(text: string | null | undefined): OwnerCommand
   if (m) return { action: 'approve', code: m[1].toLowerCase() }
   m = REJECT_RE.exec(t)
   if (m) return { action: 'reject', code: m[1].toLowerCase() }
+  m = VOICE_RE.exec(t)
+  if (m) return { action: 'voice', code: m[1].toLowerCase() }
   return null
 }
 
@@ -163,11 +169,12 @@ export function sendAllowed(opts: {
 // The prompt the owner sees
 // ---------------------------------------------------------------------------
 
-export function formatDraftPrompt(d: Pick<Draft, 'code' | 'text' | 'note'>, recipientLabel: string): string {
+export function formatDraftPrompt(d: Pick<Draft, 'code' | 'text' | 'note'>, recipientLabel: string, opts: { inboundVoice?: boolean } = {}): string {
   const lines = [
     `📝 مُسَوَّدَةُ رَدٍّ — الرَّمْزُ: ${d.code}`,
     `إِلَى: ${recipientLabel}`,
   ]
+  if (opts.inboundVoice) lines.push(`🎤 رِسَالَتُهُ صَوْتِيَّةٌ؛ لِلرَّدِّ بِصَوْتِ سَلْمَى: صوت ${d.code}`)
   if (d.note) lines.push(`السَّبَبُ: ${d.note}`)
   lines.push(
     '',
@@ -177,6 +184,7 @@ export function formatDraftPrompt(d: Pick<Draft, 'code' | 'text' | 'note'>, reci
     '',
     '👍 عَلَى هَذِهِ الرِّسَالَةِ = إِرْسَالٌ    👎 = رَفْضٌ',
     `أَوْ اكْتُبْ: نعم ${d.code}  |  لا ${d.code}  |  تعديل ${d.code}: نَصُّكَ`,
+    `وَلِلرَّدِّ بِصَوْتِ سَلْمَى: صوت ${d.code}`,
   )
   return lines.join('\n')
 }
