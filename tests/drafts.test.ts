@@ -148,16 +148,24 @@ test('helpers', () => {
   assert.throws(() => newDraftCode(() => true))
 })
 
-test('voice approval: «صوت CODE» only, and the prompt offers it', () => {
-  assert.deepEqual(parseOwnerCommand('صوت d4k2'), { action: 'voice', code: 'd4k2' })
-  assert.deepEqual(parseOwnerCommand('voice D4K2'), { action: 'voice', code: 'd4k2' })
+test('send modes: «نص / صوت / كلاهما CODE», «… دائما CODE» remembers, and the prompt asks once', () => {
+  assert.deepEqual(parseOwnerCommand('صوت d4k2'), { action: 'send', code: 'd4k2', mode: 'voice', remember: false })
+  assert.deepEqual(parseOwnerCommand('صَوْت D4K2'), { action: 'send', code: 'd4k2', mode: 'voice', remember: false })
+  assert.deepEqual(parseOwnerCommand('كلاهما d4k2'), { action: 'send', code: 'd4k2', mode: 'both', remember: false })
+  assert.deepEqual(parseOwnerCommand('نص دائما d4k2'), { action: 'send', code: 'd4k2', mode: 'text', remember: true })
+  assert.deepEqual(parseOwnerCommand('صوت دائماً d4k2'), { action: 'send', code: 'd4k2', mode: 'voice', remember: true })
+  assert.deepEqual(parseOwnerCommand('voice always d4k2'), { action: 'send', code: 'd4k2', mode: 'voice', remember: true })
   assert.equal(parseOwnerCommand('صوت d4k2 من فضلك'), null)
   assert.equal(parseOwnerCommand('صوت'), null)
-  const plain = formatDraftPrompt({ code: 'd4k2', text: 'نَعَمْ', note: null }, 'Sara')
-  assert.ok(plain.includes('صوت d4k2'))
-  assert.ok(!plain.includes('🎤'))
-  const voiced = formatDraftPrompt({ code: 'd4k2', text: 'نَعَمْ', note: null }, 'Sara', { inboundVoice: true })
-  assert.ok(voiced.includes('🎤'))
+  assert.equal(parseOwnerCommand('دائما d4k2'), null)
+  const ask = formatDraftPrompt({ code: 'd4k2', text: 'نَعَمْ', note: null }, 'Sara')
+  assert.ok(ask.includes('صوت دائما d4k2'), 'first time: the secretary asks')
+  assert.ok(ask.includes('صوت d4k2'))
+  assert.ok(!ask.includes('🎤'))
+  const saved = formatDraftPrompt({ code: 'd4k2', text: 'نَعَمْ', note: null }, 'Sara', { mode: 'voice', modeFrom: 'مِنْ قَائِمَةِ العائلة', inboundVoice: true })
+  assert.ok(!saved.includes('دائما'), 'a saved mode is not asked again')
+  assert.ok(saved.includes('العائلة'))
+  assert.ok(saved.includes('🎤'))
 })
 
 test('tripwire: Salma reads only the approved text, and a failed voice sends nothing', () => {

@@ -65,6 +65,7 @@ import {
   reactionDecision,
   sendAllowed,
   formatDraftPrompt,
+  type SendMode,
   finalText,
   type Draft,
 } from './drafts.js'
@@ -90,6 +91,8 @@ import {
   needsTashkeelWarning,
   TASHKEEL_WARNING,
   HINDI_SPAM_MESSAGE,
+  MODE_LABEL,
+  formatLists,
 } from './assistant.js'
 import { resolveBrain, makeComplete, decide, type BrainConfig, type CompleteFn } from './brain.js'
 import { TvFeed, startTvServer, newTvToken } from './tv.js'
@@ -474,6 +477,9 @@ interface PluginConfig {
   // it; timeZone for the times shown. The link carries a secret key kept in
   // tv-token next to config.json.
   tv?: { port?: number; host?: string; timeZone?: string }
+  // How Salma's text writes the word of Majesty: 'mushaf' (default,
+  // «اللَّٰهِ»), 'bare' («الله») or 'asis'. Pick by ear (docs/voice-salma.md).
+  voiceJalala?: 'mushaf' | 'bare' | 'asis'
   digestHours?: number
   fushaCheck?: boolean
 }
@@ -1646,6 +1652,17 @@ async function connectWhatsAppInner() {
   })
 
   // Handle inbound messages
+  // WhatsApp lists (labels): names and members, for per-list reply modes.
+  sock.ev.on('labels.edit' as any, (l: any) => {
+    try { if (l?.id) requireAssistantStore().upsertLabel(l.id, l.name ?? '', !!l.deleted) } catch (err) { syslog(`labels.edit: ${err}`) }
+  })
+  sock.ev.on('labels.association' as any, (e: any) => {
+    try {
+      const a = e?.association
+      if (a?.type === 'label_jid' && a.chatId && a.labelId) requireAssistantStore().setLabelChat(a.labelId, a.chatId, e.type === 'add')
+    } catch (err) { syslog(`labels.association: ${err}`) }
+  })
+
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
     // The owner's own decisions in self-chat can arrive as 'append' (sent from
     // his phone while this device is linked); everything else stays notify-only.
@@ -2919,7 +2936,12 @@ async function proposeDraft(input: { chat_id: string; text: string; reply_to?: s
   if (!targets.length) throw new Error('No one can approve: the bot identity is not known yet and no owner number is set.')
   const draft = store.create({ chat_id: input.chat_id, text: input.text, reply_to: input.reply_to, note: input.note, ttlSec: draftTtlSec() })
   const vAt = voiceChats.get(input.chat_id)
-  let prompt = formatDraftPrompt(draft, recipientLabel(input.chat_id), { inboundVoice: !!vAt && Date.now() - vAt < 24 * 3600_000 })
+  const res = assistantStore?.resolveMode(input.chat_id) ?? { mode: 'ask' as const, source: 'default' as const }
+  let prompt = formatDraftPrompt(draft, recipientLabel(input.chat_id), {
+    inboundVoice: !!vAt && Date.now() - vAt < 24 * 3600_000,
+    mode: res.mode,
+    modeFrom: res.source === 'contact' ? 'مَحْفُوظَةٌ لِهَذَا الشَّخْصِ' : res.source === 'list' ? `مِنْ قَائِمَةِ ${res.list}` : undefined,
+  })
   if (loadConfig().fushaCheck !== false && needsTashkeelWarning(draft.text)) prompt += `\n\n${TASHKEEL_WARNING}`
   let prompts = 0
   for (const jid of targets) {
@@ -2940,7 +2962,8 @@ async function proposeDraft(input: { chat_id: string; text: string; reply_to?: s
 }
 
 /** Send a draft the owner approved. The only path from a draft to a contact. */
-async function sendApprovedDraft(code: string, opts: { voice?: boolean } = {}): Promise<void> {
+async function sendApprovedDraft(code: string, opts: { mode?: SendMode } = {}): Promise<void> {
+  const mode = opts.mode ?? 'text'
   const store = requireDraftStore()
   const draft = store.claimForSend(code)
   if (!draft) return
@@ -2953,11 +2976,11 @@ async function sendApprovedDraft(code: string, opts: { voice?: boolean } = {}): 
   // Voice: Salma reads exactly the approved text. If she cannot, nothing is
   // sent (no silent fall back to text): the owner decides again.
   let voiceNote: Buffer | null = null
-  if (opts.voice) {
+  if (mode !== 'text') {
     const work = fs.mkdtempSync(path.join(os.tmpdir(), 'salma-'))
     try {
       tvFeed.reading(body, Math.min(180_000, 4000 + body.length * 90))
-      const r = await renderKhataba(body, { outDir: work, name: code })
+      const r = await renderKhataba(body, { outDir: work, name: code, jalala: loadConfig().voiceJalala })
       voiceNote = fs.readFileSync(r.voiceNoteOgg)
       if (voiceNote.length > 16 * 1024 * 1024) throw new Error('the voice note is too long')
     } catch (err) {
@@ -2972,12 +2995,23 @@ async function sendApprovedDraft(code: string, opts: { voice?: boolean } = {}): 
   }
   const messageId = genMessageId(sock.user?.id)
   sendPermits.add(messageId)
+  // "both": the text first, then Salma reading it (one approval, two messages).
+  const extraId = mode === 'both' ? genMessageId(sock.user?.id) : null
+  if (extraId) sendPermits.add(extraId)
   try {
     const quoted = draft.reply_to ? buildQuoted(draft.chat_id, draft.reply_to) : undefined
-    const content: any = voiceNote
+    const content: any = mode === 'voice'
       ? { audio: voiceNote, mimetype: 'audio/ogg; codecs=opus', ptt: true }
       : { text: body }
     const sent: any = await sock.sendMessage(draft.chat_id, content, { messageId, quoted: quoted as any })
+    if (extraId) {
+      try {
+        await sock.sendMessage(draft.chat_id, { audio: voiceNote, mimetype: 'audio/ogg; codecs=opus', ptt: true } as any, { messageId: extraId })
+      } catch (err) {
+        syslog(`drafts: ${code} voice part failed: ${err}`)
+        await notifyOwners(`⚠️ أُرْسِلَ نَصُّ ${code}، وَتَعَذَّرَ إِرْسَالُ الصَّوْتِ: ${String(err).slice(0, 160)}`)
+      }
+    }
     const id = sent?.key?.id ?? messageId
     store.markSent(code, id)
     indexMessage({
@@ -2988,19 +3022,20 @@ async function sendApprovedDraft(code: string, opts: { voice?: boolean } = {}): 
       ts: Math.floor(Date.now() / 1000),
       direction: 'out',
       text: body,
-      meta: { draft_code: code, approved_by: draft.decided_by ?? '', ...(voiceNote ? { voice: 'salma' } : {}) },
+      meta: { draft_code: code, approved_by: draft.decided_by ?? '', reply_mode: mode },
       raw_message: sent,
     })
     syslog(`drafts: ${code} sent to ${draft.chat_id} (approved by ${draft.decided_by})`)
     tvFeed.draftClosed(code)
-    tvFeed.sent({ chatId: draft.chat_id, name: recipientLabel(draft.chat_id), how: voiceNote ? 'voice' : 'draft', text: body })
-    await notifyOwners(voiceNote ? `✅ أُرْسِلَتِ المُسَوَّدَةُ ${code} بِصَوْتِ سَلْمَى.` : `✅ أُرْسِلَتِ المُسَوَّدَةُ ${code}.`)
+    tvFeed.sent({ chatId: draft.chat_id, name: recipientLabel(draft.chat_id), how: mode === 'text' ? 'draft' : 'voice', text: body })
+    await notifyOwners(`✅ أُرْسِلَتِ المُسَوَّدَةُ ${code} (${MODE_LABEL[mode]}).`)
   } catch (err) {
     store.markFailed(code, String(err))
     syslog(`drafts: ${code} send failed: ${err}`)
     await notifyOwners(`⚠️ تَعَذَّرَ إِرْسَالُ المُسَوَّدَةِ ${code}: ${String(err).slice(0, 200)}`)
   } finally {
     sendPermits.delete(messageId)
+    if (extraId) sendPermits.delete(extraId)
   }
 }
 
@@ -3026,7 +3061,8 @@ async function applyOwnerDraftDecision(opts: { text: string | null; reaction: st
   let code: string | null = null
   let decision: 'approve' | 'reject' | null = null
   let edited: string | undefined
-  let asVoice = false
+  let chosen: SendMode | null = null
+  let remember = false
   if (opts.reaction !== null && opts.reactedTo) {
     code = draftStore.codeForPrompt(opts.reactedTo)
     decision = reactionDecision(opts.reaction)
@@ -3040,15 +3076,30 @@ async function applyOwnerDraftDecision(opts: { text: string | null; reaction: st
     if (!draftStore.get(code)) return false
     decision = cmd.action === 'reject' ? 'reject' : 'approve'
     if (cmd.action === 'edit') edited = cmd.text
-    if (cmd.action === 'voice') asVoice = true
+    if (cmd.action === 'send') { chosen = cmd.mode; remember = cmd.remember }
   }
   const res = draftStore.decide(code, decision, opts.decidedBy, edited)
   if (!res.ok) {
     await notifyOwners(`ℹ️ ${code}: ${DECISION_FAIL_TEXT[res.why]}.`)
     return true
   }
-  syslog(`drafts: ${code} ${decision === 'approve' ? (edited ? 'approved with edit' : asVoice ? 'approved as voice' : 'approved') : 'rejected'} by ${opts.decidedBy}`)
-  if (decision === 'approve') await sendApprovedDraft(code, { voice: asVoice })
+  // No mode named: the person's saved mode (their own, else their list's); "ask" sends text.
+  let mode: SendMode = chosen ?? 'text'
+  if (decision === 'approve' && !chosen) {
+    const d = draftStore.get(code)
+    const r = d && assistantStore ? assistantStore.resolveMode(d.chat_id) : null
+    if (r && r.mode !== 'ask') mode = r.mode
+  }
+  if (decision === 'approve' && remember && assistantStore) {
+    const d = draftStore.get(code)
+    if (d) {
+      assistantStore.setContactMode(d.chat_id, mode, opts.decidedBy)
+      syslog(`reply mode: ${d.chat_id} → ${mode} (by ${opts.decidedBy})`)
+      await notifyOwners(`💾 حُفِظَ: الرَّدُّ عَلَى ${recipientLabel(d.chat_id)} مِنَ الآنَ ${MODE_LABEL[mode]}. لِلتَّغْيِيرِ: طريقة الرد ${d.chat_id.split('@')[0]}: نص | صوت | كلاهما | اسأل`)
+    }
+  }
+  syslog(`drafts: ${code} ${decision === 'approve' ? `${edited ? 'approved with edit' : 'approved'} (${mode})` : 'rejected'} by ${opts.decidedBy}`)
+  if (decision === 'approve') await sendApprovedDraft(code, { mode })
   else {
     tvFeed.draftClosed(code)
     await notifyOwners(`🗑️ رُفِضَتِ المُسَوَّدَةُ ${code} وَلَمْ تُرْسَلْ.`)
@@ -3123,7 +3174,7 @@ async function applyOwnerProposalDecision(opts: { text: string | null; reaction:
   } else {
     const cmd = parseOwnerCommand(opts.text)
     // «صوت» is for drafts only: Q&A answers stay text.
-    if (!cmd || cmd.action === 'voice' || !qaStore.getProposal(cmd.code)) return false
+    if (!cmd || cmd.action === 'send' || !qaStore.getProposal(cmd.code)) return false
     code = cmd.code
     decision = cmd.action === 'reject' ? 'reject' : 'approve'
     if (cmd.action === 'edit') edited = cmd.text
@@ -3274,6 +3325,20 @@ async function applyOwnerAssistantCommand(text: string | null, by: string): Prom
       case 'unvip':
         store.setVip(cmd.jid, cmd.action === 'vip', by)
         await notifyOwners(cmd.action === 'vip' ? `⭐ صَارَ ${num} مِنَ المُهِمِّينَ: رَسَائِلُهُ تَصِلُكَ فَوْرًا.` : `☆ لَمْ يَعُدْ ${num} مِنَ المُهِمِّينَ.`)
+        return true
+      case 'lists':
+        await notifyOwners(formatLists(store.lists()))
+        return true
+      case 'list_mode': {
+        const name = store.setListMode(cmd.list, cmd.mode, by)
+        await notifyOwners(name
+          ? `📋 قَائِمَةُ «${name}»: الرَّدُّ ${MODE_LABEL[cmd.mode]}. (مَنْ حَفِظْتَ لَهُ طَرِيقَةً خَاصَّةً تَبْقَى طَرِيقَتُهُ.)`
+          : `ℹ️ لَا أَعْرِفُ قَائِمَةً بِاسْمِ «${cmd.list}». اكْتُبْ: القوائم`)
+        return true
+      }
+      case 'contact_mode':
+        store.setContactMode(cmd.jid, cmd.mode, by)
+        await notifyOwners(`💾 الرَّدُّ عَلَى ${num} مِنَ الآنَ: ${MODE_LABEL[cmd.mode]}.`)
         return true
       case 'privacy':
         tvFeed.setPrivacy(!tvFeed.privacy)

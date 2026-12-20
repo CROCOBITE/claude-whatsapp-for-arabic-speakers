@@ -79,10 +79,52 @@ export function applyWaqf(word: string): string {
   return base + keep + SUKUN
 }
 
+// ---------------------------------------------------------------------------
+// Lafz al-jalala (the word of Majesty)
+// ---------------------------------------------------------------------------
+
+/**
+ * How "الله" is written for the voice. Partial tashkeel («اللهِ», with no
+ * shadda) makes the engine guess and it can misread the Name, so every form is
+ * rewritten one consistent way:
+ *  - 'mushaf': the Mushaf spelling, lam with shadda + fatha + dagger alif
+ *    («اللَّٰهِ»), prefixes and the case vowel kept («وَاللَّٰهِ», «لِلَّٰهِ»,
+ *    «بِاللَّٰهِ», «اللَّٰهُمَّ»);
+ *  - 'bare': no marks on the word at all, so the engine says it the way it
+ *    learned it;
+ *  - 'asis': unchanged.
+ * Which one sounds right on Salma is decided by ear (see docs/voice-salma.md).
+ */
+export type JalalaStyle = 'mushaf' | 'bare' | 'asis'
+
+const MARKS_RE = /[\u064B-\u0652\u0670\u0640]/g
+const JALALA_RE = /^([وف]?)([بت]?)(الله|لله)(م?)$/
+
+export function fixJalala(text: string, style: JalalaStyle = 'mushaf'): string {
+  if (style === 'asis') return text
+  return text.replace(/[\u0621-\u064A\u064B-\u0652\u0670\u0640]+/g, (word) => {
+    const bare = word.replace(MARKS_RE, '')
+    const m = JALALA_RE.exec(bare)
+    if (!m) return word
+    const [, conj, prep, core, mim] = m
+    if (style === 'bare') return bare
+    // The case vowel the writer put on the ha, if any.
+    const tail = word.slice(word.lastIndexOf('ه') + 1)
+    let vowel = [FATHA, DAMMA, KASRA].find((v) => tail.includes(v)) ?? ''
+    if (prep || core === 'لله') vowel = KASRA // after بِ / تَ / لِ the Name is genitive
+    let out = conj ? conj + FATHA : ''
+    if (prep) out += prep + (prep === 'ب' ? KASRA : FATHA)
+    out += core === 'لله' ? 'ل' + KASRA : 'ال'
+    out += 'ل' + SHADDA + FATHA + SUPERSCRIPT_ALIF + 'ه'
+    out += mim ? DAMMA + 'م' + SHADDA + FATHA : vowel
+    return out.normalize('NFC') // canonical mark order, as typed text usually is
+  })
+}
+
 /** Split a script into spoken phrases, apply waqf to each, and set the pauses. */
-export function planSpeech(script: string): Segment[] {
+export function planSpeech(script: string, opts: { jalala?: JalalaStyle } = {}): Segment[] {
   const out: Segment[] = []
-  const text = script.replace(/\r/g, '').replace(/[«»"“”()\[\]]/g, '')
+  const text = fixJalala(script.replace(/\r/g, '').replace(/[«»"“”()\[\]]/g, ''), opts.jalala ?? DEFAULT_VOICE.jalala)
   let buf = ''
   const flush = (punct: string) => {
     const phrase = buf.replace(/\s+/g, ' ').trim()
@@ -116,12 +158,15 @@ export interface VoiceOptions {
   rate?: string
   /** Prosody pitch, e.g. "-2Hz". */
   pitch?: string
+  /** How the word of Majesty is written for the voice (fixJalala). */
+  jalala?: JalalaStyle
 }
 
 export const DEFAULT_VOICE: Required<VoiceOptions> = {
   voice: 'ar-EG-SalmaNeural',
   rate: '-8%',
   pitch: '-2Hz',
+  jalala: 'mushaf',
 }
 
 /** The SSML the Edge service accepts: speak, voice and prosody only. */
@@ -235,7 +280,7 @@ function ffmpeg(args: string[]): void {
 
 /** Synthesize a script phrase by phrase, join with waqf pauses, and master it. */
 export async function render(script: string, opts: RenderOptions): Promise<RenderResult> {
-  const segments = planSpeech(script)
+  const segments = planSpeech(script, { jalala: opts.jalala })
   if (!segments.length) throw new Error('the script has no words')
   const synth = opts.synth ?? edgeSynth
   const name = opts.name ?? 'khataba'

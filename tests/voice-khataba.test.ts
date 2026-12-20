@@ -8,6 +8,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { applyWaqf, planSpeech, buildSsml, radioFilter, render, type Synth } from '../voice-khataba.ts'
+import { fixJalala } from '../voice-khataba.ts'
 
 test('waqf: final damma, kasra and fatha become sukun', () => {
   assert.equal(applyWaqf('الكِتَابُ'), 'الكِتَابْ')
@@ -84,4 +85,19 @@ test('render: joins phrases with pauses and masters stereo mp3 + mono voice note
 test('radio filter: broadcast chain is stereo, clean chain is not', () => {
   assert.ok(radioFilter('broadcast').includes('pan=stereo'))
   assert.ok(!radioFilter('clean').includes('pan=stereo'))
+})
+
+test('the word of Majesty: one consistent spelling for the voice', () => {
+  const N = (x: string) => x.normalize('NFC')
+  assert.equal(fixJalala('وَرَحْمَةُ اللهِ'), N('وَرَحْمَةُ اللَّٰهِ'))
+  assert.equal(fixJalala('إِنْ شَاءَ اللهُ'), N('إِنْ شَاءَ اللَّٰهُ'))
+  assert.equal(fixJalala('الحَمْدُ لله'), N('الحَمْدُ لِلَّٰهِ'))
+  assert.equal(fixJalala('بالله'), N('بِاللَّٰهِ'))
+  assert.equal(fixJalala('وَاللهِ'), N('وَاللَّٰهِ'))
+  assert.equal(fixJalala('اللهم'), N('اللَّٰهُمَّ'))
+  assert.equal(fixJalala('رَحْمَةُ اللهِ', 'bare'), N('رَحْمَةُ الله'))
+  assert.equal(fixJalala('اللهِ', 'asis'), N('اللهِ'))
+  for (const w of ['اللهو', 'الإله', 'إله', 'آلة']) assert.equal(fixJalala(w), w, `${w} is not the Name`)
+  const plan = planSpeech('وَرَحْمَةُ اللهِ.')
+  assert.equal(plan[0].text.normalize('NFC'), N('وَرَحْمَةُ اللَّٰهْ'), 'waqf keeps the shadda and dagger alif')
 })

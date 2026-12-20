@@ -18,7 +18,8 @@ and nothing it writes reaches a contact until you approve it.
 | `نعم d4k2` / `yes d4k2` | sent (a code that is not a draft is ignored) |
 | `لا d4k2` / `no d4k2` | rejected |
 | `تعديل d4k2: your text` / `edit d4k2: …` | **your** text is sent instead |
-| `صوت d4k2` / `voice d4k2` | the same approved text, read by Salma, sent as a voice note |
+| `نص d4k2` / `صوت d4k2` / `كلاهما d4k2` | this time only: text, Salma's voice note, or both |
+| `صوت دائما d4k2` (also `نص دائما`, `كلاهما دائما`) | sent that way, **and remembered** for this person |
 
 The command must be the whole message. A sentence that only contains
 `نعم d4k2`, or a pasted copy of the prompt, does not count.
@@ -26,9 +27,24 @@ The command must be the whole message. A sentence that only contains
 4. You get a short confirmation (`✅ أُرْسِلَتِ المُسَوَّدَةُ d4k2`), or the
    reason nothing happened (unknown code, expired, already decided).
 
+### How each person is answered (the secretary)
+
+Every person has a reply mode: text, voice, both, or ask.
+
+1. Their own mode, if you saved one (`… دائما CODE`, or
+   `طريقة الرد +20…: صوت`).
+2. Else the mode of their WhatsApp list (`قائمة العائلة: صوت`; `القوائم` shows
+   your lists). If their lists disagree, you are asked.
+3. Else ask: the first prompt for that person asks how to answer them from now
+   on, and 👍 sends text this time.
+
+With a saved mode, 👍 sends that way and the prompt says which. Lists arrive
+from WhatsApp's own sync; if `القوائم` shows none on your number, the
+per-person modes still work.
+
 ### Voice replies
 
-`صوت d4k2` approves the draft and sends it as a WhatsApp voice note: Salma
+Voice approves the draft and sends it as a WhatsApp voice note: Salma
 (the free Edge voice, orator style) reads exactly the approved text — the
 better its tashkeel, the better she reads. If the voice cannot be made (no
 `ffmpeg`, the Edge service is down), **nothing is sent** and you are told; it
