@@ -22,7 +22,8 @@ right by ear, in `config.json`:
 { "voiceJalala": "mushaf" }
 ```
 
-`mushaf` (default, «اللَّٰهِ») · `plain` («اللَّهِ») · `shadda` («اللّه») ·
+`mushaf` (default, «اللَّٰهِ»; chosen by ear on 2026-12-20 as the most
+correct of the four) · `plain` («اللَّهِ») · `shadda` («اللّه») ·
 `bare` («الله», the engine's own reading) · `asis`.
 
 The free Edge service refuses SSML `<phoneme>` (tested: the stream is cut
@@ -43,3 +44,20 @@ the voice was trained on, for the voice only: alif wasla → alif, round sukun �
 sukun, sila and iqlab marks and waqf signs removed, dagger alif → a written
 long alif (the word of Majesty keeps its own spelling). Letters and vowels do
 not change. No Quran text is shipped with this project.
+
+A quoted ayah in Mushaf script inside a reply is detected and converted
+automatically before Salma reads it.
+
+## Reply voice settings
+
+`config.json`:
+
+```json
+{ "voice": { "provider": "edge", "rate": "-8%", "pitch": "-2Hz", "filter": "broadcast" } }
+```
+
+- `provider`: `edge` (free Salma, default) or `elevenlabs`
+  (`ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` in the environment; paid).
+- `voice`: another Edge voice name, e.g. `ar-SA-ZariyahNeural`.
+- `rate` (`-20%`…`+20%`), `pitch` (`-5Hz`…`+5Hz`), `filter` (`broadcast` warm
+  radio sound, `clean` level only). Values in any other shape are ignored.

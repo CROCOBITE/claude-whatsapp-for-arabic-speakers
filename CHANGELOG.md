@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Personal assistant: TV, voice replies, secretary
+
+- **TV screen** (`config.tv.port`): a read-only Dark Golden Night page for Samsung (Tizen) and Android TVs on the home network — incoming messages by importance, the draft waiting for approval, today's counts, recent replies, a one-minute urgent takeover. Secret-key link, GET only, strict CSP, phone numbers shortened, «خصوصية» hides message text. ES5 page for old TV browsers; `&big=1` for small screens.
+- **Voice replies**: «صوت CODE» sends the approved text as a WhatsApp voice note read by Salma; «كلاهما CODE» sends text and voice from one approval. If the voice cannot be made, nothing is sent.
+- **Secretary**: reply mode (text / voice / both / ask) per person and per WhatsApp list (labels synced by Baileys). The first prompt for a person asks once («… دائما CODE»), then 👍 uses the saved mode. Commands «قائمة …: …», «القوائم», «طريقة الرد …: …».
+- **Salma's pronunciation**: the word of Majesty is written one consistent way for the voice (`voiceJalala`, Mushaf spelling by default); Mushaf (Uthmani) text is converted to standard script for the voice only; `config.voice` sets provider, voice, rate, pitch and filter.
+- Docs: `tv.md`, `voice-salma.md`, `siri-carplay.md`; README section "Personal assistant mode".
+
 ## [1.23.0] — 2026-11-18
 
 ### Why this release matters

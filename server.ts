@@ -96,7 +96,7 @@ import {
 } from './assistant.js'
 import { resolveBrain, makeComplete, decide, type BrainConfig, type CompleteFn } from './brain.js'
 import { TvFeed, startTvServer, newTvToken } from './tv.js'
-import { render as renderKhataba } from './voice-khataba.js'
+import { render as renderKhataba, replyVoiceOptions, type ReplyVoiceConfig } from './voice-khataba.js'
 import { writeRequestEnvelope } from './envelope.js'
 import { buildChannelMeta } from './channel-meta.js'
 import { downloadMedia, findMediaNode, reviveStoredMessage, forEachIsolated, downloadFailedSuffix, MediaDownloadError } from './media-download.js'
@@ -481,6 +481,10 @@ interface PluginConfig {
   // «اللَّٰهِ»), 'plain' («اللَّهِ»), 'shadda' («اللّه»), 'bare' («الله»)
   // or 'asis'. Pick by ear (docs/voice-salma.md).
   voiceJalala?: 'mushaf' | 'plain' | 'shadda' | 'bare' | 'asis'
+  // Voice replies: {provider: edge|elevenlabs, voice, rate ("-8%"), pitch
+  // ("-2Hz"), filter: broadcast|clean}. ElevenLabs reads ELEVENLABS_API_KEY
+  // and ELEVENLABS_VOICE_ID from the environment.
+  voice?: ReplyVoiceConfig
   digestHours?: number
   fushaCheck?: boolean
 }
@@ -2981,7 +2985,8 @@ async function sendApprovedDraft(code: string, opts: { mode?: SendMode } = {}): 
     const work = fs.mkdtempSync(path.join(os.tmpdir(), 'salma-'))
     try {
       tvFeed.reading(body, Math.min(180_000, 4000 + body.length * 90))
-      const r = await renderKhataba(body, { outDir: work, name: code, jalala: loadConfig().voiceJalala })
+      const vc = loadConfig()
+      const r = await renderKhataba(body, { ...replyVoiceOptions(vc.voice, vc.voiceJalala), outDir: work, name: code })
       voiceNote = fs.readFileSync(r.voiceNoteOgg)
       if (voiceNote.length > 16 * 1024 * 1024) throw new Error('the voice note is too long')
     } catch (err) {

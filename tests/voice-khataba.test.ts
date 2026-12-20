@@ -8,7 +8,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { applyWaqf, planSpeech, buildSsml, radioFilter, render, type Synth } from '../voice-khataba.ts'
-import { fixJalala, uthmaniToReading } from '../voice-khataba.ts'
+import { fixJalala, uthmaniToReading, replyVoiceOptions, edgeSynth, elevenLabsSynth } from '../voice-khataba.ts'
 
 test('waqf: final damma, kasra and fatha become sukun', () => {
   assert.equal(applyWaqf('الكِتَابُ'), 'الكِتَابْ')
@@ -114,4 +114,21 @@ test('Uthmani marks become standard script for the voice', () => {
   assert.equal(N(uthmaniToReading(`أَحَدُ${smallMeem}`)), N('أَحَدُ'))
   assert.equal(N(uthmaniToReading(`ٱلنَّفَّـ${dagger}ثَ${dagger}تِ`)), N('النَّفَّاثَاتِ'))
   assert.ok(!/[\u0671\u06E1-\u06ED\u0640]/.test(uthmaniToReading(`${wasla}لرَّحۡمَ${dagger}نِ`)), 'no Uthmani-only marks left')
+})
+
+test('a quoted Mushaf ayah is read in standard script automatically', () => {
+  const ayah = 'قُلۡ هُوَ \u0671للَّهُ أَحَدٌ'
+  const plan = planSpeech(ayah + '.')
+  assert.ok(!/[\u0671\u06E1]/.test(plan[0].text))
+  assert.ok(plan[0].text.normalize('NFC').endsWith('أَحَدْ'.normalize('NFC')))
+  assert.equal(planSpeech('كِتَابٌ.')[0].text, 'كِتَابْ', 'ordinary text untouched')
+})
+
+test('reply voice settings: defaults win over odd values', () => {
+  assert.equal(replyVoiceOptions(undefined).synth, edgeSynth)
+  assert.equal(replyVoiceOptions({ provider: 'elevenlabs' }).synth, elevenLabsSynth)
+  const o = replyVoiceOptions({ rate: '-12%', pitch: '+1Hz', voice: 'ar-SA-ZariyahNeural', filter: 'clean' }, 'mushaf')
+  assert.deepEqual([o.rate, o.pitch, o.voice, o.filter, o.jalala], ['-12%', '+1Hz', 'ar-SA-ZariyahNeural', 'clean', 'mushaf'])
+  const bad = replyVoiceOptions({ rate: 'fast"/><x', pitch: '9000Hz', voice: '"><evil', filter: 'loud' as any })
+  assert.deepEqual([bad.rate, bad.pitch, bad.voice, bad.filter], [undefined, undefined, undefined, undefined])
 })

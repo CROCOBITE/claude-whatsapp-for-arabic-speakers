@@ -139,6 +139,8 @@ export function fixJalala(text: string, style: JalalaStyle = 'mushaf'): string {
  * long vowels become real letters so they are held. The displayed text is
  * never changed by this.
  */
+const UTHMANI_MARKS = /[\u0671\u06D6-\u06ED]/
+
 export function uthmaniToReading(text: string): string {
   return text
     .replace(/\u0671/g, 'ا')                  // alif wasla
@@ -157,7 +159,11 @@ export function uthmaniToReading(text: string): string {
 /** Split a script into spoken phrases, apply waqf to each, and set the pauses. */
 export function planSpeech(script: string, opts: { jalala?: JalalaStyle } = {}): Segment[] {
   const out: Segment[] = []
-  const text = fixJalala(script.replace(/\r/g, '').replace(/[«»"“”()\[\]]/g, ''), opts.jalala ?? DEFAULT_VOICE.jalala)
+  let clean = script.replace(/\r/g, '').replace(/[«»"“”()\[\]﴾﴿]/g, '')
+  // A quoted ayah in Mushaf script is read in standard script (the owner's
+  // text is never changed, only what Salma is given).
+  if (UTHMANI_MARKS.test(clean)) clean = uthmaniToReading(clean)
+  const text = fixJalala(clean, opts.jalala ?? DEFAULT_VOICE.jalala)
   let buf = ''
   const flush = (punct: string) => {
     const phrase = buf.replace(/\s+/g, ' ').trim()
@@ -348,6 +354,35 @@ export async function render(script: string, opts: RenderOptions): Promise<Rende
   } finally {
     fs.rmSync(work, { recursive: true, force: true })
   }
+}
+
+// ---------------------------------------------------------------------------
+// Reply voice settings (config.json "voice")
+// ---------------------------------------------------------------------------
+
+export interface ReplyVoiceConfig {
+  provider?: 'edge' | 'elevenlabs'
+  /** Edge voice name; default Salma. */
+  voice?: string
+  rate?: string
+  pitch?: string
+  filter?: 'broadcast' | 'clean'
+}
+
+const RATE_RE = /^[+-]?\d{1,2}%$/
+const PITCH_RE = /^[+-]?\d{1,2}Hz$/
+const VOICE_RE = /^[a-z]{2}-[A-Z]{2}-[A-Za-z]+Neural$/
+
+/** Render options for a reply from config, with anything odd dropped (defaults win). */
+export function replyVoiceOptions(cfg: ReplyVoiceConfig | undefined, jalala?: JalalaStyle): Omit<RenderOptions, 'outDir'> {
+  const c = cfg ?? {}
+  const o: Omit<RenderOptions, 'outDir'> = { synth: c.provider === 'elevenlabs' ? elevenLabsSynth : edgeSynth }
+  if (c.voice && VOICE_RE.test(c.voice)) o.voice = c.voice
+  if (c.rate && RATE_RE.test(c.rate)) o.rate = c.rate
+  if (c.pitch && PITCH_RE.test(c.pitch)) o.pitch = c.pitch
+  if (c.filter === 'clean' || c.filter === 'broadcast') o.filter = c.filter
+  if (jalala) o.jalala = jalala
+  return o
 }
 
 // ---------------------------------------------------------------------------
