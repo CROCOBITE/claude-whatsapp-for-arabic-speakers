@@ -121,6 +121,33 @@ export function fixJalala(text: string, style: JalalaStyle = 'mushaf'): string {
   })
 }
 
+// ---------------------------------------------------------------------------
+// Uthmani (Mushaf) script → the standard script the voice was trained on
+// ---------------------------------------------------------------------------
+
+/**
+ * Mushaf text uses marks a modern-text voice does not know: alif wasla (ٱ),
+ * the round sukun (ۡ), the small waw / ya of sila (ۥ ۦ), the small meem of
+ * iqlab (ۢ ۭ), the dagger alif for a long "aa" (مَٰلِكِ). For the voice only,
+ * rewrite them in standard script: the letters and vowels stay the same, the
+ * long vowels become real letters so they are held. The displayed text is
+ * never changed by this.
+ */
+export function uthmaniToReading(text: string): string {
+  return text
+    .replace(/\u0671/g, 'ا')                  // alif wasla
+    .replace(/\u06E1/g, SUKUN)                // round sukun → sukun
+    .replace(/[\u06E5\u06E6]/g, '')           // small waw / ya (sila)
+    .replace(/[\u06E2\u06ED]/g, '')           // small meem (iqlab)
+    .replace(/[\u06D6-\u06DC\u06DE-\u06E0\u06E3\u06E4\u06E7-\u06ED]/g, '') // waqf signs and other small marks
+    .replace(/\u0640(?=\u0670)/g, '')         // tatweel before a dagger alif
+    // Dagger alif after a fatha is a long "aa": write the alif. The word of
+    // Majesty keeps its own spelling (fixJalala).
+    .replace(/([\u064B-\u0652]*)\u0670/g, (_, marks: string) => marks.replace(/\u064E/g, '') + FATHA + 'ا')
+    .replace(/\u0640/g, '')
+    .normalize('NFC')
+}
+
 /** Split a script into spoken phrases, apply waqf to each, and set the pauses. */
 export function planSpeech(script: string, opts: { jalala?: JalalaStyle } = {}): Segment[] {
   const out: Segment[] = []

@@ -30,3 +30,11 @@ Full tajweed (madd lengths, ghunna, qalqala, ikhfa', the heavy and light lam of
 the Name) is decided inside the voice engine. Text preparation can only give
 it the right letters and vowels. Real tajweed needs a voice trained on
 recitation, which is a separate decision (cost and licence).
+
+## Mushaf text
+
+`uthmaniToReading()` turns Uthmani (Mushaf) script into the standard script
+the voice was trained on, for the voice only: alif wasla → alif, round sukun →
+sukun, sila and iqlab marks and waqf signs removed, dagger alif → a written
+long alif (the word of Majesty keeps its own spelling). Letters and vowels do
+not change. No Quran text is shipped with this project.

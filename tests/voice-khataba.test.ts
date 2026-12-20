@@ -8,7 +8,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { applyWaqf, planSpeech, buildSsml, radioFilter, render, type Synth } from '../voice-khataba.ts'
-import { fixJalala } from '../voice-khataba.ts'
+import { fixJalala, uthmaniToReading } from '../voice-khataba.ts'
 
 test('waqf: final damma, kasra and fatha become sukun', () => {
   assert.equal(applyWaqf('الكِتَابُ'), 'الكِتَابْ')
@@ -100,4 +100,16 @@ test('the word of Majesty: one consistent spelling for the voice', () => {
   for (const w of ['اللهو', 'الإله', 'إله', 'آلة']) assert.equal(fixJalala(w), w, `${w} is not the Name`)
   const plan = planSpeech('وَرَحْمَةُ اللهِ.')
   assert.equal(plan[0].text.normalize('NFC'), N('وَرَحْمَةُ اللَّٰهْ'), 'waqf keeps the shadda and dagger alif')
+})
+
+test('Uthmani marks become standard script for the voice', () => {
+  const N = (x: string) => x.normalize('NFC')
+  // Built from code points so the test does not depend on how an editor stores the marks.
+  const wasla = '\u0671', roundSukun = '\u06E1', dagger = '\u0670', smallWaw = '\u06E5', smallMeem = '\u06E2'
+  assert.equal(N(uthmaniToReading(`مَ${dagger}لِكِ`)), N('مَالِكِ'))
+  assert.equal(N(uthmaniToReading(`${wasla}لۡحَمۡدُ`.replace(/\u06E1/g, roundSukun))), N('الْحَمْدُ'))
+  assert.equal(N(uthmaniToReading(`لَّهُ${smallWaw}`)), N('لَّهُ'))
+  assert.equal(N(uthmaniToReading(`أَحَدُ${smallMeem}`)), N('أَحَدُ'))
+  assert.equal(N(uthmaniToReading(`ٱلنَّفَّـ${dagger}ثَ${dagger}تِ`)), N('النَّفَّاثَاتِ'))
+  assert.ok(!/[\u0671\u06E1-\u06ED\u0640]/.test(uthmaniToReading(`${wasla}لرَّحۡمَ${dagger}نِ`)), 'no Uthmani-only marks left')
 })
