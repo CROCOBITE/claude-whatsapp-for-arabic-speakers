@@ -42,6 +42,22 @@ can never be marked.
 
 ## The brain switch (daemon mode)
 
+### Claude Code as the brain (no API key)
+
+With Claude Code attached, Claude is the brain, on your Claude subscription:
+no key and nothing extra to pay. To spend the least of your limits, start it
+with the small model:
+
+```sh
+claude --model haiku --dangerously-load-development-channels plugin:whatsapp@claude-whatsapp
+```
+
+Haiku handles ordinary messages. For an urgent, long or delicate message the
+plugin's instructions tell it to write that one draft with an Opus helper
+(the Agent tool with model "opus"). Every draft still waits for your 👍.
+
+### The daemon's own brain
+
 With Claude Code attached, Claude is the brain. When the
 [daemon](operations.md) runs alone, the server asks the model you choose:
 
@@ -58,6 +74,19 @@ With Claude Code attached, Claude is the brain. When the
 
 Set `"model"` to use another model of that provider; check the provider's
 current model names, as they change. Calls cost money on your own account.
+
+**What history the model sees** (`"historyScope"`):
+
+- `"chat"` (default): the last 10 messages of the same chat.
+- `"all"`: also up to 8 related messages from your other chats and groups,
+  found by the words of the new message. They are private context: the
+  prompt forbids quoting them in a draft, and every draft still waits for
+  your 👍. This sends more of your messages to the model provider on each
+  call. The Windows installer sets `"all"` once; change it in `config.json`.
+
+```json
+{ "brain": { "provider": "claude", "historyScope": "all" } }
+```
 
 The model gets **no tools**. It answers with one JSON decision, and the server
 carries it out through the guarded paths only:

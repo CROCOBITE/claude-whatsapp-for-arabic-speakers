@@ -13,6 +13,7 @@ import os from 'os'
 import path from 'path'
 import { spawn } from 'child_process'
 import { fileURLToPath } from 'url'
+import { createRequire } from 'module'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..')
@@ -64,6 +65,16 @@ function setup(phone, name) {
   c.voice = c.voice || { provider: 'edge', filter: 'broadcast' }
   c.voiceJalala = c.voiceJalala || 'mushaf'
   writeJson(configFile, c)
+  applyDefaults()
+}
+
+// CR-05 (owner's choice, 21 Dec 2026): the brain also reads related messages
+// from all chats. Set once; an existing historyScope is left as the owner set it.
+function applyDefaults() {
+  const c = readJson(configFile, null)
+  if (!c || (c.brain && c.brain.historyScope)) return
+  c.brain = { ...(c.brain || {}), historyScope: 'all' }
+  writeJson(configFile, c)
 }
 
 // ---- daemon ----
@@ -105,10 +116,14 @@ function lanIp() {
 function state() {
   const st = readJson(path.join(CH, 'status.json'), {})
   const c = readJson(configFile, {})
-  let tvUrl = null
+  let tvUrl = null, tvShort = null, tvPin = null
   try {
     const k = fs.readFileSync(path.join(CH, 'tv-token'), 'utf8').trim()
-    if (k) tvUrl = `http://${lanIp()}:${(c.tv && c.tv.port) || 8787}/tv/?k=${k}`
+    const port = (c.tv && c.tv.port) || 8787
+    if (k) tvUrl = `http://${lanIp()}:${port}/tv/?k=${k}`
+    const ports = readJson(path.join(CH, 'tv.json'), {}).ports || [port]
+    tvShort = ports[0] === 80 ? `http://${lanIp()}` : `http://${lanIp()}:${ports[0]}`
+    tvPin = fs.readFileSync(path.join(CH, 'tv-pin'), 'utf8').trim() || null
   } catch {}
   return {
     configured: configured(),
@@ -117,12 +132,69 @@ function state() {
     pairingCode: st.pairingCode || null,
     hasQr: st.status === 'qr_ready' && fs.existsSync(path.join(CH, 'qr.png')),
     tvUrl,
+    tvShort,
+    tvPin,
     folder: CH,
   }
 }
 
 // ---- web panel ----
 const page = fs.readFileSync(path.join(HERE, 'panel.html'), 'utf8')
+const archivePage = fs.readFileSync(path.join(HERE, 'archive.html'), 'utf8')
+
+// ---- archive (CR-04): read-only view of messages.db, served to this PC only ----
+const require_ = createRequire(path.join(ROOT, 'package.json'))
+function openDb() {
+  const f = path.join(CH, 'messages.db')
+  if (!fs.existsSync(f)) return null
+  const Database = require_('better-sqlite3')
+  return new Database(f, { readonly: true, fileMustExist: true })
+}
+const ms = (t) => (t < 1e12 ? t * 1000 : t)
+export function archiveChats(db) {
+  const hasNames = !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='chat_names'").get()
+  const rows = db.prepare(`SELECT chat_id, COUNT(*) n, MAX(ts) last,
+      (SELECT push_name FROM messages p WHERE p.chat_id = m.chat_id AND p.direction='in' AND p.push_name IS NOT NULL ORDER BY ts DESC LIMIT 1) pn
+      ${hasNames ? ', (SELECT name FROM chat_names c WHERE c.chat_id = m.chat_id) cn' : ''}
+    FROM messages m GROUP BY chat_id ORDER BY last DESC`).all()
+  return rows.map((r) => {
+    const group = r.chat_id.endsWith('@g.us')
+    return { id: r.chat_id, kind: group ? 'group' : 'dm', name: r.cn || (group ? null : r.pn) || r.chat_id.split('@')[0], count: r.n, last: ms(r.last) }
+  })
+}
+// Same rules as arabic-normalize.ts (the text_norm column), so «الاجتماع»
+// finds «الاجْتِمَاعُ» and «مدرسه» finds «المدرسة».
+export function normalizeArabicQuery(text) {
+  return String(text)
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/[\u0621-\u064A\u0660-\u0669\u0671-\u06D3]+/g, (w) => {
+      for (const p of ['وال', 'فال', 'بال', 'كال', 'لل', 'ال']) if (w.startsWith(p) && w.length - p.length >= 2) return w.slice(p.length)
+      return w
+    })
+}
+export function archiveMessages(db, { chat, q, before, limit = 200 }) {
+  const hasNorm = !!db.prepare("SELECT 1 FROM pragma_table_info('messages') WHERE name='text_norm'").get()
+  const where = [], args = []
+  if (chat) { where.push('chat_id = ?'); args.push(chat) }
+  if (q) {
+    const like = '%' + String(q).replace(/[\\%_]/g, (c) => '\\' + c) + '%'
+    where.push(hasNorm ? "(text LIKE ? ESCAPE '\\' OR text_norm LIKE ? ESCAPE '\\')" : "text LIKE ? ESCAPE '\\'")
+    args.push(like); if (hasNorm) args.push('%' + normalizeArabicQuery(q).replace(/[\\%_]/g, (c) => '\\' + c) + '%')
+  }
+  if (before) { where.push('ts < ?'); args.push(Number(before)) }
+  const sql = `SELECT chat_id, ts, direction, push_name, text FROM messages ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY ts DESC LIMIT ?`
+  const rows = db.prepare(sql).all(...args, Math.max(1, Math.min(Number(limit) || 200, 1000000)))
+  return rows.map((r) => ({ chat: r.chat_id, ts: ms(r.ts), raw: r.ts, dir: r.direction, who: r.push_name || '', text: r.text || '' }))
+}
+const escHtml = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+export function exportHtml(chatName, rows) {
+  const items = rows.slice().reverse().map((m) => `<div class="m ${m.dir}"><small>${escHtml(new Date(m.ts).toLocaleString())}${m.dir === 'in' && m.who ? ' · ' + escHtml(m.who) : ''}</small><p>${escHtml(m.text)}</p></div>`).join('\n')
+  return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escHtml(chatName)}</title>
+<style>body{margin:0;background:#06080c;color:#f1f5f9;font:16px/1.8 "Noto Naskh Arabic",Tahoma,serif}main{max-width:820px;margin:0 auto;padding:24px 16px}h1{color:#d4af37;font-size:28px}.m{margin:8px 0;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(212,175,55,.2);max-width:85%}.m.out{margin-inline-start:auto;background:rgba(212,175,55,.12)}.m p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}small{color:#94a3b8}</style></head>
+<body><main><h1>${escHtml(chatName)}</h1><p><small>${rows.length} · ${escHtml(new Date().toLocaleString())}</small></p>
+${items}</main></body></html>`
+}
 function send(res, code, type, body) {
   res.writeHead(code, {
     'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
@@ -145,6 +217,26 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'POST' && req.headers['x-salma'] !== '1') return send(res, 403, 'text/plain', 'forbidden')
   if (req.method === 'GET' && u.pathname === '/') return send(res, 200, 'text/html; charset=utf-8', page)
   if (req.method === 'GET' && u.pathname === '/api/state') return send(res, 200, 'application/json', JSON.stringify(state()))
+  if (req.method === 'GET' && u.pathname === '/archive') return send(res, 200, 'text/html; charset=utf-8', archivePage)
+  if (req.method === 'GET' && (u.pathname === '/api/chats' || u.pathname === '/api/messages' || u.pathname === '/api/export')) {
+    let db
+    try {
+      db = openDb()
+      if (!db) return send(res, 200, 'application/json', '[]')
+      if (u.pathname === '/api/chats') return send(res, 200, 'application/json', JSON.stringify(archiveChats(db)))
+      const chat = u.searchParams.get('chat') || ''
+      if (u.pathname === '/api/messages') {
+        return send(res, 200, 'application/json', JSON.stringify(archiveMessages(db, { chat, q: u.searchParams.get('q') || '', before: u.searchParams.get('before') || '', limit: 300 })))
+      }
+      const name = (archiveChats(db).find((c) => c.id === chat) || {}).name || chat || 'WhatsApp'
+      const rows = archiveMessages(db, { chat, limit: 1000000 })
+      const file = String(name).replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 60) || 'chat'
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Disposition': `attachment; filename="chat.html"; filename*=UTF-8''${encodeURIComponent(file)}.html` })
+      return res.end(exportHtml(name, rows))
+    } catch (e) {
+      return send(res, 500, 'application/json', JSON.stringify({ error: String(e.message || e) }))
+    } finally { try { db?.close() } catch {} }
+  }
   if (req.method === 'GET' && u.pathname === '/qr.png') {
     try { return send(res, 200, 'image/png', fs.readFileSync(path.join(CH, 'qr.png'))) } catch { return send(res, 404, 'text/plain', 'no qr') }
   }
@@ -190,7 +282,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.log(`Salma Assistant control panel: ${URL_}`)
     console.log(`Data folder: ${CH}`)
     console.log('Keep this window open while the assistant runs. Close it to stop.')
-    if (configured()) startDaemon()
+    if (configured()) { applyDefaults(); startDaemon() }
     openBrowser()
   })
   const quit = async () => { if (stopping) return; stopping = true; await stopDaemon(); process.exit(0) }

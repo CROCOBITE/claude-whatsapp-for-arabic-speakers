@@ -38,6 +38,24 @@
 **CR-02 · approved 21 Dec 2026 — Windows installer (.exe), inside B0.** One setup file with Node and ffmpeg included, a browser control panel for the number, pairing code, QR and TV link, built on GitHub Actions and published as the `windows-preview` release. Effort ≈ 35, risk ≈ 40; the B0 date does not change. See [windows.md](../windows.md).
 طَلَبُ التَّغْيِيرِ CR-02: مُثَبِّتٌ لِـ«وِينْدُوز»، مُعْتَمَدٌ دَاخِلَ الخَطِّ «صِفْر».
 
+**CR-04 · approved 21 Dec 2026 — message archive.** A read-only archive page in the Windows control panel (`127.0.0.1:8790/archive`): every chat and group with names, Arabic-aware search across all messages, paging, and export of one chat as an HTML file. Nothing leaves the PC. A private claude.ai artifact is made only from the chats the owner picks, with Cowork. Inside B0 (effort ≈10, risk low).
+طَلَبُ التَّغْيِيرِ CR-04: أَرْشِيفُ الرَّسَائِلِ فِي لَوْحَةِ التَّحَكُّمِ، وَمُسْتَنَدٌ خَاصٌّ لِلْمُحَادَثَاتِ الَّتِي يَخْتَارُهَا المَالِكُ.
+
+**CR-05 · approved 21 Dec 2026 — the brain reads all chats.** `brain.historyScope: "all"`: besides the same chat's history, the model gets up to 8 related messages from other chats as private context, never to be quoted in a draft. Risk: more messages go to the model provider; the owner accepted it. Inside B0 (effort ≈5).
+طَلَبُ التَّغْيِيرِ CR-05: يَقْرَأُ العَقْلُ الرَّسَائِلَ ذَاتَ الصِّلَةِ مِنْ كُلِّ المُحَادَثَاتِ، سِيَاقًا خَاصًّا لَا يُنْقَلُ إِلَى المُرْسِلِ.
+
+**CR-06 · approved 22 Dec 2026 — short TV address.** The owner could not type the long link with a TV remote. The TV now opens `http://<computer-ip>` (port 80 when free, else 8787) and enters a six-digit PIN from the control panel once; a one-year cookie remembers it. Five wrong PINs in ten minutes lock the PIN. Inside B0 (effort ≈5, risk low).
+طَلَبُ التَّغْيِيرِ CR-06: عُنْوَانٌ قَصِيرٌ لِلتِّلْفَازِ وَرَمْزٌ مِنْ سِتَّةِ أَرْقَامٍ يُكْتَبُ بِالرِّيمُوتِ مَرَّةً وَاحِدَةً.
+
+**CR-07 · approved 22 Dec 2026 — Salma speaks on the TV.** Every new direct message is said in Salma's voice on the TV, the sender's name and the text (owner's choice: every message, name + text); urgent ones are announced as urgent; groups are never spoken; privacy mode says the name only. `tv.speak`: all / urgent / off. One OK press on the remote enables sound. Inside B0 (effort ≈8, risk low).
+طَلَبُ التَّغْيِيرِ CR-07: سَلْمَى تَنْطِقُ الرَّسَائِلَ الجَدِيدَةَ عَلَى التِّلْفَازِ، الاسْمَ وَالنَّصَّ، إِلَّا المَجْمُوعَاتِ.
+
+**CR-08 · approved 22 Dec 2026 — the screen on a phone.** The same page opens on the owner's phone (short address + PIN) and keeps the screen on like a video player after one tap; a hint asks to turn the phone sideways. Inside B0 (effort ≈3).
+طَلَبُ التَّغْيِيرِ CR-08: الشَّاشَةُ عَلَى الهَاتِفِ، وَتَبْقَى مُضَاءَةً كَمَا فِي «يُوتْيُوب».
+
+**Decision · 22 Dec 2026 — the brain without paid keys.** For now the brain is Claude Code on the owner's subscription, model Haiku by default; urgent, long or delicate messages are drafted by an Opus helper. Future updates keep this default. Gemini, DeepSeek and a local model (Ollama) stay as they are and are reviewed next week (around 28 Dec 2026). The Azure DevOps connection is never used in this project.
+قَرَارٌ: العَقْلُ الآنَ «Claude Code» بِاشْتِرَاكِ المَالِكِ، بِنَمُوذَجِ «Haiku»، وَ«Opus» لِلرَّسَائِلِ الصَّعْبَةِ؛ وَتُرَاجَعُ «Gemini» وَ«DeepSeek» الأُسْبُوعَ القَادِمَ.
+
 **CR-03 · logged 21 Dec 2026 — Android app (.apk), a new baseline after B0.** Not started until B0 is accepted. Open question: WhatsApp runs on the phone itself and the assistant is a linked device, so the app would run on a second phone or tablet, or remote-control the computer.
 طَلَبُ التَّغْيِيرِ CR-03: تَطْبِيقُ «أَنْدْرُويْد»، خَطٌّ جَدِيدٌ بَعْدَ «صِفْر».
 
@@ -50,6 +68,9 @@ Run these in order. Use the **second number** first (ban risk), then your own nu
 | # | Test (EN) | الاخْتِبَارُ (AR) | Pass when |
 |---|---|---|---|
 | T1 | Install `Salma-Assistant-Setup.exe` (or `node daemon.mjs --dir <agent-folder>`), link with the pairing code or QR | رَبْطُ الرَّقْمِ وَمَسْحُ الرَّمْزِ | Connected, survives closing Claude Code — **✅ passed 21 Dec 2026** (Windows installer; first pairing code was rejected, fixed in `a55a249`) |
+| T1b | Connection check (read-only counts) | فَحْصُ الاتِّصَالِ | **✅ passed 22 Dec 2026, with findings:** connected; 37 groups and 360 other chats in the store, inbound count grows. Findings: new group messages were not stored (dropped by the gate as unknown groups) and status updates were treated as messages (TV, urgent alerts). Fixed in this PR; re-test after the new build |
+| T1c | Archive page (`/archive`) | أَرْشِيفُ الرَّسَائِلِ | Pending: the new build was downloading |
+| T1d | `brain.historyScope: "all"` in config.json | العَقْلُ يَقْرَأُ كُلَّ المُحَادَثَاتِ | Pending: set by the new build on first start |
 | T2 | A friend messages you; a draft arrives in your self-chat | يُرَاسِلُكَ صَدِيقٌ فَتَصِلُكَ مُسَوَّدَةٌ | Draft with a code; nothing sent to the friend |
 | T3 | 👍 the draft | تَضَعُ 👍 | Friend receives the text once |
 | T4 | Let the assistant's own message sit in the self-chat | رِسَالَةُ المُسَاعِدِ وَحْدَهَا | It never approves itself |

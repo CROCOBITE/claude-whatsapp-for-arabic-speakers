@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What's next · مَا التَّالِي</title>
+<meta name="claude:search" content="A bilingual Arabic and English step-by-step plan of what comes next for a personal WhatsApp assistant project: real-device tests, the review and deadline gates, closing the first baseline and starting the next. Each step says who does it, how, and when it counts as done, with tick boxes. Dark night page with gold accents, like a project roadmap or runbook checklist.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;600;700&family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fcfcfd,#06080c);--bg2:light-dark(#f4f1e8,#0d1015);--ink:light-dark(#0f172a,#f1f5f9);--mut:light-dark(#475569,#94a3b8);--gold:light-dark(#9a6f05,#d4af37);--hi:light-dark(#9a6f05,#fbbf24);--line:light-dark(rgba(154,111,5,.28),rgba(212,175,55,.24));--ok:light-dark(#0f766e,#5eead4);--card:light-dark(#fff,rgba(255,255,255,.04));--serif:Amiri,"Noto Naskh Arabic",serif;--sans:"Noto Naskh Arabic",Amiri,serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+html[lang=en]{--serif:"Cormorant Garamond",Georgia,serif;--sans:Inter,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.85 var(--sans);overflow-x:clip}
+html[lang=en] body{line-height:1.6}
+a{color:var(--hi)}
+code{overflow-wrap:anywhere;direction:ltr;unicode-bidi:isolate;font:14px Consolas,monospace;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+.w{max-width:1100px;margin:0 auto;padding:0 20px}
+header{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+header b{font-family:var(--serif);color:var(--gold);font-size:1.3rem}
+header button{margin-inline-start:auto;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;padding:36px 0 28px;align-items:center}
+h1{font-family:var(--serif);font-size:clamp(32px,5vw,50px);line-height:1.15;margin:0 0 12px;color:var(--gold)}
+.lead{color:var(--mut);margin:0 0 16px;font-size:17px}
+.now{background:var(--card);border:1px solid var(--gold);border-radius:16px;padding:18px 20px}
+.now h2{margin:0 0 6px;font-size:18px;color:var(--hi)}
+.now ol{margin:0;padding-inline-start:22px}
+.road{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:22px}
+.ms{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:start}
+.dot{width:18px;height:18px;border-radius:50%;border:2px solid var(--gold);margin-top:8px}
+.dot.done{background:var(--gold)}.dot.cur{background:var(--hi);box-shadow:0 0 0 6px var(--line)}
+.ms div p{margin:0}.ms small{color:var(--mut);display:block;margin-bottom:12px}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 4px}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:99px}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:10px 0;border-block:1px solid var(--line);margin:8px 0 18px}
+nav.scroll a{flex:none;text-decoration:none;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:15px}
+section{padding:12px 0 22px}
+h3{font-family:var(--serif);color:var(--gold);font-size:clamp(24px,3vw,32px);margin:8px 0 2px}
+.sub{color:var(--mut);margin:0 0 14px}
+.step{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.step input{width:26px;height:26px;margin:6px 8px;accent-color:var(--gold);cursor:pointer}
+.step h4{margin:0 0 4px;font-size:17px}
+.step.ok h4{color:var(--ok);text-decoration:line-through}
+.step p{margin:0 0 4px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:1px 10px;color:var(--mut)}
+.tag.you{color:var(--hi);border-color:var(--hi)}.tag.co{color:var(--ok);border-color:var(--ok)}
+.done-when{color:var(--mut);font-size:15px}
+footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mut);text-align:center}
+footer .waqf{font-family:Amiri,serif;color:var(--gold);font-size:22px}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="w">
+<header><a href="../index.html" style="text-decoration:none"><b id="brand">المُسَاعِدُ المُوَحَّدُ</b></a><button id="lang" type="button">English</button></header>
+
+<div class="hero">
+  <div>
+    <h1 id="title"></h1>
+    <p class="lead" id="lead"></p>
+    <div class="now"><h2 id="nowT"></h2><ol id="nowL"></ol></div>
+  </div>
+  <div class="road" aria-label="roadmap">
+    <div class="ms" id="road"></div>
+    <div class="bar" aria-hidden="true"><i id="pbar"></i></div>
+    <small id="ptext" style="color:var(--mut)"></small>
+  </div>
+</div>
+
+<nav class="scroll" id="nav"></nav>
+<div id="phases"></div>
+</div>
+<footer><div class="waqf">وَقْفٌ لِلَّهِ تَعَالَى</div><p id="foot"></p></footer>
+
+<script>
+{
+const R="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers";
+const T={
+ title:{ar:"مَا التَّالِي؟ خُطْوَةً خُطْوَةً",en:"What's next, step by step"},
+ lead:{ar:"اكْتَمَلَ كُودُ الخَطِّ «صِفْر»، وَدُمِجَ فِي الفَرْعِ الرَّئِيسِ، وَارْتَبَطَ رَقْمُكَ عَلَى حَاسُوبِكَ (T1). وَالبَاقِي تَجْرِبَةُ الأَجْهِزَةِ، ثُمَّ إِغْلَاقُ الخَطِّ قَبْلَ ١٥ يَنَايِرَ.",en:"Baseline 0 code is complete and merged into main, and your number is linked on your PC (T1). What remains is real-device testing, then closing the baseline before 15 January."},
+ nowT:{ar:"افْعَلْ هَذَا الآنَ",en:"Do this now"},
+ foot:{ar:"خُطَّةٌ بِتَارِيخِ ٢١ دِيسَمْبِرَ ٢٠٢٦ · بِرُخْصَةِ «إِم آي تِي»",en:"Plan dated 21 December 2026 · MIT licence, offered as a waqf"},
+ you:{ar:"أَنْتَ",en:"You"},co:{ar:"Cowork",en:"Cowork"},cc:{ar:"Claude Code",en:"Claude Code"},
+ doneWhen:{ar:"يَتِمُّ إِذَا: ",en:"Done when: "},
+ prog:{ar:"خُطُوَاتٌ مُنْجَزَةٌ",en:"steps done"}
+};
+const NOW=[
+ {ar:"الْصِقْ مِلَفَّ التَّسْلِيمِ فِي «Cowork» عَلَى حَاسُوبِكَ، مَعَ إِضَافَةِ «كْرُوم».",en:"Paste the handoff file into Cowork on your PC, with the Chrome extension on."},
+ {ar:"أَجِبْهُ عَنِ المِفْتَاحِ: تَكْتُبُهُ أَنْتَ، أَمْ يَضَعُهُ هُوَ.",en:"Answer its key question: you type it, or it sets it."},
+ {ar:"أَحْضِرْ تَقْرِيرَهُ إِلَى «Claude Code».",en:"Bring its report back to Claude Code."}
+];
+const ROAD=[
+ {s:"done",ar:"١٩ دِيسَمْبِرَ · اعْتِمَادُ المِيثَاقِ",en:"19 Dec · charter approved"},
+ {s:"done",ar:"٢١ دِيسَمْبِرَ · دَمْجُ الكُودِ، وَنَجَاحُ T1",en:"21 Dec · code merged, T1 passed"},
+ {s:"cur",ar:"الآنَ · الاخْتِبَارَاتُ T2–T9",en:"Now · tests T2–T9"},
+ {s:"",ar:"١ يَنَايِرَ ٢٠٢٧ · المُرَاجَعَةُ",en:"1 Jan 2027 · review"},
+ {s:"",ar:"١٥ يَنَايِرَ ٢٠٢٧ · إِغْلَاقُ الخَطِّ «صِفْر»",en:"15 Jan 2027 · Baseline 0 closed"},
+ {s:"",ar:"بَعْدَهُ · الخَطُّ «١»: مَاسِنْجَر وَقَاعِدَةُ بُوسْتْجِرِيس",en:"Then · Baseline 1: Messenger and the Postgres mirror"}
+];
+// who: you | co | cc
+const P=[
+ {id:"now",t:{ar:"هَذَا الأُسْبُوعَ: الاخْتِبَارُ عَلَى الأَجْهِزَةِ",en:"This week: real-device tests"},sub:{ar:"يَقُومُ بِأَكْثَرِهَا «Cowork»، وَتُوَافِقُ أَنْتَ.",en:"Cowork does most of it; you approve."},steps:[
+  {k:"t1",done:1,who:["you"],t:{ar:"T1 · رَبْطُ الرَّقْمِ",en:"T1 · Link the number"},p:{ar:"ثَبَّتَّ المُثَبِّتَ، وَارْتَبَطَ رَقْمُكَ.",en:"You installed it and linked your number."},w:{ar:"الحَالَةُ «مُتَّصِلٌ». ✅ تَمَّ ٢١ دِيسَمْبِرَ.",en:"Status connected. ✅ Done 21 Dec."}},
+  {k:"cw",who:["you"],t:{ar:"ابْدَأْ «Cowork» بِمِلَفِّ التَّسْلِيمِ",en:"Start Cowork with the handoff"},p:{ar:"تَطْبِيقُ «Claude» لِسَطْحِ المَكْتَبِ ← Cowork ← مُحَادَثَةٌ جَدِيدَةٌ، ثُمَّ الْصِقْ نَصَّ المِلَفِّ <code>handoff-cowork.md</code>.",en:"Claude desktop app → Cowork → new chat, then paste <code>handoff-cowork.md</code>."},w:{ar:"يَرُدُّ عَلَيْكَ بِخُطَّتِهِ قَبْلَ أَنْ يَبْدَأَ.",en:"It replies with its plan before starting."}},
+  {k:"key",who:["you","co"],t:{ar:"مِفْتَاحُ «كْلُود» لِلْعَقْلِ",en:"Claude key for the brain"},p:{ar:"مِنْ <code>console.anthropic.com</code>، ثُمَّ <code>setx ANTHROPIC_API_KEY</code>، وَحَدٌّ شَهْرِيٌّ لِلْإِنْفَاقِ. لَا يُكْتَبُ المِفْتَاحُ فِي أَيِّ مُحَادَثَةٍ.",en:"From <code>console.anthropic.com</code>, then <code>setx ANTHROPIC_API_KEY</code>, with a monthly spend limit. Never paste the key into a chat."},w:{ar:"أُعِيدَ تَشْغِيلُ المُسَاعِدِ مِنْ أَيْقُونَتِهِ.",en:"The assistant restarted from its icon."}},
+  {k:"t2",who:["co","you"],t:{ar:"T2 · المُسَوَّدَةُ الأُولَى",en:"T2 · First draft"},p:{ar:"يُرْسِلُ إِلَيْكَ صَدِيقٌ سُؤَالًا وَاضِحًا.",en:"A friend sends you a clear question."},w:{ar:"تَصِلُ مُسَوَّدَةٌ مُشَكَّلَةٌ بِرَمْزٍ فِي مُحَادَثَتِكَ مَعَ نَفْسِكَ، وَلَا يَصِلُ الصَّدِيقَ شَيْءٌ.",en:"A diacritised draft with a code arrives in your self-chat; the friend gets nothing."}},
+  {k:"t3",who:["you"],t:{ar:"T3 · المُوَافَقَةُ بِـ👍",en:"T3 · Approve with 👍"},p:{ar:"تَضَعُ 👍 عَلَى المُسَوَّدَةِ.",en:"You put 👍 on the draft."},w:{ar:"يَصِلُ الصَّدِيقَ النَّصُّ مَرَّةً وَاحِدَةً.",en:"The friend receives the text once."}},
+  {k:"t4",who:["co"],t:{ar:"T4 · لَا مُوَافَقَةَ ذَاتِيَّةً",en:"T4 · No self-approval"},p:{ar:"تُتْرَكُ رِسَالَةُ المُسَاعِدِ وَحْدَهَا.",en:"The assistant's own prompt is left alone."},w:{ar:"لَا تُوَافِقُ عَلَى نَفْسِهَا أَبَدًا.",en:"It never approves itself."}},
+  {k:"t5",who:["you"],t:{ar:"T5 · صَوْتُ سَلْمَى",en:"T5 · Salma's voice"},p:{ar:"«صوت CODE» ثُمَّ «كلاهما CODE».",en:"«صوت CODE», then «كلاهما CODE»."},w:{ar:"تَسْمَعُ الرِّسَالَةَ الصَّوْتِيَّةَ، وَلَفْظُ الجَلَالَةِ صَحِيحٌ بِأُذُنِكَ.",en:"The voice note plays and «اللَّٰه» sounds right to your ear."}},
+  {k:"t6",who:["you","co"],t:{ar:"T6 · طَرِيقَةُ الرَّدِّ لِلْقَائِمَةِ",en:"T6 · Reply mode per list"},p:{ar:"«قائمة العائلة: صوت»، ثُمَّ يَكْتُبُ إِلَيْكَ أَحَدُ العَائِلَةِ.",en:"«قائمة العائلة: صوت», then a family member writes."},w:{ar:"تُظْهِرُ المُسَوَّدَةُ الطَّرِيقَةَ المَحْفُوظَةَ.",en:"The prompt shows the saved mode."}},
+  {k:"t7",who:["you"],t:{ar:"T7 · شَاشَةُ التِّلْفَازِ",en:"T7 · TV screen"},p:{ar:"افْتَحْ رَابِطَ التِّلْفَازِ مِنَ اللَّوْحَةِ عَلَى سَامْسُونْج وَأَنْدْرُويْد.",en:"Open the TV link from the panel on the Samsung and Android TVs."},w:{ar:"تَمْلَأُ الصَّفْحَةُ الشَّاشَةَ وَتَتَحَدَّثُ، وَ«خصوصية» تُخْفِي النُّصُوصَ.",en:"The page fills the screen and updates; «خصوصية» hides the text."}}
+ ]},
+ {id:"review",t:{ar:"قَبْلَ مُرَاجَعَةِ ١ يَنَايِرَ",en:"Before the 1 January review"},sub:{ar:"إِصْلَاحُ مَا فَشِلَ، وَإِكْمَالُ الاخْتِبَارَاتِ.",en:"Fix what failed and finish the tests."},steps:[
+  {k:"rep",who:["cc"],t:{ar:"تَسْجِيلُ تَقْرِيرِ «Cowork» وَالإِصْلَاحُ",en:"Record Cowork's report and fix"},p:{ar:"أُسَجِّلُ النَّتَائِجَ فِي صَفْحَةِ الحَالَةِ، وَأُصْلِحُ فِي فَرْعٍ جَدِيدٍ بِطَلَبِ دَمْجٍ.",en:"I record results in the status page and fix in a new branch with a pull request."},w:{ar:"لَا اخْتِبَارَ فَاشِلَ بِلَا إِصْلَاحٍ.",en:"No failed test without a fix."}},
+  {k:"t8",who:["you"],t:{ar:"T8 · «سِيرِي» فِي السَّيَّارَةِ",en:"T8 · Siri in the car"},p:{ar:"«يَا سِيرِي، اقْرَأْ رَسَائِلَ الوَاتْسَاب»، ثُمَّ تَقُولُ «نعم CODE».",en:"\"Hey Siri, read my WhatsApp messages\", then say «نعم CODE»."},w:{ar:"يُرْسَلُ الرَّدُّ بَعْدَ مُوَافَقَتِكَ بِصَوْتِكَ.",en:"The reply is sent after your spoken approval."}},
+  {k:"t9",who:["you","cc"],t:{ar:"T9 · جَوْدَةُ العَقْلِ",en:"T9 · Brain quality"},p:{ar:"تَقْرَأُ عَشْرَ مُسَوَّدَاتٍ حَقِيقِيَّةٍ.",en:"You read ten real drafts."},w:{ar:"تَرْضَى عَنْ فُصْحَاهَا وَتَشْكِيلِهَا، وَسَبَبُ الأَهَمِّيَّةِ ظَاهِرٌ.",en:"You are satisfied with their Arabic and diacritics; the importance reason shows."}},
+  {k:"pages",who:["you"],t:{ar:"تَشْغِيلُ مَوْقِعِ المَشْرُوعِ",en:"Turn on the project site"},p:{ar:"إِعْدَادَاتُ المُسْتَوْدَعِ ← Pages ← <code>main</code> ← <code>/docs</code>.",en:"Repository Settings → Pages → <code>main</code> → <code>/docs</code>."},w:{ar:"تَفْتَحُ صَفْحَةُ الهَبُوطِ وَدَلِيلُ التَّثْبِيتِ عَلَى الإِنْتَرْنِتْ.",en:"The landing page and setup guide open online."}},
+  {k:"hist",who:["you"],t:{ar:"قَرَارُ الخُصُوصِيَّةِ فِي السِّجِلِّ",en:"Privacy decision on history"},p:{ar:"اسْمُكَ الأَوَّلُ بَاقٍ فِي إِيدَاعٍ قَدِيمٍ. تُقَرِّرُ: يُتْرَكُ، أَمْ يُعَادُ كِتَابَةُ السِّجِلِّ.",en:"Your first name remains in one old commit. You decide: leave it, or rewrite history."},w:{ar:"قَرَارٌ مُسَجَّلٌ.",en:"A recorded decision."}}
+ ]},
+ {id:"close",t:{ar:"إِغْلَاقُ الخَطِّ «صِفْر» قَبْلَ ١٥ يَنَايِرَ",en:"Close Baseline 0 by 15 January"},sub:{ar:"بَوَّابَةُ القَبُولِ عَلَى مَنْهَجِ PMI.",en:"The acceptance gate, PMI style."},steps:[
+  {k:"acc",who:["you"],t:{ar:"قَبُولُ الخَطِّ «صِفْر»",en:"Accept Baseline 0"},p:{ar:"تُرَاجِعُ نَتَائِجَ T1–T9 وَمَعَايِيرَ النَّجَاحِ فِي المِيثَاقِ.",en:"You review T1–T9 against the charter's success criteria."},w:{ar:"تَقُولُ «مَقْبُولٌ».",en:"You say \"accepted\"."}},
+  {k:"rel",who:["cc"],t:{ar:"الإِصْدَارُ ١.٢٤",en:"Release 1.24"},p:{ar:"رَقْمُ إِصْدَارٍ، وَسِجِلُّ تَغْيِيرَاتٍ، وَالمُثَبِّتُ فِي صَفْحَةِ الإِصْدَارَاتِ إِنْ أَذِنْتَ بِنَشْرِهِ.",en:"A version number, changelog, and the installer on Releases if you allow publishing it."},w:{ar:"إِصْدَارٌ يُنَزَّلُ مِنْ «جِيت هَاب».",en:"A release you can download from GitHub."}},
+  {k:"ll",who:["cc","you"],t:{ar:"الدُّرُوسُ المُسْتَفَادَةُ",en:"Lessons learned"},p:{ar:"مَا نَجَحَ، وَمَا تَأَخَّرَ، وَمَا نُغَيِّرُ فِي الخَطِّ «١».",en:"What worked, what slipped, what we change for Baseline 1."},w:{ar:"صَفْحَةٌ فِي <code>docs/pm/</code>.",en:"A page in <code>docs/pm/</code>."}}
+ ]},
+ {id:"next",t:{ar:"بَعْدَ ذَلِكَ: الخَطُّ «١» وَمَا يَلِيهِ",en:"Then: Baseline 1 and after"},sub:{ar:"لَا نَبْدَأُ خَطًّا حَتَّى يُعْتَمَدَ الَّذِي قَبْلَهُ.",en:"No baseline starts before the previous one is approved."},steps:[
+  {k:"meta",who:["cc"],t:{ar:"بَحْثُ وَاجِهَةِ «مِيتَا»",en:"Research the Meta API"},p:{ar:"«مَاسِنْجَر» مَفْتُوحٌ لِلصَّفَحَاتِ لَا لِلْحِسَابَاتِ الشَّخْصِيَّةِ؛ يَبْحَثُهُ الفَرِيقُ الثُّلَاثِيُّ، ثُمَّ تُقَرِّرُ.",en:"Messenger is open to Pages, not personal accounts; the three-model team researches it, then you decide."},w:{ar:"تَقْرِيرٌ بِالخِيَارَاتِ وَقَرَارُكَ.",en:"A report of options and your decision."}},
+  {k:"cr1",who:["cc"],t:{ar:"CR-01 · نَسْخُ البَيَانَاتِ إِلَى «بُوسْتْجِرِيس»",en:"CR-01 · Postgres mirror"},p:{ar:"الخِيَارُ «أ» المُعْتَمَدُ: يَبْقَى المِلَفُّ المَحَلِّيُّ، وَتُنْسَخُ الرَّسَائِلُ إِلَى قَاعِدَةٍ خَارِجِيَّةٍ.",en:"Approved option A: keep the local file and copy messages to an external database."},w:{ar:"تَصْمِيمٌ تُوَافِقُ عَلَيْهِ قَبْلَ الكُودِ.",en:"A design you approve before code."}},
+  {k:"cr3",who:["you","cc"],t:{ar:"CR-03 · تَطْبِيقُ «أَنْدْرُويْد»",en:"CR-03 · Android app"},p:{ar:"خَطٌّ جَدِيدٌ بَعْدَ «صِفْر»: عَلَى هَاتِفٍ ثَانٍ، أَوْ وَاجِهَةٌ تَتَحَكَّمُ فِي الحَاسُوبِ.",en:"A new baseline after B0: on a second phone, or a remote control for the PC."},w:{ar:"تَخْتَارُ الشَّكْلَ.",en:"You choose the form."}},
+  {k:"opt",who:["you"],t:{ar:"اخْتِيَارِيٌّ: تَوْقِيعُ المُثَبِّتِ وَتَفْخِيمُ «أَزُور»",en:"Optional: signed installer, Azure Speech tafkheem"},p:{ar:"شَهَادَةُ تَوْقِيعٍ تُزِيلُ تَحْذِيرَ «وِينْدُوز»، وَخِدْمَةُ «أَزُور» لِلْكَلَامِ قَدْ تُحْسِنُ التَّفْخِيمَ. كِلَاهُمَا مَدْفُوعٌ.",en:"A signing certificate removes the Windows warning; Azure Speech may improve tafkheem. Both cost money."},w:{ar:"تُقَرِّرُ بَعْدَ مَعْرِفَةِ الكُلْفَةِ.",en:"You decide once costs are known."}}
+ ]}
+];
+let L="ar";
+try{L=localStorage.getItem("next-lang")||"ar"}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s);
+function render(){
+  document.documentElement.lang=L;document.documentElement.dir=L==="ar"?"rtl":"ltr";
+  $("lang").textContent=L==="ar"?"English":"العربية";
+  $("brand").textContent=L==="ar"?"المُسَاعِدُ المُوَحَّدُ":"Omni-Channel Assistant";
+  for(const k of ["title","lead","nowT","foot"])$(k).textContent=T[k][L];
+  $("nowL").innerHTML=NOW.map(n=>`<li>${n[L]}</li>`).join("");
+  $("road").innerHTML=ROAD.map(r=>`<span class="dot ${r.s}"></span><div><p>${r[L]}</p><small></small></div>`).join("");
+  $("nav").innerHTML=P.map(p=>`<a href="#${p.id}">${p.t[L]}</a>`).join("");
+  $("phases").innerHTML=P.map(p=>`<section id="${p.id}"><h3>${p.t[L]}</h3><p class="sub">${p.sub[L]}</p>${p.steps.map(s=>`
+   <div class="step" data-k="${s.k}"><input type="checkbox" id="c-${s.k}" aria-label="${esc(s.t[L])}"><div>
+   <h4>${s.t[L]}</h4><p>${s.p[L]}</p><p class="done-when">${T.doneWhen[L]}${s.w[L]}</p>
+   <div class="meta">${s.who.map(w=>`<span class="tag ${w}">${T[w][L]}</span>`).join("")}</div></div></div>`).join("")}</section>`).join("");
+  let saved={};try{saved=JSON.parse(localStorage.getItem("next-done")||"{}")}catch(e){}
+  for(const p of P)for(const s of p.steps){const c=$("c-"+s.k);c.checked=s.k in saved?saved[s.k]:!!s.done;c.closest(".step").classList.toggle("ok",c.checked)}
+  progress();
+}
+function progress(){
+  const all=document.querySelectorAll(".step input"),d=[...all].filter(c=>c.checked).length;
+  $("pbar").style.width=(100*d/all.length).toFixed(0)+"%";
+  $("ptext").textContent=(L==="ar"?`${d} مِنْ ${all.length} `:`${d} of ${all.length} `)+T.prog[L];
+}
+document.addEventListener("change",e=>{
+  if(!e.target.matches(".step input"))return;
+  e.target.closest(".step").classList.toggle("ok",e.target.checked);
+  const o={};document.querySelectorAll(".step input").forEach(c=>o[c.id.slice(2)]=c.checked);
+  try{localStorage.setItem("next-done",JSON.stringify(o))}catch(x){}
+  progress();
+});
+$("lang").addEventListener("click",()=>{L=L==="ar"?"en":"ar";try{localStorage.setItem("next-lang",L)}catch(e){}render()});
+addEventListener("claude:export",e=>e.detail.setRows("#phases",P.flatMap(p=>p.steps.map(s=>({Phase:p.t.en,Step:s.t.en,"الخطوة":s.t.ar,Who:s.who.join(", "),"Done when":s.w.en,Done:$("c-"+s.k)?.checked?"yes":"no"})))));
+render();
+}
+</script>
+</body>
+</html>

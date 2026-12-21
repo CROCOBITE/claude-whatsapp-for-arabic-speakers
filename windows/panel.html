@@ -18,7 +18,8 @@ label{display:block;margin:12px 0 4px}
 input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:#0d1117;color:var(--text);font:inherit;direction:ltr;text-align:left}
 input.ar{direction:rtl;text-align:right}
 button{margin-top:16px;padding:12px 22px;border-radius:999px;border:0;background:var(--gold);color:#06080c;font:inherit;font-weight:700;cursor:pointer}
-button.ghost{background:transparent;color:var(--text);border:1px solid var(--line);margin-inline-start:8px}
+a.ghost{display:inline-block;margin-top:16px;padding:12px 22px;border-radius:999px;font-weight:700;text-decoration:none}
+button.ghost,a.ghost{background:transparent;color:var(--text);border:1px solid var(--line);margin-inline-start:8px}
 .code{direction:ltr;font-family:Consolas,monospace;font-size:2.6rem;letter-spacing:.2em;color:var(--hi);text-align:center;margin:10px 0}
 .qr{display:block;margin:10px auto;width:260px;height:260px;background:#fff;border-radius:12px;padding:8px}
 .pill{display:inline-block;padding:2px 12px;border-radius:999px;border:1px solid var(--line)}
@@ -58,9 +59,13 @@ ol{padding-inline-start:22px;margin:6px 0} .err{color:var(--bad)} .muted{color:v
       <img class="qr" id="qr" alt="QR">
     </div>
     <div id="tv" hidden>
-      <p>رَابِطُ شَاشَةِ التِّلْفَازِ (اكْتُبْهُ فِي مُتَصَفِّحِ التِّلْفَازِ عَلَى شَبَكَةِ البَيْتِ نَفْسِهَا):</p>
-      <p class="ltr" id="tvurl"></p>
+      <p>شَاشَةُ التِّلْفَازِ: اكْتُبْ هَذَا العُنْوَانَ فِي مُتَصَفِّحِ التِّلْفَازِ عَلَى شَبَكَةِ البَيْتِ نَفْسِهَا:</p>
+      <div class="code" id="tvshort" style="font-size:2rem;letter-spacing:.05em"></div>
+      <p id="tvpinrow">ثُمَّ أَدْخِلْ هَذَا الرَّمْزَ بِأَزْرَارِ الأَرْقَامِ فِي الرِّيمُوتِ (مَرَّةً وَاحِدَةً، يَتَذَكَّرُهُ التِّلْفَازُ بَعْدَهَا):</p>
+      <div class="code" id="tvpin"></div>
+      <details><summary class="muted">الرَّابِطُ الكَامِلُ (لِلنَّسْخِ)</summary><p class="ltr" id="tvurl"></p></details>
     </div>
+    <a class="ghost" href="/archive">أَرْشِيفُ الرَّسَائِلِ</a>
     <button class="ghost" id="restart" type="button">أَعِدِ التَّشْغِيلَ</button>
     <button class="ghost" id="folder" type="button">افْتَحْ مَجْلِدَ البَيَانَاتِ</button>
     <button class="ghost" id="change" type="button">غَيِّرِ الرَّقْمَ</button>
@@ -82,7 +87,7 @@ function show(s){
   $("link").hidden=s.status!=="qr_ready";
   var c=s.pairingCode||"";$("code").textContent=c.length===8?c.slice(0,4)+"-"+c.slice(4):(c||"—");
   if(s.hasQr) $("qr").src="/qr.png?t="+Date.now();
-  $("tv").hidden=!s.tvUrl; $("tvurl").textContent=s.tvUrl||"";
+  $("tv").hidden=!s.tvUrl; $("tvurl").textContent=s.tvUrl||""; $("tvshort").textContent=s.tvShort||""; $("tvpin").textContent=s.tvPin?s.tvPin.slice(0,3)+" "+s.tvPin.slice(3):""; $("tvpinrow").hidden=$("tvpin").hidden=!s.tvPin;
 }
 function tick(){fetch("/api/state").then(function(r){return r.json()}).then(show).catch(function(){})}
 $("save").onclick=function(){

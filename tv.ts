@@ -25,6 +25,9 @@ export interface TvSnapshot {
   stats: { urgent: number; drafts: number; answered: number; today: number }
   urgent: { name: string; text: string; reasons: string[]; time: string } | null
   reading: { text: string } | null
+  /** Salma speaks new messages on the TV (CR-07): on/off, and the clip ids, oldest first. */
+  speak: boolean
+  say: string[]
   version: number
 }
 
@@ -65,6 +68,55 @@ function dayKey(tsMs: number, tz?: string): string {
  * What the TV shows, kept in memory only (a restart starts clean). Message
  * text is clipped; in privacy mode no message text leaves the feed at all.
  */
+// Keep the phone's screen on (CR-08), the way a video player does: a 2-second
+// black 16x16 H.264 clip, muted and looped. Works on plain http, where the
+// Wake Lock API is not offered (it needs https).
+const KEEP_AWAKE_MP4 = Buffer.from('AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMrbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAB9AAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAlV0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAB9AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAAAAAAABAAAAAAHNbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAgABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABeG1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAThzdGJsAAAAuHN0c2QAAAAAAAAAAQAAAKhhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2MC4zMS4xMDIgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAALmF2Y0MBQsAK/+EAFmdCwArZHsBEAAADAAQAAAMACDxImSABAAVoy4PLIAAAABBwYXNwAAAAAQAAAAEAAAAUYnRydAAAAAAAAApAAAAKQAAAABhzdHRzAAAAAAAAAAEAAAACAABAAAAAABRzdHNzAAAAAAAAAAEAAAABAAAAHHN0c2MAAAAAAAAAAQAAAAEAAAACAAAAAQAAABxzdHN6AAAAAAAAAAAAAAACAAAChgAAAAoAAAAUc3RjbwAAAAAAAAABAAADWwAAAGJ1ZHRhAAAAWm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAG1kaXJhcHBsAAAAAAAAAAAAAAAALWlsc3QAAAAlqXRvbwAAAB1kYXRhAAAAAQAAAABMYXZmNjAuMTYuMTAwAAAACGZyZWUAAAKYbWRhdAAAAnAGBf//bNxF6b3m2Ui3lizYINkj7u94MjY0IC0gY29yZSAxNjQgcjMxMDggMzFlMTlmOSAtIEguMjY0L01QRUctNCBBVkMgY29kZWMgLSBDb3B5bGVmdCAyMDAzLTIwMjMgLSBodHRwOi8vd3d3LnZpZGVvbGFuLm9yZy94MjY0Lmh0bWwgLSBvcHRpb25zOiBjYWJhYz0wIHJlZj0zIGRlYmxvY2s9MTowOjAgYW5hbHlzZT0weDE6MHgxMTEgbWU9aGV4IHN1Ym1lPTcgcHN5PTEgcHN5X3JkPTEuMDA6MC4wMCBtaXhlZF9yZWY9MSBtZV9yYW5nZT0xNiBjaHJvbWFfbWU9MSB0cmVsbGlzPTEgOHg4ZGN0PTAgY3FtPTAgZGVhZHpvbmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9LTIgdGhyZWFkcz0xIGxvb2thaGVhZF90aHJlYWRzPTEgc2xpY2VkX3RocmVhZHM9MCBucj0wIGRlY2ltYXRlPTEgaW50ZXJsYWNlZD0wIGJsdXJheV9jb21wYXQ9MCBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MCB3ZWlnaHRwPTAga2V5aW50PTI1MCBrZXlpbnRfbWluPTEgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD00MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAAOZYiEBb///w9FAAFPf4AAAAAGQZo4CvqA', 'base64')
+
+// ---------------------------------------------------------------------------
+// Spoken notices (CR-07): MP3 clips in memory, a few minutes long-lived.
+// ---------------------------------------------------------------------------
+
+export class TvSpeech {
+  private clips: Array<{ id: string; mp3: Buffer; ts: number }> = []
+  private now: () => number
+  constructor(opts: { now?: () => number } = {}) { this.now = opts.now ?? Date.now }
+  private prune(): void {
+    const t = this.now()
+    this.clips = this.clips.filter((c) => t - c.ts < 10 * 60_000).slice(-10)
+  }
+  put(mp3: Buffer): string {
+    const id = crypto.randomBytes(6).toString('hex')
+    this.clips.push({ id, mp3, ts: this.now() })
+    this.prune()
+    return id
+  }
+  get(id: string): Buffer | null {
+    this.prune()
+    return this.clips.find((c) => c.id === id)?.mp3 ?? null
+  }
+  ids(): string[] { this.prune(); return this.clips.map((c) => c.id) }
+}
+
+/**
+ * What Salma says for a new message. Privacy mode: the name only. A number
+ * that is not a saved contact is not read digit by digit; links are not read.
+ */
+export function speechScript(m: { name: string; text: string; level: TvLevel; privacy: boolean; voice?: boolean }): string {
+  const who = /\d{6,}/.test(m.name.replace(/[\s+()\-•.]/g, '')) || !m.name.trim() ? 'رَقْمٍ غَيْرِ مَحْفُوظٍ' : m.name.replace(/[\u200e\u200f\u202a-\u202e]/g, '').trim().slice(0, 60)
+  const kind = m.level === 3 ? 'رِسَالَةٌ عَاجِلَةٌ' : m.voice ? 'رِسَالَةٌ صَوْتِيَّةٌ' : 'رِسَالَةٌ جَدِيدَةٌ'
+  const head = `${kind} مِنْ ${who}.`
+  if (m.privacy) return head
+  let body = String(m.text ?? '')
+    .replace(/^🎤\s*/, '')
+    .replace(/https?:\/\/\S+|www\.\S+/gi, ' رَابِطٌ ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (/^\[[^\]]*\]$/.test(body)) body = '' // "[image]" and other placeholders
+  if (body.length > 300) body = body.slice(0, 300).replace(/\s+\S*$/, '') + '…'
+  return body ? `${head} ${body}` : head
+}
+
 export class TvFeed {
   private inbox: TvInbound[] = []
   private drafts = new Map<string, TvDraft>()
@@ -74,6 +126,9 @@ export class TvFeed {
   private counts = { day: '', urgent: 0, answered: 0, today: 0 }
   privacy = false
   version = 0
+  /** Spoken notices; speakOn is set from config.tv.speak. */
+  readonly speech = new TvSpeech()
+  speakOn = false
 
   private opts: { tz?: string; urgentMs?: number; clip?: number; now?: () => number }
   constructor(opts: { tz?: string; urgentMs?: number; clip?: number; now?: () => number } = {}) { this.opts = opts }
@@ -159,6 +214,8 @@ export class TvFeed {
       stats: { urgent: this.counts.urgent, drafts: pending.length, answered: this.counts.answered, today: this.counts.today },
       urgent: u ? { name: name(u.name), text: text(u.text), reasons: u.reasons, time: hhmm(u.ts, tz) } : null,
       reading: r ? { text: text(r.text) } : null,
+      speak: this.speakOn,
+      say: this.speakOn ? this.speech.ids() : [],
       version: this.version,
     }
   }
@@ -170,6 +227,21 @@ export class TvFeed {
 
 export function newTvToken(): string {
   return crypto.randomBytes(18).toString('base64url')
+}
+
+/** Six digits, typed once on the TV with the remote's number keys. */
+export function newTvPin(): string {
+  return String(crypto.randomInt(0, 1_000_000)).padStart(6, '0')
+}
+
+/** The tvk cookie the TV keeps after a correct PIN. */
+export function cookieToken(header: string | undefined): string | null {
+  if (!header) return null
+  for (const part of header.split(';')) {
+    const i = part.indexOf('=')
+    if (i > 0 && part.slice(0, i).trim() === 'tvk') return decodeURIComponent(part.slice(i + 1).trim())
+  }
+  return null
 }
 
 export function tokenOk(given: string | null | undefined, expected: string): boolean {
@@ -251,12 +323,15 @@ footer{margin-top:28px;padding:16px 28px;border-radius:20px}
 #ux{margin:40px 0;max-width:1500px;font-family:Amiri,serif;font-size:72px;line-height:1.7;background:rgba(255,255,255,0.04);border:2px solid rgba(244,63,94,0.5);border-radius:32px;padding:40px 64px}
 #ur{font-size:30px;color:#fbbf24}
 #uf{font-size:26px;color:#94a3b8;margin-top:24px}
+#rot{position:fixed;top:0;left:0;right:0;padding:10px;text-align:center;background:#fbbf24;color:#06080c;font:700 18px Cairo,Tahoma,sans-serif;z-index:9;display:none}
+#snd{position:absolute;top:120px;left:50%;transform:translateX(-50%);font-size:30px;padding:14px 28px;border-radius:999px;background:rgba(212,175,55,.92);color:#06080c;font-weight:700;display:none;z-index:5}
 #lost{position:absolute;bottom:16px;left:56px;font-size:22px;color:#fb7185;display:none}
 ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;max-height:82px;white-space:nowrap;text-overflow:ellipsis}#dtext{font-size:48px;line-height:1.7}#rt{font-size:28px}` : ''}
 @media (prefers-reduced-motion: reduce){#wave span{animation:none}}
 </style>
 </head>
 <body>
+<div id="rot">📱↻ اقْلِبِ الهَاتِفَ بِالعَرْضِ</div>
 <div id="stage">
   <header class="row">
     <div class="row">
@@ -306,6 +381,7 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     <div id="ur"></div>
     <div id="uf">تَعُودُ الشَّاشَةُ إِلَى وَضْعِهَا بَعْدَ دَقِيقَةٍ — لَا يُرْسَلُ شَيْءٌ إِلَّا بِإِذْنِكَ.</div>
   </div>
+  <div id="snd">🔊 اضْغَطْ «OK» أَوِ المِسِ الشَّاشَةَ مَرَّةً: يَعْمَلُ صَوْتُ سَلْمَى وَتَبْقَى الشَّاشَةُ مُضَاءَةً</div>
   <div id="lost">انْقَطَعَ الِاتِّصَالُ بِالمُسَاعِدِ — نُحَاوِلُ مِنْ جَدِيدٍ…</div>
 </div>
 <script>
@@ -322,6 +398,7 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
     var st = $('stage'), x = (window.innerWidth - 1920 * s) / 2, y = (window.innerHeight - 1080 * s) / 2;
     st.style.transform = st.style.webkitTransform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
+    $('rot').style.display = window.innerHeight > window.innerWidth * 1.1 ? 'block' : 'none';
   }
   function tick() {
     var d = new Date();
@@ -335,7 +412,53 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
   var wave = $('wave');
   var hs = [14, 26, 36, 22, 30, 40, 18, 28, 34, 16, 24, 38, 20, 32, 26, 14, 30, 22, 36, 18];
   for (var i = 0; i < hs.length; i++) { var b = el('span'); b.style.height = hs[i] + 'px'; wave.appendChild(b); }
+  // Spoken notices: play each new clip once, in order. TV browsers need one
+  // key press before they allow sound, hence the banner.
+  var said = null, sayQ = [], playing = false, soundOn = false, au = document.createElement('audio');
+  document.body.appendChild(au);
+  function sayNext() {
+    if (playing || !soundOn || !sayQ.length) return;
+    playing = true;
+    au.src = 'say/' + sayQ.shift() + '.mp3?k=' + encodeURIComponent(key);
+    var p = au.play();
+    if (p && p.then) p.then(null, function () { playing = false; soundOn = false; $('snd').style.display = 'block'; });
+  }
+  au.onended = au.onerror = function () { playing = false; sayNext(); };
+  // Keep the screen on: Wake Lock where offered (https), else a muted looping
+  // video, which phones treat like a playing video and do not dim.
+  var awake = false, vid = null;
+  function wake() { try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(null, function () {}); } catch (e) {} }
+  function keepAwake() {
+    wake();
+    if (!vid) {
+      vid = document.createElement('video');
+      vid.muted = true; vid.loop = true;
+      vid.setAttribute('muted', ''); vid.setAttribute('playsinline', ''); vid.setAttribute('webkit-playsinline', '');
+      vid.style.cssText = 'position:fixed;width:2px;height:2px;opacity:0.01;bottom:0;right:0;pointer-events:none';
+      vid.src = 'keepawake.mp4?k=' + encodeURIComponent(key);
+      document.body.appendChild(vid);
+    }
+    var p = vid.play(); if (p && p.then) p.then(null, function () {});
+    awake = true;
+  }
+  document.addEventListener('visibilitychange', function () { if (awake && !document.hidden) keepAwake(); }, false);
+  function enableSound() { keepAwake(); if (soundOn) return; soundOn = true; $('snd').style.display = 'none'; sayNext(); }
+  document.addEventListener('keydown', enableSound, false);
+  document.addEventListener('click', enableSound, false);
+  document.addEventListener('touchend', enableSound, false);
+  $('snd').style.display = 'block';
+  function hear(s) {
+    if (!s.speak) { sayQ = []; return; }
+    if (!soundOn) $('snd').style.display = 'block';
+    var ids = s.say || [], i, from = 0;
+    if (said === null) { said = ids.length ? ids[ids.length - 1] : ''; return; } // do not replay old clips on load
+    for (i = 0; i < ids.length; i++) if (ids[i] === said) from = i + 1;
+    for (i = from; i < ids.length; i++) sayQ.push(ids[i]);
+    if (ids.length) said = ids[ids.length - 1];
+    sayNext();
+  }
   function render(s) {
+    hear(s);
     var il = $('ilist'); clear(il);
     for (var i = 0; i < s.inbox.length; i++) {
       var m = s.inbox[i], row = el('div', 'msg l' + m.level), body = el('div', 'mb'), head = el('div', 'mh');
@@ -402,6 +525,65 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
 }
 
 // ---------------------------------------------------------------------------
+// PIN page: a TV with no keyboard opens the short address and types six
+// digits with the remote (number keys, or arrows and OK on the keypad).
+// ES5 only, like the screen itself.
+// ---------------------------------------------------------------------------
+
+export function pinPage(opts: { bad?: boolean; locked?: boolean } = {}): string {
+  const msg = opts.locked
+    ? 'مُحَاوَلَاتٌ كَثِيرَةٌ. انْتَظِرْ عَشْرَ دَقَائِقَ.'
+    : opts.bad ? 'الرَّمْزُ غَيْرُ صَحِيحٍ، أَعِدِ المُحَاوَلَةَ.' : 'اكْتُبِ الرَّمْزَ المَعْرُوضَ فِي لَوْحَةِ التَّحَكُّمِ عَلَى الحَاسُوبِ.'
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✓']
+  return `<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شَاشَةُ سَلْمَى</title>
+<style>
+html,body{margin:0;height:100%;background:#06080c;color:#f1f5f9;font-family:"Noto Naskh Arabic",Tahoma,sans-serif}
+.w{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%;padding:2vh 0}
+h1{color:#fbbf24;font-size:5vh;margin:0 0 1vh}
+p{font-size:3vh;margin:0 0 3vh;color:${opts.bad || opts.locked ? '#f43f5e' : '#94a3b8'}}
+#d{direction:ltr;font-family:Consolas,monospace;font-size:9vh;letter-spacing:2vh;color:#fbbf24;min-height:11vh;margin-bottom:3vh}
+.k{display:table;direction:ltr}
+.r{display:table-row}
+button{display:table-cell;width:16vh;height:11vh;margin:1vh;font-size:6vh;background:rgba(255,255,255,.06);color:#f1f5f9;border:.4vh solid rgba(212,175,55,.3);border-radius:2vh}
+button:focus{outline:none;border-color:#fbbf24;background:rgba(212,175,55,.3)}
+</style></head><body><div class="w">
+<h1>شَاشَةُ سَلْمَى</h1><p>${msg}</p>
+<div id="d">______</div>
+<div class="k">${[0, 3, 6, 9].map((r) => `<div class="r">${keys.slice(r, r + 3).map((k) => `<button data-k="${k}">${k}</button>`).join('')}</div>`).join('')}</div>
+</div>
+<script>
+(function () {
+  var v = '', b = document.getElementsByTagName('button'), i;
+  function show() { var s = v; while (s.length < 6) s += '_'; document.getElementById('d').innerHTML = s; }
+  function go() { if (v.length === 6) location.href = '/pin?p=' + v; }
+  function press(k) {
+    if (k === '⌫') v = v.slice(0, -1);
+    else if (k === '✓') go();
+    else if (v.length < 6) { v += k; show(); if (v.length === 6) go(); }
+    show();
+  }
+  for (i = 0; i < b.length; i++) b[i].onclick = function () { press(this.getAttribute('data-k')); };
+  document.onkeydown = function (e) {
+    var c = e.keyCode;
+    if (c >= 48 && c <= 57) { press(String(c - 48)); e.preventDefault(); }
+    else if (c >= 96 && c <= 105) { press(String(c - 96)); e.preventDefault(); }
+    else if (c === 8 || c === 10009 || c === 461) { if (v) { press('⌫'); e.preventDefault(); } }
+    else if (c >= 37 && c <= 40) {
+      var a = document.activeElement, n = 0;
+      for (i = 0; i < b.length; i++) if (b[i] === a) n = i;
+      var dx = c === 37 ? -1 : c === 39 ? 1 : 0, dy = c === 38 ? -3 : c === 40 ? 3 : 0;
+      var m = n + dx + dy; if (m >= 0 && m < b.length) b[m].focus();
+      e.preventDefault();
+    }
+  };
+  b[0].focus(); show();
+})();
+</script></body></html>`
+}
+
+// ---------------------------------------------------------------------------
 // Server: GET only, token required, nothing the TV sends changes anything.
 // ---------------------------------------------------------------------------
 
@@ -409,7 +591,11 @@ export interface TvServerOptions {
   port: number
   host?: string
   token: string
+  /** Six-digit PIN for the short address; without it only the full link works. */
+  pin?: string
   snapshot: () => TvSnapshot
+  /** Spoken-notice clips by id (TvFeed.speech.get). */
+  audio?: (id: string) => Buffer | null
   log?: (s: string) => void
 }
 
@@ -418,25 +604,67 @@ const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'X-Frame-Options': 'DENY',
-  'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 }
 
+const PIN_MAX_FAILS = 5
+const PIN_WINDOW_MS = 10 * 60_000
+
 export function tvHandler(opts: Omit<TvServerOptions, 'port' | 'host'>): http.RequestListener {
+  let fails: number[] = [] // wrong PIN times, shared by every client: 5 per 10 minutes
+  const html = (res: http.ServerResponse, code: number, body: string, head = false) => {
+    res.writeHead(code, { ...SECURITY_HEADERS, 'Content-Type': 'text/html; charset=utf-8' }); res.end(head ? undefined : body)
+  }
   return (req, res) => {
     const url = new URL(req.url ?? '/', 'http://tv.local')
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405, { ...SECURITY_HEADERS, Allow: 'GET' }); res.end(); return
     }
-    if (!tokenOk(url.searchParams.get('k'), opts.token)) {
+    const authed = tokenOk(url.searchParams.get('k'), opts.token) || tokenOk(cookieToken(req.headers.cookie), opts.token)
+    if (!authed) {
+      const pin = opts.pin && /^\d{6}$/.test(opts.pin) ? opts.pin : ''
+      const now = Date.now()
+      fails = fails.filter((t) => now - t < PIN_WINDOW_MS)
+      const locked = fails.length >= PIN_MAX_FAILS
+      if (pin && url.pathname === '/pin') {
+        if (locked) return html(res, 429, pinPage({ locked: true }))
+        if (tokenOk(url.searchParams.get('p'), pin)) {
+          fails = []
+          res.writeHead(302, {
+            ...SECURITY_HEADERS,
+            'Set-Cookie': `tvk=${encodeURIComponent(opts.token)}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict`,
+            Location: '/tv/',
+          })
+          res.end(); opts.log?.('tv: a screen was linked with the PIN'); return
+        }
+        fails.push(now)
+        opts.log?.(`tv: wrong PIN (${fails.length}/${PIN_MAX_FAILS} in 10 minutes)`)
+        res.writeHead(302, { ...SECURITY_HEADERS, Location: '/?bad=1' }); res.end(); return
+      }
+      if (pin && (url.pathname === '/' || url.pathname === '/tv' || url.pathname === '/tv/')) {
+        return html(res, 200, pinPage({ bad: url.searchParams.get('bad') === '1', locked }), req.method === 'HEAD')
+      }
       res.writeHead(403, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' })
       res.end('رابط الشاشة غير صحيح'); return
     }
+    if (url.pathname === '/' || url.pathname === '/pin') { res.writeHead(302, { ...SECURITY_HEADERS, Location: '/tv/' }); res.end(); return }
     if (url.pathname === '/tv' || url.pathname === '/tv/') {
       // "/tv" (no slash) would make the page's relative "state" URL point at
       // "/state": send the TV to "/tv/" first.
       if (url.pathname === '/tv') { res.writeHead(302, { ...SECURITY_HEADERS, Location: `/tv/${url.search}` }); res.end(); return }
       res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'text/html; charset=utf-8' })
       res.end(req.method === 'HEAD' ? undefined : tvPage({ big: url.searchParams.get('big') === '1' })); return
+    }
+    if (url.pathname === '/tv/keepawake.mp4') {
+      res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'video/mp4', 'Content-Length': String(KEEP_AWAKE_MP4.length) })
+      res.end(req.method === 'HEAD' ? undefined : KEEP_AWAKE_MP4); return
+    }
+    const clip = /^\/tv\/say\/([a-f0-9]{12})\.mp3$/.exec(url.pathname)
+    if (clip) {
+      const mp3 = opts.audio?.(clip[1]) ?? null
+      if (!mp3) { res.writeHead(404, SECURITY_HEADERS); res.end(); return }
+      res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'audio/mpeg', 'Content-Length': String(mp3.length) })
+      res.end(req.method === 'HEAD' ? undefined : mp3); return
     }
     if (url.pathname === '/tv/state') {
       let body: string

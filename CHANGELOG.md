@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Message archive and wider brain context (CR-04, CR-05)
+
+- **The screen on a phone (CR-08):** the TV page works on a phone too and keeps the screen on after one tap (muted looping clip, plus Wake Lock where offered); a hint asks to turn the phone sideways.
+- **Salma speaks on the TV (CR-07):** every new direct message is said in Salma's voice (name and text; name only in privacy mode; groups never). `tv.speak`: `all` (default), `urgent`, `off`. Press OK once on the remote to allow sound.
+- **Short TV address (CR-06):** open `http://<computer-ip>` on the TV and type a six-digit PIN once with the remote; a cookie remembers the TV. Port 80 is used when free (8787 otherwise). Five wrong PINs in ten minutes lock the PIN.
+- Windows control panel: a read-only **message archive** at `/archive`: all chats and groups with their names, Arabic-aware search (tashkeel, hamza and the article ignored), paging, and export of a chat as an HTML file. Local to the PC.
+- Group and chat names are now stored (`chat_names`) from WhatsApp's chat and group events.
+- Assistant mode now **archives every group message** (index only: no agent turn, no reply in any group). Before, messages from groups not in the allowlist were dropped and never stored.
+- **Status updates, broadcast lists and channels are ignored**: they no longer reach the index, the TV screen or the urgent alerts.
+- Brain: `brain.historyScope: "all"` adds up to 8 related messages from other chats as private context; the prompt forbids quoting them. The Windows installer turns it on once.
+
 ### Personal assistant: TV, voice replies, secretary
 
 - **TV screen** (`config.tv.port`): a read-only Dark Golden Night page for Samsung (Tizen) and Android TVs on the home network — incoming messages by importance, the draft waiting for approval, today's counts, recent replies, a one-minute urgent takeover. Secret-key link, GET only, strict CSP, phone numbers shortened, «خصوصية» hides message text. ES5 page for old TV browsers; `&big=1` for small screens.
