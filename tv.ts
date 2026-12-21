@@ -25,6 +25,9 @@ export interface TvSnapshot {
   stats: { urgent: number; drafts: number; answered: number; today: number }
   urgent: { name: string; text: string; reasons: string[]; time: string } | null
   reading: { text: string } | null
+  /** Salma speaks new messages on the TV (CR-07): on/off, and the clip ids, oldest first. */
+  speak: boolean
+  say: string[]
   version: number
 }
 
@@ -65,6 +68,50 @@ function dayKey(tsMs: number, tz?: string): string {
  * What the TV shows, kept in memory only (a restart starts clean). Message
  * text is clipped; in privacy mode no message text leaves the feed at all.
  */
+// ---------------------------------------------------------------------------
+// Spoken notices (CR-07): MP3 clips in memory, a few minutes long-lived.
+// ---------------------------------------------------------------------------
+
+export class TvSpeech {
+  private clips: Array<{ id: string; mp3: Buffer; ts: number }> = []
+  private now: () => number
+  constructor(opts: { now?: () => number } = {}) { this.now = opts.now ?? Date.now }
+  private prune(): void {
+    const t = this.now()
+    this.clips = this.clips.filter((c) => t - c.ts < 10 * 60_000).slice(-10)
+  }
+  put(mp3: Buffer): string {
+    const id = crypto.randomBytes(6).toString('hex')
+    this.clips.push({ id, mp3, ts: this.now() })
+    this.prune()
+    return id
+  }
+  get(id: string): Buffer | null {
+    this.prune()
+    return this.clips.find((c) => c.id === id)?.mp3 ?? null
+  }
+  ids(): string[] { this.prune(); return this.clips.map((c) => c.id) }
+}
+
+/**
+ * What Salma says for a new message. Privacy mode: the name only. A number
+ * that is not a saved contact is not read digit by digit; links are not read.
+ */
+export function speechScript(m: { name: string; text: string; level: TvLevel; privacy: boolean; voice?: boolean }): string {
+  const who = /\d{6,}/.test(m.name.replace(/[\s+()\-•.]/g, '')) || !m.name.trim() ? 'رَقْمٍ غَيْرِ مَحْفُوظٍ' : m.name.replace(/[\u200e\u200f\u202a-\u202e]/g, '').trim().slice(0, 60)
+  const kind = m.level === 3 ? 'رِسَالَةٌ عَاجِلَةٌ' : m.voice ? 'رِسَالَةٌ صَوْتِيَّةٌ' : 'رِسَالَةٌ جَدِيدَةٌ'
+  const head = `${kind} مِنْ ${who}.`
+  if (m.privacy) return head
+  let body = String(m.text ?? '')
+    .replace(/^🎤\s*/, '')
+    .replace(/https?:\/\/\S+|www\.\S+/gi, ' رَابِطٌ ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (/^\[[^\]]*\]$/.test(body)) body = '' // "[image]" and other placeholders
+  if (body.length > 300) body = body.slice(0, 300).replace(/\s+\S*$/, '') + '…'
+  return body ? `${head} ${body}` : head
+}
+
 export class TvFeed {
   private inbox: TvInbound[] = []
   private drafts = new Map<string, TvDraft>()
@@ -74,6 +121,9 @@ export class TvFeed {
   private counts = { day: '', urgent: 0, answered: 0, today: 0 }
   privacy = false
   version = 0
+  /** Spoken notices; speakOn is set from config.tv.speak. */
+  readonly speech = new TvSpeech()
+  speakOn = false
 
   private opts: { tz?: string; urgentMs?: number; clip?: number; now?: () => number }
   constructor(opts: { tz?: string; urgentMs?: number; clip?: number; now?: () => number } = {}) { this.opts = opts }
@@ -159,6 +209,8 @@ export class TvFeed {
       stats: { urgent: this.counts.urgent, drafts: pending.length, answered: this.counts.answered, today: this.counts.today },
       urgent: u ? { name: name(u.name), text: text(u.text), reasons: u.reasons, time: hhmm(u.ts, tz) } : null,
       reading: r ? { text: text(r.text) } : null,
+      speak: this.speakOn,
+      say: this.speakOn ? this.speech.ids() : [],
       version: this.version,
     }
   }
@@ -266,6 +318,7 @@ footer{margin-top:28px;padding:16px 28px;border-radius:20px}
 #ux{margin:40px 0;max-width:1500px;font-family:Amiri,serif;font-size:72px;line-height:1.7;background:rgba(255,255,255,0.04);border:2px solid rgba(244,63,94,0.5);border-radius:32px;padding:40px 64px}
 #ur{font-size:30px;color:#fbbf24}
 #uf{font-size:26px;color:#94a3b8;margin-top:24px}
+#snd{position:absolute;top:120px;left:50%;transform:translateX(-50%);font-size:30px;padding:14px 28px;border-radius:999px;background:rgba(212,175,55,.92);color:#06080c;font-weight:700;display:none;z-index:5}
 #lost{position:absolute;bottom:16px;left:56px;font-size:22px;color:#fb7185;display:none}
 ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;max-height:82px;white-space:nowrap;text-overflow:ellipsis}#dtext{font-size:48px;line-height:1.7}#rt{font-size:28px}` : ''}
 @media (prefers-reduced-motion: reduce){#wave span{animation:none}}
@@ -321,6 +374,7 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     <div id="ur"></div>
     <div id="uf">تَعُودُ الشَّاشَةُ إِلَى وَضْعِهَا بَعْدَ دَقِيقَةٍ — لَا يُرْسَلُ شَيْءٌ إِلَّا بِإِذْنِكَ.</div>
   </div>
+  <div id="snd">🔊 اضْغَطْ «OK» فِي الرِّيمُوتِ مَرَّةً لِيَعْمَلَ صَوْتُ سَلْمَى</div>
   <div id="lost">انْقَطَعَ الِاتِّصَالُ بِالمُسَاعِدِ — نُحَاوِلُ مِنْ جَدِيدٍ…</div>
 </div>
 <script>
@@ -350,7 +404,33 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
   var wave = $('wave');
   var hs = [14, 26, 36, 22, 30, 40, 18, 28, 34, 16, 24, 38, 20, 32, 26, 14, 30, 22, 36, 18];
   for (var i = 0; i < hs.length; i++) { var b = el('span'); b.style.height = hs[i] + 'px'; wave.appendChild(b); }
+  // Spoken notices: play each new clip once, in order. TV browsers need one
+  // key press before they allow sound, hence the banner.
+  var said = null, sayQ = [], playing = false, soundOn = false, au = document.createElement('audio');
+  document.body.appendChild(au);
+  function sayNext() {
+    if (playing || !soundOn || !sayQ.length) return;
+    playing = true;
+    au.src = 'say/' + sayQ.shift() + '.mp3?k=' + encodeURIComponent(key);
+    var p = au.play();
+    if (p && p.then) p.then(null, function () { playing = false; soundOn = false; $('snd').style.display = 'block'; });
+  }
+  au.onended = au.onerror = function () { playing = false; sayNext(); };
+  function enableSound() { if (soundOn) return; soundOn = true; $('snd').style.display = 'none'; sayNext(); }
+  document.addEventListener('keydown', enableSound, false);
+  document.addEventListener('click', enableSound, false);
+  function hear(s) {
+    if (!s.speak) { $('snd').style.display = 'none'; sayQ = []; return; }
+    if (!soundOn) $('snd').style.display = 'block';
+    var ids = s.say || [], i, from = 0;
+    if (said === null) { said = ids.length ? ids[ids.length - 1] : ''; return; } // do not replay old clips on load
+    for (i = 0; i < ids.length; i++) if (ids[i] === said) from = i + 1;
+    for (i = from; i < ids.length; i++) sayQ.push(ids[i]);
+    if (ids.length) said = ids[ids.length - 1];
+    sayNext();
+  }
   function render(s) {
+    hear(s);
     var il = $('ilist'); clear(il);
     for (var i = 0; i < s.inbox.length; i++) {
       var m = s.inbox[i], row = el('div', 'msg l' + m.level), body = el('div', 'mb'), head = el('div', 'mh');
@@ -486,6 +566,8 @@ export interface TvServerOptions {
   /** Six-digit PIN for the short address; without it only the full link works. */
   pin?: string
   snapshot: () => TvSnapshot
+  /** Spoken-notice clips by id (TvFeed.speech.get). */
+  audio?: (id: string) => Buffer | null
   log?: (s: string) => void
 }
 
@@ -494,7 +576,7 @@ const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'X-Frame-Options': 'DENY',
-  'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 }
 
 const PIN_MAX_FAILS = 5
@@ -544,6 +626,13 @@ export function tvHandler(opts: Omit<TvServerOptions, 'port' | 'host'>): http.Re
       if (url.pathname === '/tv') { res.writeHead(302, { ...SECURITY_HEADERS, Location: `/tv/${url.search}` }); res.end(); return }
       res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'text/html; charset=utf-8' })
       res.end(req.method === 'HEAD' ? undefined : tvPage({ big: url.searchParams.get('big') === '1' })); return
+    }
+    const clip = /^\/tv\/say\/([a-f0-9]{12})\.mp3$/.exec(url.pathname)
+    if (clip) {
+      const mp3 = opts.audio?.(clip[1]) ?? null
+      if (!mp3) { res.writeHead(404, SECURITY_HEADERS); res.end(); return }
+      res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'audio/mpeg', 'Content-Length': String(mp3.length) })
+      res.end(req.method === 'HEAD' ? undefined : mp3); return
     }
     if (url.pathname === '/tv/state') {
       let body: string

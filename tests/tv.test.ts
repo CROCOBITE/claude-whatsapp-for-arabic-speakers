@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
 import fs from 'node:fs'
-import { TvFeed, maskLabel, tvPage, tvHandler, tokenOk, newTvToken, reasonLabels, newTvPin, cookieToken, pinPage } from '../tv.ts'
+import { TvFeed, maskLabel, tvPage, tvHandler, tokenOk, newTvToken, reasonLabels, newTvPin, cookieToken, pinPage, speechScript, TvSpeech } from '../tv.ts'
 import { parseAssistantOwnerCommand } from '../assistant.ts'
 
 function clock(start = Date.UTC(2026, 11, 20, 8, 0)) {
@@ -210,6 +210,52 @@ test('PIN helpers', () => {
   assert.equal(cookieToken(undefined), null)
   assert.match(pinPage({ bad: true }), /غَيْرُ صَحِيحٍ/)
   assert.ok(!/=>|\blet\b|\bconst\b|`/.test(pinPage().split('<script>')[1]), 'ES5 only for old TV browsers')
+})
+
+test('speech: what Salma says', () => {
+  assert.equal(speechScript({ name: 'أحمد', text: 'متى الاجتماع؟', level: 1, privacy: false }), 'رِسَالَةٌ جَدِيدَةٌ مِنْ أحمد. متى الاجتماع؟')
+  assert.equal(speechScript({ name: 'أحمد', text: 'سر', level: 3, privacy: true }), 'رِسَالَةٌ عَاجِلَةٌ مِنْ أحمد.', 'privacy: name only')
+  assert.match(speechScript({ name: '+20 100 123 4567', text: 'x', level: 1, privacy: false }), /رَقْمٍ غَيْرِ مَحْفُوظٍ/)
+  assert.equal(speechScript({ name: 'منى', text: '🎤 أنا في الطريق', level: 1, privacy: false, voice: true }), 'رِسَالَةٌ صَوْتِيَّةٌ مِنْ منى. أنا في الطريق')
+  assert.equal(speechScript({ name: 'A', text: 'see https://x.io/a?b=1 now', level: 1, privacy: false }), 'رِسَالَةٌ جَدِيدَةٌ مِنْ A. see رَابِطٌ now')
+  assert.equal(speechScript({ name: 'A', text: '[image]', level: 1, privacy: false }), 'رِسَالَةٌ جَدِيدَةٌ مِنْ A.')
+  assert.ok(speechScript({ name: 'A', text: 'كلمة '.repeat(200), level: 1, privacy: false }).length < 360)
+})
+
+test('speech: clips expire and are served only with the key', async () => {
+  let t = 0
+  const sp = new TvSpeech({ now: () => t })
+  const id = sp.put(Buffer.from('ID3'))
+  assert.match(id, /^[a-f0-9]{12}$/)
+  assert.deepEqual(sp.ids(), [id])
+  for (let i = 0; i < 12; i++) sp.put(Buffer.from([i]))
+  assert.equal(sp.ids().length, 10)
+  assert.equal(sp.get(id), null, 'oldest dropped')
+  const last = sp.ids()[9]
+  t = 11 * 60_000
+  assert.equal(sp.get(last), null, 'expired after 10 minutes')
+
+  const token = newTvToken()
+  const f = new TvFeed()
+  f.speakOn = true
+  const clip = f.speech.put(Buffer.from('MP3DATA'))
+  assert.deepEqual(f.snapshot().say, [clip])
+  assert.equal(f.snapshot().speak, true)
+  const server = http.createServer(tvHandler({ token, snapshot: () => f.snapshot(), audio: (i) => f.speech.get(i) }))
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()))
+  const port = (server.address() as any).port
+  const get = (p: string) => new Promise<{ status: number; body: string; type: string }>((r) => http.get({ host: '127.0.0.1', port, path: p }, (res) => { let b = ''; res.on('data', (d) => (b += d)); res.on('end', () => r({ status: res.statusCode!, body: b, type: String(res.headers['content-type']) })) }))
+  try {
+    assert.equal((await get(`/tv/say/${clip}.mp3`)).status, 403)
+    const ok = await get(`/tv/say/${clip}.mp3?k=${token}`)
+    assert.equal(ok.status, 200)
+    assert.equal(ok.type, 'audio/mpeg')
+    assert.equal(ok.body, 'MP3DATA')
+    assert.equal((await get(`/tv/say/aaaaaaaaaaaa.mp3?k=${token}`)).status, 404)
+    assert.equal((await get(`/tv/say/../../x.mp3?k=${token}`)).status, 404)
+    f.speakOn = false
+    assert.deepEqual(f.snapshot().say, [])
+  } finally { server.close() }
 })
 
 test('tripwire: tv.ts cannot reach WhatsApp', () => {

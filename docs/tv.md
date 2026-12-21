@@ -60,6 +60,24 @@ port 80.
 Phone numbers are always shortened (`20100•••567`). Everything is kept in
 memory only; a restart starts the screen empty.
 
+## Salma speaks new messages
+
+The TV says every new **direct** message in Salma's voice: «رِسَالَةٌ جَدِيدَةٌ مِنْ أحمد. …»
+and reads the text (urgent ones start with «رِسَالَةٌ عَاجِلَةٌ»). Groups are
+never spoken. In privacy mode she says the name only. An unsaved number is
+said as «رَقْمٍ غَيْرِ مَحْفُوظٍ», and links are not read out.
+
+TV browsers allow sound only after a key press: when the gold banner shows,
+press **OK** on the remote once. Clips stay in memory for ten minutes.
+
+```json
+{ "tv": { "port": 8787, "speak": "all" } }
+```
+
+`"speak"`: `"all"` (default), `"urgent"` (urgent messages only) or `"off"`.
+The voice is the same as voice replies (`"voice"` in config.json, free Edge
+voice by default; it needs the internet and ffmpeg).
+
 ## Privacy mode
 
 Send **خصوصية** (or `privacy`) in your self-chat to hide all message text on the
