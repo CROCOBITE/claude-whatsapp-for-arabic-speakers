@@ -116,10 +116,14 @@ function lanIp() {
 function state() {
   const st = readJson(path.join(CH, 'status.json'), {})
   const c = readJson(configFile, {})
-  let tvUrl = null
+  let tvUrl = null, tvShort = null, tvPin = null
   try {
     const k = fs.readFileSync(path.join(CH, 'tv-token'), 'utf8').trim()
-    if (k) tvUrl = `http://${lanIp()}:${(c.tv && c.tv.port) || 8787}/tv/?k=${k}`
+    const port = (c.tv && c.tv.port) || 8787
+    if (k) tvUrl = `http://${lanIp()}:${port}/tv/?k=${k}`
+    const ports = readJson(path.join(CH, 'tv.json'), {}).ports || [port]
+    tvShort = ports[0] === 80 ? `http://${lanIp()}` : `http://${lanIp()}:${ports[0]}`
+    tvPin = fs.readFileSync(path.join(CH, 'tv-pin'), 'utf8').trim() || null
   } catch {}
   return {
     configured: configured(),
@@ -128,6 +132,8 @@ function state() {
     pairingCode: st.pairingCode || null,
     hasQr: st.status === 'qr_ready' && fs.existsSync(path.join(CH, 'qr.png')),
     tvUrl,
+    tvShort,
+    tvPin,
     folder: CH,
   }
 }

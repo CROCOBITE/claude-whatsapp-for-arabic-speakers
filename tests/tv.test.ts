@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
 import fs from 'node:fs'
-import { TvFeed, maskLabel, tvPage, tvHandler, tokenOk, newTvToken, reasonLabels } from '../tv.ts'
+import { TvFeed, maskLabel, tvPage, tvHandler, tokenOk, newTvToken, reasonLabels, newTvPin, cookieToken, pinPage } from '../tv.ts'
 import { parseAssistantOwnerCommand, passiveKind } from '../assistant.ts'
 
 function clock(start = Date.UTC(2026, 11, 20, 8, 0)) {
@@ -144,6 +144,74 @@ test('server: key required, GET only, read-only', async () => {
   }
 })
 
+test('short address: PIN once, then a cookie; wrong PINs lock out', async () => {
+  const token = newTvToken()
+  const pin = '042917'
+  const f = new TvFeed()
+  f.inbound({ chatId: 'a', name: 'A', text: 'مرحبا', level: 1 })
+  const server = http.createServer(tvHandler({ token, pin, snapshot: () => f.snapshot() }))
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()))
+  const port = (server.address() as any).port
+  const get = (p: string, cookie?: string) => new Promise<{ status: number; body: string; headers: http.IncomingHttpHeaders }>((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port, path: p, headers: cookie ? { cookie } : {} }, (res) => {
+      let body = ''
+      res.on('data', (d) => (body += d))
+      res.on('end', () => resolve({ status: res.statusCode!, body, headers: res.headers }))
+    })
+    req.on('error', reject)
+    req.end()
+  })
+  try {
+    const home = await get('/')
+    assert.equal(home.status, 200)
+    assert.match(home.body, /data-k="0"/)
+    assert.ok(!home.body.includes(pin) && !home.body.includes(token), 'the PIN page reveals nothing')
+    assert.equal((await get('/tv/state')).status, 403)
+    const bad = await get('/pin?p=000000')
+    assert.equal(bad.status, 302)
+    assert.equal(bad.headers.location, '/?bad=1')
+    assert.equal(bad.headers['set-cookie'], undefined)
+    const ok = await get(`/pin?p=${pin}`)
+    assert.equal(ok.status, 302)
+    assert.equal(ok.headers.location, '/tv/')
+    const cookie = String(ok.headers['set-cookie']).split(';')[0]
+    assert.match(String(ok.headers['set-cookie']), /HttpOnly/)
+    assert.equal(cookieToken(cookie), token)
+    assert.equal((await get('/tv/', cookie)).status, 200)
+    assert.equal(JSON.parse((await get('/tv/state?k=&t=1', cookie)).body).inbox[0].text, 'مرحبا')
+    assert.equal((await get('/', cookie)).headers.location, '/tv/')
+    // the right PIN cleared the count; 5 wrong PINs lock the short address, even for the right PIN
+    for (let i = 0; i < 5; i++) await get('/pin?p=111111')
+    assert.match((await get('/')).body, /مُحَاوَلَاتٌ كَثِيرَةٌ/)
+    assert.equal((await get(`/pin?p=${pin}`)).status, 429)
+    // the cookie and the full link still work while locked
+    assert.equal((await get('/tv/', cookie)).status, 200)
+    assert.equal((await get(`/tv/?k=${token}`)).status, 200)
+  } finally {
+    server.close()
+  }
+})
+
+test('short address is off without a valid PIN', async () => {
+  const server = http.createServer(tvHandler({ token: newTvToken(), pin: '12', snapshot: () => new TvFeed().snapshot() }))
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()))
+  const port = (server.address() as any).port
+  const status = (p: string) => new Promise<number>((r) => http.get({ host: '127.0.0.1', port, path: p }, (res) => { res.resume(); r(res.statusCode!) }))
+  try {
+    assert.equal(await status('/'), 403)
+    assert.equal(await status('/pin?p=12'), 403)
+  } finally { server.close() }
+})
+
+test('PIN helpers', () => {
+  for (let i = 0; i < 50; i++) assert.match(newTvPin(), /^\d{6}$/)
+  assert.equal(cookieToken('a=1; tvk=abc%2D1; b=2'), 'abc-1')
+  assert.equal(cookieToken('xtvk=1'), null)
+  assert.equal(cookieToken(undefined), null)
+  assert.match(pinPage({ bad: true }), /غَيْرُ صَحِيحٍ/)
+  assert.ok(!/=>|\blet\b|\bconst\b|`/.test(pinPage().split('<script>')[1]), 'ES5 only for old TV browsers')
+})
+
 test('tripwire: tv.ts cannot reach WhatsApp', () => {
   const src = fs.readFileSync(new URL('../tv.ts', import.meta.url), 'utf8')
   for (const w of ['sendMessage', 'updateBlockStatus', 'sendPermits', 'proposeDraft', 'decide(', 'baileys']) assert.ok(!src.includes(w), `tv.ts must not mention ${w}`)
@@ -187,4 +255,11 @@ test('passive messages: status posts always, unconfigured groups only in assista
   assert.equal(passiveKind('1@g.us', { ...on, groupConfigured: true }), null, 'a configured group keeps its own rules')
   assert.equal(passiveKind('1@g.us', { ...on, assistantMode: false }), null, 'other modes still drop unknown groups')
   assert.equal(passiveKind('1@s.whatsapp.net', on), null)
+})
+
+test('phone layout: no fixed stage, readable sizes, and the PIN pad fits a narrow screen', () => {
+  const html = tvPage()
+  assert.match(html, /\.phone #stage\{position:static;width:auto;height:auto/)
+  assert.match(html, /innerWidth < 900/)
+  assert.match(pinPage(), /orientation:portrait/)
 })

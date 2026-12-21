@@ -2,16 +2,18 @@
 
 ## [Unreleased]
 
-### Groups, status posts, scrolling and a mind map (CR-06)
+### Groups, status posts, scrolling, a mind map and a phone layout (CR-07)
 
 - **Fixed: new group messages were not saved.** In assistant mode, messages from groups that are not configured are now archived and shown on the TV, for reading only: no agent, digest, urgent alert, model call or typing indicator. Configured groups keep their own rules, and other modes still drop unknown groups.
 - **Fixed: WhatsApp status posts were treated as direct messages** (urgent alerts, digest, brain). They now show in their own TV section and are not stored. Broadcast lists and channels are ignored.
 - **Fixed: messages the owner sends from his phone were not saved.** The archive now keeps both sides. The self-chat stays out.
 - TV screen: sections for now, groups, status and a **mind map** of today; every list scrolls and keeps its place when new messages arrive. Remote or keyboard: left/right changes section, up/down scrolls.
+- The same screen now fits a phone (checked at iPhone 11 size): one column, normal text sizes, sections at the top. The PIN pad fits too.
 - Group names are read once per connection, so the archive shows names sooner. Status posts are left out of the brain's related messages.
 
 ### Message archive and wider brain context (CR-04, CR-05)
 
+- **Short TV address (CR-06):** open `http://<computer-ip>` on the TV and type a six-digit PIN once with the remote; a cookie remembers the TV. Port 80 is used when free (8787 otherwise). Five wrong PINs in ten minutes lock the PIN.
 - Windows control panel: a read-only **message archive** at `/archive`: all chats and groups with their names, Arabic-aware search (tashkeel, hamza and the article ignored), paging, and export of a chat as an HTML file. Local to the PC.
 - Group and chat names are now stored (`chat_names`) from WhatsApp's chat and group events.
 - Brain: `brain.historyScope: "all"` adds up to 8 related messages from other chats as private context; the prompt forbids quoting them. The Windows installer turns it on once.

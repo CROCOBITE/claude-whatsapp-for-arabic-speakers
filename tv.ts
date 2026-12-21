@@ -216,6 +216,21 @@ export function newTvToken(): string {
   return crypto.randomBytes(18).toString('base64url')
 }
 
+/** Six digits, typed once on the TV with the remote's number keys. */
+export function newTvPin(): string {
+  return String(crypto.randomInt(0, 1_000_000)).padStart(6, '0')
+}
+
+/** The tvk cookie the TV keeps after a correct PIN. */
+export function cookieToken(header: string | undefined): string | null {
+  if (!header) return null
+  for (const part of header.split(';')) {
+    const i = part.indexOf('=')
+    if (i > 0 && part.slice(0, i).trim() === 'tvk') return decodeURIComponent(part.slice(i + 1).trim())
+  }
+  return null
+}
+
 export function tokenOk(given: string | null | undefined, expected: string): boolean {
   if (!given || !expected) return false
   const a = Buffer.from(given)
@@ -315,6 +330,23 @@ footer{margin-top:28px;padding:16px 28px;border-radius:20px}
 #lost{position:absolute;bottom:16px;left:56px;font-size:22px;color:#fb7185;display:none}
 ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;max-height:82px;white-space:nowrap;text-overflow:ellipsis}#dtext{font-size:48px;line-height:1.7}#rt{font-size:28px}` : ''}
 @media (prefers-reduced-motion: reduce){#wave span{animation:none}}
+.phone,.phone body{height:auto;overflow:auto}
+.phone #stage{position:static;width:auto;height:auto;min-height:100vh;padding:14px 14px 30px;transform:none;-webkit-transform:none}
+.phone header{margin-bottom:12px;flex-wrap:wrap}.phone header svg,.phone #date,.phone header .pill+.pill{display:none}
+.phone h1{font-size:26px;margin-left:10px}.phone #clock{font-size:26px}.phone .pill{font-size:14px;padding:3px 12px;margin-left:0}
+.phone nav{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:14px}
+.phone nav button{flex:none;font-size:16px;min-height:44px;padding:6px 14px;margin-left:8px;border-radius:12px}.phone nav b{margin-right:6px}
+.phone main{flex-direction:column}.phone #inbox{width:auto;padding:14px;order:2}.phone #center{margin:0 0 14px;order:1}.phone aside{width:auto;order:3;margin-top:14px}
+.phone .scr{overflow:visible;padding-left:0}.phone .pane{padding:14px}.phone h2,.phone #sent h2{font-size:19px!important;margin-bottom:10px}
+.phone .msg{padding:10px 12px;margin-bottom:8px;border-radius:12px}.phone .dot{width:10px;height:10px;margin:9px 0 0 10px}
+.phone .mn{font-size:17px;word-wrap:break-word;min-width:0}.phone .mt{font-size:14px;margin-right:10px}.phone .mx,.phone .st{font-size:16px;white-space:normal;word-wrap:break-word}.phone .ms,.phone .sw{font-size:14px}
+.phone #current,.phone #draft{padding:16px;margin-bottom:12px}.phone .sub,.phone .dt{font-size:16px}.phone .quote,.phone #dtext{font-size:22px;max-height:none;white-space:normal}.phone #dcode{font-size:18px}
+.phone .how span{font-size:15px;padding:6px 12px;margin:0 0 8px 8px;white-space:normal}.phone #empty{font-size:20px;padding:24px}
+.phone .stats{margin:-4px -4px 10px}.phone .stat{width:auto;flex:1 0 40%;margin:4px;padding:10px 14px}.phone .sv{font-size:28px}.phone .sl{font-size:14px}
+.phone #sent{padding:14px}.phone footer{display:none}.phone .none{font-size:17px}
+.phone #urgent{position:fixed;padding:20px}.phone #urgent svg{width:64px;height:64px}.phone #ut{font-size:22px;margin:10px 0}.phone #un{font-size:26px}.phone #ux{font-size:24px;padding:16px;margin:16px 0;max-width:100%;box-sizing:border-box;word-wrap:break-word}.phone #ur,.phone #uf{font-size:16px}
+.phone #lost{position:static;font-size:15px}
+.phone #map{padding:14px}.tree{margin:0 0 16px;border-right:3px solid;padding-right:14px}.tree b{display:block;font-size:18px}.tree span{display:block;font-size:16px;color:#f1f5f9;padding:4px 0;word-wrap:break-word}
 </style>
 </head>
 <body>
@@ -388,7 +420,11 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  var phone = false;
   function fit() {
+    phone = window.innerWidth < 900;
+    document.documentElement.className = phone ? 'phone' : '';
+    if (phone) { $('stage').style.transform = $('stage').style.webkitTransform = 'none'; return; }
     var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
     var st = $('stage'), x = (window.innerWidth - 1920 * s) / 2, y = (window.innerHeight - 1080 * s) / 2;
     st.style.transform = st.style.webkitTransform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
@@ -448,8 +484,7 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
   var NS = 'http:' + '//www.w3.org/2000/svg';
   function drawMap(s) {
     var box = $('map'), W = box.clientWidth, H = box.clientHeight; clear(box);
-    if (!W || !H) return;
-    var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('width', W); svg.setAttribute('height', H); box.appendChild(svg);
+    var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('width', W); svg.setAttribute('height', H); if (!phone) box.appendChild(svg);
     function link(x1, y1, x2, y2, c, w) {
       var p = document.createElementNS(NS, 'path'), mx = (x1 + x2) / 2;
       p.setAttribute('d', 'M' + x1 + ' ' + y1 + ' C' + mx + ' ' + y1 + ' ' + mx + ' ' + y2 + ' ' + x2 + ' ' + y2);
@@ -481,6 +516,16 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
         y += (n + 0.6) * step;
       }
     }
+    if (phone) {
+      var all = right.concat(left);
+      for (var g = 0; g < all.length; g++) {
+        var t = el('div', 'tree'); t.style.borderColor = t.style.color = all[g].c; t.appendChild(el('b', null, all[g].t + ' · ' + all[g].n));
+        for (var z = 0; z < all[g].a.length; z++) t.appendChild(el('span', null, all[g].a[z].name + (all[g].a[z].count > 1 ? ' (' + all[g].a[z].count + ')' : '')));
+        box.appendChild(t);
+      }
+      return;
+    }
+    if (!W || !H) return;
     side(right, 1); side(left, -1);
     node('core', 'مَا يَحْدُثُ اليَوْمَ', W / 2, H / 2, 300, 100);
   }
@@ -554,12 +599,72 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     };
     x.send();
   }
-  window.onresize = fit;
+  window.onresize = function () { fit(); if (view === 'map' && last) drawMap(last); };
   show('now'); fit(); tick(); setInterval(tick, 15000); poll();
 })();
 </script>
 </body>
 </html>`
+}
+
+// ---------------------------------------------------------------------------
+// PIN page: a TV with no keyboard opens the short address and types six
+// digits with the remote (number keys, or arrows and OK on the keypad).
+// ES5 only, like the screen itself.
+// ---------------------------------------------------------------------------
+
+export function pinPage(opts: { bad?: boolean; locked?: boolean } = {}): string {
+  const msg = opts.locked
+    ? 'مُحَاوَلَاتٌ كَثِيرَةٌ. انْتَظِرْ عَشْرَ دَقَائِقَ.'
+    : opts.bad ? 'الرَّمْزُ غَيْرُ صَحِيحٍ، أَعِدِ المُحَاوَلَةَ.' : 'اكْتُبِ الرَّمْزَ المَعْرُوضَ فِي لَوْحَةِ التَّحَكُّمِ عَلَى الحَاسُوبِ.'
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✓']
+  return `<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شَاشَةُ سَلْمَى</title>
+<style>
+html,body{margin:0;height:100%;background:#06080c;color:#f1f5f9;font-family:"Noto Naskh Arabic",Tahoma,sans-serif}
+.w{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%;padding:2vh 0}
+h1{color:#fbbf24;font-size:5vh;margin:0 0 1vh}
+p{font-size:3vh;margin:0 0 3vh;color:${opts.bad || opts.locked ? '#f43f5e' : '#94a3b8'}}
+#d{direction:ltr;font-family:Consolas,monospace;font-size:9vh;letter-spacing:2vh;color:#fbbf24;min-height:11vh;margin-bottom:3vh}
+.k{display:table;direction:ltr}
+.r{display:table-row}
+button{display:table-cell;width:16vh;height:11vh;margin:1vh;font-size:6vh;background:rgba(255,255,255,.06);color:#f1f5f9;border:.4vh solid rgba(212,175,55,.3);border-radius:2vh}
+button:focus{outline:none;border-color:#fbbf24;background:rgba(212,175,55,.3)}
+@media (orientation:portrait){h1{font-size:8vw}p{font-size:4.6vw;padding:0 5vw;text-align:center}#d{font-size:14vw;letter-spacing:2vw;min-height:18vw}button{width:26vw;height:16vw;margin:1.5vw;font-size:8vw}}
+</style></head><body><div class="w">
+<h1>شَاشَةُ سَلْمَى</h1><p>${msg}</p>
+<div id="d">______</div>
+<div class="k">${[0, 3, 6, 9].map((r) => `<div class="r">${keys.slice(r, r + 3).map((k) => `<button data-k="${k}">${k}</button>`).join('')}</div>`).join('')}</div>
+</div>
+<script>
+(function () {
+  var v = '', b = document.getElementsByTagName('button'), i;
+  function show() { var s = v; while (s.length < 6) s += '_'; document.getElementById('d').innerHTML = s; }
+  function go() { if (v.length === 6) location.href = '/pin?p=' + v; }
+  function press(k) {
+    if (k === '⌫') v = v.slice(0, -1);
+    else if (k === '✓') go();
+    else if (v.length < 6) { v += k; show(); if (v.length === 6) go(); }
+    show();
+  }
+  for (i = 0; i < b.length; i++) b[i].onclick = function () { press(this.getAttribute('data-k')); };
+  document.onkeydown = function (e) {
+    var c = e.keyCode;
+    if (c >= 48 && c <= 57) { press(String(c - 48)); e.preventDefault(); }
+    else if (c >= 96 && c <= 105) { press(String(c - 96)); e.preventDefault(); }
+    else if (c === 8 || c === 10009 || c === 461) { if (v) { press('⌫'); e.preventDefault(); } }
+    else if (c >= 37 && c <= 40) {
+      var a = document.activeElement, n = 0;
+      for (i = 0; i < b.length; i++) if (b[i] === a) n = i;
+      var dx = c === 37 ? -1 : c === 39 ? 1 : 0, dy = c === 38 ? -3 : c === 40 ? 3 : 0;
+      var m = n + dx + dy; if (m >= 0 && m < b.length) b[m].focus();
+      e.preventDefault();
+    }
+  };
+  b[0].focus(); show();
+})();
+</script></body></html>`
 }
 
 // ---------------------------------------------------------------------------
@@ -570,6 +675,8 @@ export interface TvServerOptions {
   port: number
   host?: string
   token: string
+  /** Six-digit PIN for the short address; without it only the full link works. */
+  pin?: string
   snapshot: () => TvSnapshot
   log?: (s: string) => void
 }
@@ -582,16 +689,47 @@ const SECURITY_HEADERS = {
   'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 }
 
+const PIN_MAX_FAILS = 5
+const PIN_WINDOW_MS = 10 * 60_000
+
 export function tvHandler(opts: Omit<TvServerOptions, 'port' | 'host'>): http.RequestListener {
+  let fails: number[] = [] // wrong PIN times, shared by every client: 5 per 10 minutes
+  const html = (res: http.ServerResponse, code: number, body: string, head = false) => {
+    res.writeHead(code, { ...SECURITY_HEADERS, 'Content-Type': 'text/html; charset=utf-8' }); res.end(head ? undefined : body)
+  }
   return (req, res) => {
     const url = new URL(req.url ?? '/', 'http://tv.local')
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405, { ...SECURITY_HEADERS, Allow: 'GET' }); res.end(); return
     }
-    if (!tokenOk(url.searchParams.get('k'), opts.token)) {
+    const authed = tokenOk(url.searchParams.get('k'), opts.token) || tokenOk(cookieToken(req.headers.cookie), opts.token)
+    if (!authed) {
+      const pin = opts.pin && /^\d{6}$/.test(opts.pin) ? opts.pin : ''
+      const now = Date.now()
+      fails = fails.filter((t) => now - t < PIN_WINDOW_MS)
+      const locked = fails.length >= PIN_MAX_FAILS
+      if (pin && url.pathname === '/pin') {
+        if (locked) return html(res, 429, pinPage({ locked: true }))
+        if (tokenOk(url.searchParams.get('p'), pin)) {
+          fails = []
+          res.writeHead(302, {
+            ...SECURITY_HEADERS,
+            'Set-Cookie': `tvk=${encodeURIComponent(opts.token)}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict`,
+            Location: '/tv/',
+          })
+          res.end(); opts.log?.('tv: a screen was linked with the PIN'); return
+        }
+        fails.push(now)
+        opts.log?.(`tv: wrong PIN (${fails.length}/${PIN_MAX_FAILS} in 10 minutes)`)
+        res.writeHead(302, { ...SECURITY_HEADERS, Location: '/?bad=1' }); res.end(); return
+      }
+      if (pin && (url.pathname === '/' || url.pathname === '/tv' || url.pathname === '/tv/')) {
+        return html(res, 200, pinPage({ bad: url.searchParams.get('bad') === '1', locked }), req.method === 'HEAD')
+      }
       res.writeHead(403, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' })
       res.end('رابط الشاشة غير صحيح'); return
     }
+    if (url.pathname === '/' || url.pathname === '/pin') { res.writeHead(302, { ...SECURITY_HEADERS, Location: '/tv/' }); res.end(); return }
     if (url.pathname === '/tv' || url.pathname === '/tv/') {
       // "/tv" (no slash) would make the page's relative "state" URL point at
       // "/state": send the TV to "/tv/" first.
