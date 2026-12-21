@@ -99,7 +99,7 @@ import {
   isNotAChat,
 } from './assistant.js'
 import { resolveBrain, makeComplete, decide, relatedQuery, type BrainConfig, type CompleteFn } from './brain.js'
-import { TvFeed, startTvServer, newTvToken, newTvPin } from './tv.js'
+import { TvFeed, startTvServer, newTvToken, newTvPin, speechScript } from './tv.js'
 import { render as renderKhataba, replyVoiceOptions, type ReplyVoiceConfig } from './voice-khataba.js'
 import { writeRequestEnvelope } from './envelope.js'
 import { buildChannelMeta } from './channel-meta.js'
@@ -480,7 +480,7 @@ interface PluginConfig {
   // {port} turns it on (e.g. 8787); host defaults to 0.0.0.0 so TVs can reach
   // it; timeZone for the times shown. The link carries a secret key kept in
   // tv-token next to config.json.
-  tv?: { port?: number; host?: string; timeZone?: string; shortPort?: boolean }
+  tv?: { port?: number; host?: string; timeZone?: string; shortPort?: boolean; speak?: 'all' | 'urgent' | 'off' }
   // How Salma's text writes the word of Majesty: 'mushaf' (default,
   // «اللَّٰهِ»), 'plain' («اللَّهِ»), 'shadda' («اللّه»), 'bare' («الله»)
   // or 'asis'. Pick by ear (docs/voice-salma.md).
@@ -2992,7 +2992,8 @@ async function startTv(): Promise<void> {
     return !!d && d.status === 'pending' && d.expires_at > Math.floor(Date.now() / 1000)
   }
   try {
-    const tvOpts = { host: cfg.host, token, pin, snapshot: () => tvFeed.snapshot(isPending), log: syslog }
+    tvFeed.speakOn = cfg.speak !== 'off'
+    const tvOpts = { host: cfg.host, token, pin, snapshot: () => tvFeed.snapshot(isPending), audio: (id: string) => tvFeed.speech.get(id), log: syslog }
     await startTvServer({ port, ...tvOpts })
     // Also the plain address (port 80) when the computer allows it, so the TV
     // needs only «http://192.168.1.5». Optional: 8787 keeps working.
@@ -3008,6 +3009,35 @@ async function startTv(): Promise<void> {
     tvStarted = false
     syslog(`tv: could not start on port ${port}: ${err}`)
   }
+}
+
+/**
+ * Salma says new direct messages on the TV (CR-07). config.tv.speak: "all"
+ * (default), "urgent" or "off". One clip at a time; at most 5 waiting, the
+ * oldest dropped when messages pour in. Groups never reach here.
+ */
+let tvSpeakChain: Promise<void> = Promise.resolve()
+let tvSpeakWaiting = 0
+function tvSpeak(m: { name: string; text: string; level: 1 | 2 | 3; voice: boolean }): void {
+  if (!tvStarted || !tvFeed.speakOn) return
+  const cfg = loadConfig()
+  if (cfg.tv?.speak === 'urgent' && m.level < 3) return
+  if (tvSpeakWaiting >= 5) return
+  const script = speechScript({ ...m, privacy: tvFeed.privacy })
+  tvSpeakWaiting++
+  tvSpeakChain = tvSpeakChain.then(async () => {
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'tvsay-'))
+    try {
+      const r = await renderKhataba(script, { ...replyVoiceOptions((cfg as any).voice, (cfg as any).voiceJalala), outDir: work, name: 'say' })
+      tvFeed.speech.put(fs.readFileSync(r.stereoMp3))
+      tvFeed.version++
+    } catch (err) {
+      syslog(`tv: could not voice a notice: ${err}`)
+    } finally {
+      tvSpeakWaiting--
+      fs.rmSync(work, { recursive: true, force: true })
+    }
+  })
 }
 
 let draftSweepTimer: ReturnType<typeof setInterval> | null = null
@@ -3508,6 +3538,7 @@ function observeChannelNotification(n: { method: string; params?: { content?: st
   if (isVoice) voiceChats.set(chatId, Date.now()); else voiceChats.delete(chatId)
   if (voiceChats.size > 2000) voiceChats.delete(voiceChats.keys().next().value!)
   tvFeed.inbound({ chatId, name: label, text: isVoice ? `🎤 ${content}` : content, level })
+  tvSpeak({ name: label, text: content, level, voice: isVoice })
   if (level === 3) {
     tvFeed.urgent({ name: label, text: content, reasons })
     notifyOwners(formatUrgentAlert(label, content, reasons)).catch(() => {})
