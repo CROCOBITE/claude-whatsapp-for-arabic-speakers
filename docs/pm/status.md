@@ -56,6 +56,9 @@
 **CR-09 · approved 22 Dec 2026 — groups, status and the mind map.** Unconfigured groups and the owner's own sent messages are archived (they were lost), status posts move to their own TV section and are not stored, every TV list scrolls, and a mind map shows today at a glance. The screen also has a phone layout (iPhone 11 and up). Reading only: nothing new is sent. Inside B0 (effort ≈10, risk: more messages are stored on the PC).
 طَلَبُ التَّغْيِيرِ CR-09: حِفْظُ رَسَائِلِ المَجْمُوعَاتِ وَمَا يُرْسِلُهُ المَالِكُ، وَقِسْمٌ لِلْحَالَاتِ، وَتَمْرِيرُ القَوَائِمِ، وَخَرِيطَةٌ ذِهْنِيَّةٌ لِلْيَوْمِ، وَشَكْلٌ لِلْهَاتِفِ.
 
+**Decision · 22 Dec 2026 — the brain without paid keys.** For now the brain is Claude Code on the owner's subscription, model Haiku by default; urgent, long or delicate messages are drafted by an Opus helper. Future updates keep this default. Gemini, DeepSeek and a local model (Ollama) stay as they are and are reviewed next week (around 28 Dec 2026). The Azure DevOps connection is never used in this project.
+قَرَارٌ: العَقْلُ الآنَ «Claude Code» بِاشْتِرَاكِ المَالِكِ، بِنَمُوذَجِ «Haiku»، وَ«Opus» لِلرَّسَائِلِ الصَّعْبَةِ؛ وَتُرَاجَعُ «Gemini» وَ«DeepSeek» الأُسْبُوعَ القَادِمَ.
+
 **CR-03 · logged 21 Dec 2026 — Android app (.apk), a new baseline after B0.** Not started until B0 is accepted. Open question: WhatsApp runs on the phone itself and the assistant is a linked device, so the app would run on a second phone or tablet, or remote-control the computer.
 طَلَبُ التَّغْيِيرِ CR-03: تَطْبِيقُ «أَنْدْرُويْد»، خَطٌّ جَدِيدٌ بَعْدَ «صِفْر».
 
