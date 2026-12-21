@@ -46,7 +46,7 @@ With Claude Code attached, Claude is the brain. When the
 [daemon](operations.md) runs alone, the server asks the model you choose:
 
 ```json
-{ "brain": { "provider": "claude" }, "ownerName": "وليد" }
+{ "brain": { "provider": "claude" }, "ownerName": "اسمك" }
 ```
 
 | provider | key (environment variable) | default model |
