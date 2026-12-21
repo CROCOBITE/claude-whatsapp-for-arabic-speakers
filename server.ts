@@ -1102,6 +1102,8 @@ function rememberLidMapping(lidLocal: string, phoneLocal: string): void {
   lidToPhone.set(lidLocal, phoneLocal)
 }
 const QR_IMAGE_PATH = path.join(CHANNEL_DIR, 'qr.png')
+/** The pairing code issued on the current socket (one per connection). */
+let pairingCodeFor: { sock: unknown; phone: string; code: string } | null = null
 const STATUS_FILE = path.join(CHANNEL_DIR, 'status.json')
 
 // Reconnect backoff state — see connection.update handler below.
@@ -1357,18 +1359,25 @@ async function connectWhatsAppInner() {
         await QRCode.toFile(QR_IMAGE_PATH, qr, { width: 512, margin: 2 })
 
         // Headless linking: if a phone number is configured AND we're not yet
-        // registered, request a pairing code in parallel with the QR. Pairing
-        // codes expire alongside the QR rotation, so we re-request on each
-        // tick (Baileys: ~20s cadence). The /whatsapp:configure skill reads
-        // pairingCode from status.json and shows it to the user.
-        const cfgPhone = loadConfig().pairingPhone
+        // registered, request a pairing code in parallel with the QR. One code
+        // per connection: each requestPairingCode() registers a new code and
+        // voids the previous one, so re-requesting on every QR tick (~20 s)
+        // made the code the owner was typing invalid before they finished.
+        // The /whatsapp:configure skill and the control panel read
+        // pairingCode from status.json.
+        const cfgPhone = String(loadConfig().pairingPhone ?? '').replace(/\D/g, '').replace(/^00/, '')
         let pairingCode: string | undefined
         if (cfgPhone && sock && !sock.authState.creds.registered) {
-          try {
-            pairingCode = await sock.requestPairingCode(cfgPhone)
-            syslog(`pairing code generated for +${cfgPhone}: ${pairingCode}`)
-          } catch (err) {
-            syslog(`requestPairingCode failed: ${err}`)
+          if (pairingCodeFor?.sock === sock && pairingCodeFor.phone === cfgPhone) {
+            pairingCode = pairingCodeFor.code
+          } else {
+            try {
+              pairingCode = await sock.requestPairingCode(cfgPhone)
+              pairingCodeFor = { sock, phone: cfgPhone, code: pairingCode! }
+              syslog(`pairing code generated for +${cfgPhone}: ${pairingCode}`)
+            } catch (err) {
+              syslog(`requestPairingCode failed: ${err}`)
+            }
           }
         }
 

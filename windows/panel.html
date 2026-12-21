@@ -80,7 +80,7 @@ function show(s){
   if(setup) return;
   var l=LABEL[s.status]||[s.status,""]; var p=$("pill"); p.textContent=l[0]; p.className="pill "+l[1];
   $("link").hidden=s.status!=="qr_ready";
-  $("code").textContent=s.pairingCode||"—";
+  var c=s.pairingCode||"";$("code").textContent=c.length===8?c.slice(0,4)+"-"+c.slice(4):(c||"—");
   if(s.hasQr) $("qr").src="/qr.png?t="+Date.now();
   $("tv").hidden=!s.tvUrl; $("tvurl").textContent=s.tvUrl||"";
 }

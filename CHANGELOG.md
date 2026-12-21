@@ -10,6 +10,7 @@
 - **Salma's pronunciation**: the word of Majesty is written one consistent way for the voice (`voiceJalala`, Mushaf spelling by default); Mushaf (Uthmani) text is converted to standard script for the voice only; `config.voice` sets provider, voice, rate, pitch and filter.
 - Docs: `tv.md`, `voice-salma.md`, `siri-carplay.md`; README section "Personal assistant mode".
 - **Windows installer** (`windows/`, `.github/workflows/windows-installer.yml`): `Salma-Assistant-Setup.exe` with Node and ffmpeg included, and a local control panel (`node windows/app.mjs`) for the number, pairing code, QR and TV link. See `docs/windows.md`.
+- Pairing code: one code per connection. It was re-requested on every QR refresh (~20 s), which voided the code the owner was typing, so WhatsApp rejected it.
 - Windows: `daemon.mjs` and `bootstrap.mjs` start the server through tsx's CLI with the running Node binary; spawning `node_modules/.bin/tsx` failed on Windows.
 - Project site (`docs/index.html`, English / Arabic) and project management files in `docs/pm/`: charter and scope baseline, plan, status with real-device acceptance tests, research notes.
 
