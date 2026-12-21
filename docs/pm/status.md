@@ -38,6 +38,12 @@
 **CR-02 · approved 21 Dec 2026 — Windows installer (.exe), inside B0.** One setup file with Node and ffmpeg included, a browser control panel for the number, pairing code, QR and TV link, built on GitHub Actions and published as the `windows-preview` release. Effort ≈ 35, risk ≈ 40; the B0 date does not change. See [windows.md](../windows.md).
 طَلَبُ التَّغْيِيرِ CR-02: مُثَبِّتٌ لِـ«وِينْدُوز»، مُعْتَمَدٌ دَاخِلَ الخَطِّ «صِفْر».
 
+**CR-04 · approved 21 Dec 2026 — message archive.** A read-only archive page in the Windows control panel (`127.0.0.1:8790/archive`): every chat and group with names, Arabic-aware search across all messages, paging, and export of one chat as an HTML file. Nothing leaves the PC. A private claude.ai artifact is made only from the chats the owner picks, with Cowork. Inside B0 (effort ≈10, risk low).
+طَلَبُ التَّغْيِيرِ CR-04: أَرْشِيفُ الرَّسَائِلِ فِي لَوْحَةِ التَّحَكُّمِ، وَمُسْتَنَدٌ خَاصٌّ لِلْمُحَادَثَاتِ الَّتِي يَخْتَارُهَا المَالِكُ.
+
+**CR-05 · approved 21 Dec 2026 — the brain reads all chats.** `brain.historyScope: "all"`: besides the same chat's history, the model gets up to 8 related messages from other chats as private context, never to be quoted in a draft. Risk: more messages go to the model provider; the owner accepted it. Inside B0 (effort ≈5).
+طَلَبُ التَّغْيِيرِ CR-05: يَقْرَأُ العَقْلُ الرَّسَائِلَ ذَاتَ الصِّلَةِ مِنْ كُلِّ المُحَادَثَاتِ، سِيَاقًا خَاصًّا لَا يُنْقَلُ إِلَى المُرْسِلِ.
+
 **CR-03 · logged 21 Dec 2026 — Android app (.apk), a new baseline after B0.** Not started until B0 is accepted. Open question: WhatsApp runs on the phone itself and the assistant is a linked device, so the app would run on a second phone or tablet, or remote-control the computer.
 طَلَبُ التَّغْيِيرِ CR-03: تَطْبِيقُ «أَنْدْرُويْد»، خَطٌّ جَدِيدٌ بَعْدَ «صِفْر».
 

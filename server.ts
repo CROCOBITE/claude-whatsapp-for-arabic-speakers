@@ -30,6 +30,7 @@ import {
   getLastDbError,
   indexMessage,
   searchMessages,
+  setChatName,
   getMessages,
   getOldestMessage,
   getChatSenders,
@@ -94,7 +95,7 @@ import {
   MODE_LABEL,
   formatLists,
 } from './assistant.js'
-import { resolveBrain, makeComplete, decide, type BrainConfig, type CompleteFn } from './brain.js'
+import { resolveBrain, makeComplete, decide, relatedQuery, type BrainConfig, type CompleteFn } from './brain.js'
 import { TvFeed, startTvServer, newTvToken } from './tv.js'
 import { render as renderKhataba, replyVoiceOptions, type ReplyVoiceConfig } from './voice-khataba.js'
 import { writeRequestEnvelope } from './envelope.js'
@@ -1589,7 +1590,18 @@ async function connectWhatsAppInner() {
   // History backfill arrives here. Each batch may contain dozens of older
   // messages; we don't run them through the gate (they're historical), we
   // just index them so search/export pick them up.
-  sock.ev.on('messaging-history.set', ({ messages }: any) => {
+  // Chat and group names for the archive page (windows/app.mjs).
+  const nameChats = (list: any) => {
+    if (!Array.isArray(list)) return
+    for (const c of list) { try { setChatName(c?.id, c?.subject ?? c?.name) } catch {} }
+  }
+  sock.ev.on('chats.upsert' as any, nameChats)
+  sock.ev.on('chats.update' as any, nameChats)
+  sock.ev.on('groups.upsert' as any, nameChats)
+  sock.ev.on('groups.update' as any, nameChats)
+
+  sock.ev.on('messaging-history.set', ({ messages, chats }: any) => {
+    nameChats(chats)
     if (!Array.isArray(messages) || !isDbReady()) return
     for (const m of messages) {
       try {
@@ -3458,12 +3470,32 @@ async function runBrain(job: BrainJob): Promise<void> {
       .reverse()
       .map((m) => ({ direction: m.direction === 'out' ? 'out' as const : 'in' as const, text: String(m.text ?? '') }))
   } catch {}
+  // historyScope "all": related messages from the owner's other chats, as
+  // private context (the prompt forbids quoting them to this sender).
+  let related: Array<{ chat: string; direction: 'in' | 'out'; text: string }> = []
+  if ((cfg.brain as BrainConfig | undefined)?.historyScope === 'all') {
+    const q = relatedQuery(job.content)
+    if (q) {
+      const skip = new Set([job.chatId, ...selfJids()])
+      try {
+        related = searchMessages({ query: q, limit: 20 } as any)
+          .filter((m) => !skip.has(m.chat_id) && m.text)
+          .slice(0, 8)
+          .map((m) => ({
+            chat: m.chat_id.endsWith('@g.us') ? `group:${m.push_name ?? '?'}` : (m.push_name ?? 'contact'),
+            direction: m.direction === 'out' ? 'out' as const : 'in' as const,
+            text: String(m.text),
+          }))
+      } catch {}
+    }
+  }
   const d = await decide(brainComplete.fn, {
     message: job.content,
     senderLabel: job.label,
     isContact,
     ownerName: cfg.ownerName,
     history,
+    related,
     answers: usable.map((a) => ({ id: a.id, kind: 'answer', question: a.question, answer: a.answer })),
     clarifies: clarifies.map((c) => ({ id: c.id, kind: 'clarify', question: '', answer: c.answer })),
   })

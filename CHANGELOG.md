@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Message archive and wider brain context (CR-04, CR-05)
+
+- Windows control panel: a read-only **message archive** at `/archive`: all chats and groups with their names, Arabic-aware search (tashkeel, hamza and the article ignored), paging, and export of a chat as an HTML file. Local to the PC.
+- Group and chat names are now stored (`chat_names`) from WhatsApp's chat and group events.
+- Brain: `brain.historyScope: "all"` adds up to 8 related messages from other chats as private context; the prompt forbids quoting them. The Windows installer turns it on once.
+
 ### Personal assistant: TV, voice replies, secretary
 
 - **TV screen** (`config.tv.port`): a read-only Dark Golden Night page for Samsung (Tizen) and Android TVs on the home network — incoming messages by importance, the draft waiting for approval, today's counts, recent replies, a one-minute urgent takeover. Secret-key link, GET only, strict CSP, phone numbers shortened, «خصوصية» hides message text. ES5 page for old TV browsers; `&big=1` for small screens.

@@ -59,6 +59,19 @@ With Claude Code attached, Claude is the brain. When the
 Set `"model"` to use another model of that provider; check the provider's
 current model names, as they change. Calls cost money on your own account.
 
+**What history the model sees** (`"historyScope"`):
+
+- `"chat"` (default): the last 10 messages of the same chat.
+- `"all"`: also up to 8 related messages from your other chats and groups,
+  found by the words of the new message. They are private context: the
+  prompt forbids quoting them in a draft, and every draft still waits for
+  your 👍. This sends more of your messages to the model provider on each
+  call. The Windows installer sets `"all"` once; change it in `config.json`.
+
+```json
+{ "brain": { "provider": "claude", "historyScope": "all" } }
+```
+
 The model gets **no tools**. It answers with one JSON decision, and the server
 carries it out through the guarded paths only:
 

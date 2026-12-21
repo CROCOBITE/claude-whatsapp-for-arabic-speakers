@@ -251,6 +251,23 @@ function arabicIndexReady(): boolean {
   }
 }
 
+// Chat and group names, from WhatsApp's chat and group events, for the
+// archive page. A name is display text from WhatsApp: sanitized and capped.
+let chatNamesDb: Database | null = null
+export function setChatName(chat_id: string, name: unknown): void {
+  if (!dbInstance || typeof chat_id !== 'string' || !chat_id || typeof name !== 'string') return
+  const clean = sanitizeDisplayName(name).slice(0, 100)
+  if (!clean) return
+  try {
+    if (chatNamesDb !== dbInstance) {
+      dbInstance.exec(`CREATE TABLE IF NOT EXISTS chat_names (chat_id TEXT PRIMARY KEY, name TEXT NOT NULL, updated_at INTEGER NOT NULL)`)
+      chatNamesDb = dbInstance
+    }
+    dbInstance.prepare(`INSERT INTO chat_names (chat_id, name, updated_at) VALUES (?, ?, ?)
+      ON CONFLICT(chat_id) DO UPDATE SET name = excluded.name, updated_at = excluded.updated_at`).run(chat_id, clean, Date.now())
+  } catch {}
+}
+
 // The open SQLite connection, for modules that keep their own tables in the
 // same file (drafts.ts). null when the store is unavailable.
 export function getDbHandle(): Database | null {

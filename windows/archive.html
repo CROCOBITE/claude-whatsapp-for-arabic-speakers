@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أَرْشِيفُ الرَّسَائِلِ · Message archive</title>
+<style>
+:root{--bg:#06080c;--bg2:#0d1118;--fg:#f1f5f9;--mut:#94a3b8;--gold:#d4af37;--gold2:#fbbf24;--line:rgba(212,175,55,.22);--card:rgba(255,255,255,.04);--out:rgba(212,175,55,.13)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:16px/1.75 "Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif}
+header{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--bg2)}
+header h1{margin:0;font-size:20px;color:var(--gold2);flex:1}
+header a,button{color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font:inherit;cursor:pointer;text-decoration:none}
+button:hover,header a:hover{border-color:var(--gold)}
+.wrap{display:grid;grid-template-columns:320px 1fr;height:calc(100% - 59px)}
+aside{border-inline-end:1px solid var(--line);overflow:auto;min-height:0}
+.tools{position:sticky;top:0;background:var(--bg);padding:10px;border-bottom:1px solid var(--line);display:grid;gap:8px}
+input{width:100%;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--fg);font:inherit}
+.tabs{display:flex;gap:6px}.tabs button{flex:1;padding:4px}.tabs button.on{background:var(--out);border-color:var(--gold)}
+.chat{display:block;width:100%;text-align:start;border:0;border-bottom:1px solid rgba(255,255,255,.05);border-radius:0;background:none;padding:10px 14px}
+.chat.on{background:var(--out)}
+.chat b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat small,.meta{color:var(--mut);font-size:13px}
+main{display:flex;flex-direction:column;min-height:0;min-width:0}
+.bar{display:flex;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bar h2{margin:0;font-size:18px;flex:1;min-width:0;overflow-wrap:anywhere}
+#msgs{flex:1;overflow:auto;padding:16px}
+.m{margin:8px 0;padding:8px 14px;border-radius:12px;background:var(--card);border:1px solid rgba(255,255,255,.06);max-width:80%;width:fit-content}
+.m.out{margin-inline-start:auto;background:var(--out);border-color:var(--line)}
+.m p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.m .where{color:var(--gold2);font-size:13px}
+mark{background:rgba(251,191,36,.35);color:inherit;border-radius:3px}
+.empty{color:var(--mut);text-align:center;padding:40px}
+#more{display:block;margin:8px auto}
+@media (max-width:760px){.wrap{grid-template-columns:1fr;grid-template-rows:40% 60%}aside{border-inline-end:0;border-bottom:1px solid var(--line)}.m{max-width:95%}}
+</style>
+</head>
+<body>
+<header>
+  <h1>أَرْشِيفُ الرَّسَائِلِ <span class="meta">· Message archive</span></h1>
+  <a href="/">لَوْحَةُ التَّحَكُّمِ · Panel</a>
+</header>
+<div class="wrap">
+  <aside>
+    <div class="tools">
+      <input id="find" type="search" placeholder="ابْحَثْ فِي كُلِّ الرَّسَائِلِ · Search all messages" dir="auto">
+      <input id="filter" type="search" placeholder="تَصْفِيَةُ المُحَادَثَاتِ · Filter chats" dir="auto">
+      <div class="tabs"><button data-k="all" class="on">الكُلُّ</button><button data-k="dm">الأَفْرَادُ</button><button data-k="group">المَجْمُوعَاتُ</button></div>
+      <div class="meta" id="sum"></div>
+    </div>
+    <div id="chats"></div>
+  </aside>
+  <main>
+    <div class="bar"><h2 id="title">اخْتَرْ مُحَادَثَةً · Choose a chat</h2><button id="exp" hidden>تَصْدِيرٌ · Export</button></div>
+    <div id="msgs"><div class="empty">الرَّسَائِلُ مَحْفُوظَةٌ عَلَى هَذَا الحَاسُوبِ فَقَطْ.<br>Messages stay on this PC.</div></div>
+  </main>
+</div>
+<script>
+const $ = (s) => document.querySelector(s)
+let chats = [], kind = 'all', cur = null, oldest = null, query = ''
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+const when = (t) => new Date(t).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' })
+const nameOf = (id) => (chats.find((c) => c.id === id) || {}).name || id.split('@')[0]
+function hl(text) {
+  const t = esc(text)
+  if (!query) return t
+  const q = esc(query).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return t.replace(new RegExp(q, 'gi'), (m) => `<mark>${m}</mark>`)
+}
+async function api(path) { const r = await fetch(path, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.json() }
+function drawChats() {
+  const f = $('#filter').value.trim().toLowerCase()
+  const list = chats.filter((c) => (kind === 'all' || c.kind === kind) && (!f || c.name.toLowerCase().includes(f)))
+  $('#chats').innerHTML = list.map((c) => `<button class="chat${c.id === cur ? ' on' : ''}" data-id="${esc(c.id)}"><b dir="auto">${c.kind === 'group' ? '👥 ' : ''}${esc(c.name)}</b><small>${c.count} · ${esc(when(c.last))}</small></button>`).join('') || '<div class="empty">—</div>'
+  const g = chats.filter((c) => c.kind === 'group').length
+  $('#sum').textContent = `${chats.length} مُحَادَثَةً · ${g} مَجْمُوعَةً · ${chats.reduce((a, c) => a + c.count, 0)} رِسَالَةً`
+}
+function row(m, showChat) {
+  const who = m.dir === 'in' && m.who ? ` · ${esc(m.who)}` : ''
+  const where = showChat ? `<div class="where" dir="auto">${esc(nameOf(m.chat))}</div>` : ''
+  return `<div class="m ${m.dir === 'out' ? 'out' : 'in'}">${where}<p dir="auto">${hl(m.text) || '<i class="meta">[وَسَائِطُ · media]</i>'}</p><div class="meta">${esc(when(m.ts))}${who}</div></div>`
+}
+async function openChat(id, more) {
+  if (!more) { cur = id; oldest = null; query = ''; $('#find').value = ''; $('#msgs').innerHTML = '' }
+  const p = new URLSearchParams({ chat: cur }); if (oldest) p.set('before', oldest)
+  const rows = await api('/api/messages?' + p)
+  $('#more')?.remove()
+  const html = rows.slice().reverse().map((m) => row(m, false)).join('')
+  const box = $('#msgs')
+  if (more) { const h = box.scrollHeight; box.insertAdjacentHTML('afterbegin', html); box.scrollTop = box.scrollHeight - h }
+  else { box.innerHTML = html || '<div class="empty">—</div>'; box.scrollTop = box.scrollHeight }
+  if (rows.length) oldest = rows[rows.length - 1].raw
+  if (rows.length === 300) box.insertAdjacentHTML('afterbegin', '<button id="more">أَقْدَمُ · Older</button>')
+  $('#title').textContent = nameOf(cur); $('#exp').hidden = false
+  drawChats()
+}
+async function search() {
+  query = $('#find').value.trim()
+  if (!query) return
+  cur = null; drawChats()
+  const rows = await api('/api/messages?' + new URLSearchParams({ q: query }))
+  $('#title').textContent = `«${query}» · ${rows.length}`; $('#exp').hidden = true
+  $('#msgs').innerHTML = rows.map((m) => row(m, true)).join('') || '<div class="empty">لَا نَتَائِجَ · No results</div>'
+  $('#msgs').scrollTop = 0
+}
+$('#chats').addEventListener('click', (e) => { const b = e.target.closest('.chat'); if (b) openChat(b.dataset.id) })
+$('#msgs').addEventListener('click', (e) => { if (e.target.id === 'more') openChat(cur, true) })
+$('#filter').addEventListener('input', drawChats)
+let t; $('#find').addEventListener('input', () => { clearTimeout(t); t = setTimeout(search, 350) })
+document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => { kind = b.dataset.k; document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b)); drawChats() }))
+$('#exp').addEventListener('click', () => { if (cur) location.href = '/api/export?' + new URLSearchParams({ chat: cur }) })
+api('/api/chats').then((c) => { chats = c; drawChats() }).catch(() => { $('#chats').innerHTML = '<div class="empty">تَعَذَّرَتْ قِرَاءَةُ الأَرْشِيفِ · Could not read the archive</div>' })
+</script>
+</body>
+</html>

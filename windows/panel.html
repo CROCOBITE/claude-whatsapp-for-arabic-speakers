@@ -18,7 +18,8 @@ label{display:block;margin:12px 0 4px}
 input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:#0d1117;color:var(--text);font:inherit;direction:ltr;text-align:left}
 input.ar{direction:rtl;text-align:right}
 button{margin-top:16px;padding:12px 22px;border-radius:999px;border:0;background:var(--gold);color:#06080c;font:inherit;font-weight:700;cursor:pointer}
-button.ghost{background:transparent;color:var(--text);border:1px solid var(--line);margin-inline-start:8px}
+a.ghost{display:inline-block;margin-top:16px;padding:12px 22px;border-radius:999px;font-weight:700;text-decoration:none}
+button.ghost,a.ghost{background:transparent;color:var(--text);border:1px solid var(--line);margin-inline-start:8px}
 .code{direction:ltr;font-family:Consolas,monospace;font-size:2.6rem;letter-spacing:.2em;color:var(--hi);text-align:center;margin:10px 0}
 .qr{display:block;margin:10px auto;width:260px;height:260px;background:#fff;border-radius:12px;padding:8px}
 .pill{display:inline-block;padding:2px 12px;border-radius:999px;border:1px solid var(--line)}
@@ -61,6 +62,7 @@ ol{padding-inline-start:22px;margin:6px 0} .err{color:var(--bad)} .muted{color:v
       <p>رَابِطُ شَاشَةِ التِّلْفَازِ (اكْتُبْهُ فِي مُتَصَفِّحِ التِّلْفَازِ عَلَى شَبَكَةِ البَيْتِ نَفْسِهَا):</p>
       <p class="ltr" id="tvurl"></p>
     </div>
+    <a class="ghost" href="/archive">أَرْشِيفُ الرَّسَائِلِ</a>
     <button class="ghost" id="restart" type="button">أَعِدِ التَّشْغِيلَ</button>
     <button class="ghost" id="folder" type="button">افْتَحْ مَجْلِدَ البَيَانَاتِ</button>
     <button class="ghost" id="change" type="button">غَيِّرِ الرَّقْمَ</button>
