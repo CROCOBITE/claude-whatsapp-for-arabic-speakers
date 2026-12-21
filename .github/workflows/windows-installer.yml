@@ -2,14 +2,18 @@ name: Windows installer
 
 # Builds Salma-Assistant-Setup.exe on a Windows runner: the plugin with its
 # Windows node_modules, a node.exe of the same version, and ffmpeg (LGPL build).
-# Every run uploads the installer as a workflow artifact; a push also replaces
-# the "windows-preview" pre-release so the owner can download it from Releases.
+# Every run uploads the installer as a workflow artifact; with "publish" it also
+# replaces the "windows-preview" pre-release.
 
+# Manual only (Actions → Windows installer → Run workflow), so nothing is
+# published until the owner asks for it.
 on:
-  push:
-    branches: [main, "claude/exciting-euler-4c2gpv"]
-    paths-ignore: ["docs/**", "**/*.md"]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Also publish the windows-preview pre-release"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -88,7 +92,7 @@ jobs:
           path: ${{ env.BUILD }}\out\Salma-Assistant-Setup.exe
 
       - name: Publish the preview release
-        if: github.event_name == 'push'
+        if: inputs.publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
