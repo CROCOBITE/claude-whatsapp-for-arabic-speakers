@@ -1,8 +1,10 @@
 # Windows installer · المُثَبِّتُ لِـ«وِينْدُوز»
 
+Step-by-step with pictures: [setup.html](setup.html) on the project site.
+
 ## English
 
-1. Download **Salma-Assistant-Setup.exe** from the repository's [Releases](https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/releases/tag/windows-preview) (the `windows-preview` pre-release).
+1. Download **Salma-Assistant-Setup** from the latest successful run of the [Windows installer workflow](https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/actions/workflows/windows-installer.yml) (Artifacts, sign in to GitHub), and extract the zip. The workflow runs only by hand, and publishes a `windows-preview` release only when asked.
 2. Run it. Windows SmartScreen warns because the file is not signed: click **More info → Run anyway**. No administrator rights are needed; Node and ffmpeg are included.
 3. The control panel opens in your browser (`http://127.0.0.1:8790`). Enter your WhatsApp number with the country code and your name, then **Save and start**.
 4. On your phone: WhatsApp → Settings → Linked devices → Link a device → **Link with phone number instead**, and type the 8-character code shown on the panel (it renews about every 30 s). Or scan the QR shown below it.

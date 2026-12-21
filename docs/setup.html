@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Install on Windows · التَّثْبِيتُ عَلَى «وِينْدُوز»</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;600&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#06080c; --bg2:#0a0c10; --text:#f1f5f9; --muted:#94a3b8;
+  --gold:#d4af37; --gold-hi:#fbbf24; --glass:rgba(255,255,255,.04); --glass2:rgba(255,255,255,.07);
+  --line:rgba(212,175,55,.22); --teal:#5eead4; --crimson:#f43f5e;
+  --serif:"Cormorant Garamond",Georgia,serif; --sans:Inter,system-ui,sans-serif;
+}
+[data-theme="light"]{
+  --bg:#fcfcfd; --bg2:#f8fafc; --text:#0f172a; --muted:#475569;
+  --gold:#b8860b; --gold-hi:#b8860b; --glass:#ffffff; --glass2:#ffffff;
+  --line:rgba(184,134,11,.25); --teal:#0f766e; --crimson:#be123c;
+}
+html[lang="ar"]{ --serif:Amiri,"Noto Naskh Arabic",serif; --sans:"Noto Naskh Arabic",Amiri,serif; }
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,var(--bg),var(--bg2));color:var(--text);font-family:var(--sans);line-height:1.6;min-height:100dvh}
+html[lang="ar"] body{line-height:1.9}
+a{color:var(--gold-hi)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-left))}
+header.top{position:sticky;top:0;z-index:5;backdrop-filter:blur(10px);background:color-mix(in srgb,var(--bg) 80%,transparent);border-block-end:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:12px;min-height:60px}
+.brand{font-family:var(--serif);font-weight:700;font-size:1.25rem;color:var(--gold)}
+nav.links{display:flex;gap:18px;margin-inline-start:auto;flex-wrap:wrap}
+nav.links a{color:var(--muted);text-decoration:none;font-size:.95rem}
+nav.links a:hover{color:var(--gold-hi)}
+.btn{border:1px solid var(--line);background:var(--glass);color:var(--text);border-radius:999px;padding:8px 14px;font:inherit;cursor:pointer;min-height:40px}
+.btn:hover{border-color:var(--gold)}
+.hero{padding:72px 0 48px;text-align:center}
+.hero h1{font-family:var(--serif);font-size:clamp(2.1rem,5vw,3.6rem);line-height:1.2;margin:0 0 16px}
+.hero h1 span{color:var(--gold)}
+.hero p{color:var(--muted);font-size:1.15rem;max-width:760px;margin:0 auto 28px}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.cta a{display:inline-block;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:600}
+.cta .primary{background:var(--gold);color:#06080c}
+.cta .ghost{border:1px solid var(--line);color:var(--text)}
+.badges{margin-top:22px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.badge{font-size:.8rem;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--muted)}
+section{padding:48px 0}
+h2{font-family:var(--serif);font-size:clamp(1.6rem,3vw,2.3rem);margin:0 0 8px;color:var(--gold)}
+.lead{color:var(--muted);margin:0 0 28px;max-width:780px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h3{margin:0 0 6px;font-size:1.1rem}
+.card p{margin:0;color:var(--muted)}
+.card .ico{font-size:1.6rem}
+.steps{counter-reset:s;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.step{position:relative;padding:20px;padding-block-start:44px;border-radius:16px;background:var(--glass);border:1px solid var(--line)}
+.step::before{counter-increment:s;content:counter(s);position:absolute;inset-block-start:14px;inset-inline-start:18px;color:var(--gold);font-family:var(--serif);font-size:1.6rem;font-weight:700}
+.shot{border-radius:16px;border:1px solid var(--line);width:100%;height:auto;display:block}
+.shots{display:grid;gap:16px;grid-template-columns:2fr 1fr}
+.shots figure{margin:0}
+.shots figcaption{color:var(--muted);font-size:.9rem;margin-top:6px}
+.timeline{display:grid;gap:12px}
+.bl{display:grid;grid-template-columns:64px 1fr auto;gap:14px;align-items:center;padding:14px 18px;border-radius:14px;background:var(--glass);border:1px solid var(--line)}
+.bl b{font-family:var(--serif);font-size:1.4rem;color:var(--gold)}
+.bl .st{font-size:.8rem;border-radius:999px;padding:3px 10px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.bl.now{border-color:var(--gold)}
+.bl.now .st{color:var(--teal);border-color:var(--teal)}
+.docs a{display:block;text-decoration:none;color:inherit}
+.docs .card:hover{border-color:var(--gold)}
+.docs .card small{color:var(--gold-hi)}
+pre{direction:ltr;text-align:left;background:var(--glass2);border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto;font-size:.9rem}
+footer{border-block-start:1px solid var(--line);padding:32px 0 48px;color:var(--muted);text-align:center}
+footer .waqf{font-family:Amiri,serif;font-size:1.4rem;color:var(--gold)}
+@media (max-width:760px){.shots{grid-template-columns:1fr} nav.links{display:none} .bl{grid-template-columns:44px 1fr} .bl .st{grid-column:2}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.step2{display:grid;grid-template-columns:1fr 1.25fr;gap:24px;align-items:center;margin:0 0 28px;padding:22px;border-radius:18px;background:var(--glass);border:1px solid var(--line)}
+.step2 .n{font-family:var(--serif);color:var(--gold);font-size:2.2rem;line-height:1}
+.step2 h3{margin:6px 0 8px;font-size:1.25rem}
+.step2 p{margin:0 0 8px;color:var(--muted);overflow-wrap:anywhere}
+.step2 img{width:100%;height:auto;max-height:560px;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:transparent}
+.step2 .src{font-size:.8rem;color:var(--muted)}
+code{overflow-wrap:anywhere;direction:ltr;unicode-bidi:isolate;background:var(--glass2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.9em}
+@media (max-width:760px){.step2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="index.html" style="text-decoration:none" data-t="brand"></a>
+  <nav class="links"><a href="index.html" data-t="home"></a><a href="windows.html">docs/windows.md</a></nav>
+  <button class="btn" id="lang" type="button">العربية</button>
+  <button class="btn" id="theme" type="button">☾ / ☀</button>
+</div></header>
+<main><div class="wrap">
+  <div class="hero" style="padding-bottom:24px"><h1 data-t="title"></h1><p data-t="lead"></p></div>
+  <div id="steps"></div>
+  <p class="lead" data-t="after"></p>
+</div></main>
+<footer><div class="wrap"><div class="waqf">وَقْفٌ لِلَّهِ تَعَالَى</div><p data-t="foot"></p></div></footer>
+<script>
+(function(){
+var T={
+ brand:{en:"Omni-Channel Assistant",ar:"المُسَاعِدُ المُوَحَّدُ"},
+ home:{en:"Home",ar:"الرَّئِيسَةُ"},
+ title:{en:"Install on <span>Windows</span>",ar:"التَّثْبِيتُ عَلَى <span>«وِينْدُوز»</span>"},
+ lead:{en:"Nine steps, about ten minutes. Panel pictures are real screenshots; pictures marked “Illustration” show what Windows and WhatsApp look like.",ar:"تِسْعُ خُطُوَاتٍ فِي نَحْوِ عَشْرِ دَقَائِقَ. صُوَرُ اللَّوْحَةِ حَقِيقِيَّةٌ، وَالصُّوَرُ المَوْسُومَةُ «Illustration» رُسُومٌ تُقَرِّبُ شَكْلَ «وِينْدُوز» وَالوَاتْسَاب."},
+ after:{en:"Next: a friend sends you a message, and a draft reply arrives in your chat with yourself. Nothing is sent until you put 👍.",ar:"ثُمَّ يُرَاسِلُكَ صَدِيقٌ، فَتَصِلُكَ مُسَوَّدَةُ الرَّدِّ فِي مُحَادَثَتِكَ مَعَ نَفْسِكَ، وَلَا يُرْسَلُ شَيْءٌ حَتَّى تَضَعَ 👍."},
+ foot:{en:"MIT licence, offered as a waqf for the sake of Allah. Not affiliated with WhatsApp, Meta or Microsoft.",ar:"بِرُخْصَةِ «إِم آي تِي»، وَقْفًا لِلَّهِ تَعَالَى. لَا صِلَةَ لَهُ بِالوَاتْسَاب وَلَا «مِيتَا» وَلَا «مَايْكُرُوسُوفْت»."}
+};
+var S=[{"img": "ill-download.png", "ill": true, "t": {"en": "Download the installer", "ar": "نَزِّلِ المُثَبِّتَ"}, "p": {"en": "Sign in to GitHub, open the <a href='https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/actions/workflows/windows-installer.yml'>Windows installer</a> build, choose the latest successful run, and click <b>Salma-Assistant-Setup</b> under <i>Artifacts</i> (about 136 MB).", "ar": "ادْخُلْ «جِيت هَاب» بِحِسَابِكَ، وَافْتَحْ <a href='https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/actions/workflows/windows-installer.yml'>بِنَاءَ المُثَبِّتِ</a>، وَاخْتَرْ آخِرَ تَشْغِيلٍ نَاجِحٍ، ثُمَّ اضْغَطْ <b>Salma-Assistant-Setup</b> تَحْتَ <i>Artifacts</i> (نَحْوُ ١٣٦ مِيجَابَايْت)."}}, {"img": null, "ill": false, "t": {"en": "Extract the zip", "ar": "فُكَّ الضَّغْطَ"}, "p": {"en": "Right-click the downloaded zip → <b>Extract All</b>. Inside is <code>Salma-Assistant-Setup.exe</code>.", "ar": "اضْغَطْ عَلَى المِلَفِّ المَضْغُوطِ بِالزِّرِّ الأَيْمَنِ ← <b>Extract All</b>، فَتَجِدَ دَاخِلَهُ <code>Salma-Assistant-Setup.exe</code>."}}, {"img": "ill-smartscreen.png", "ill": true, "t": {"en": "Allow it to run", "ar": "اسْمَحْ بِتَشْغِيلِهِ"}, "p": {"en": "The file is not signed yet, so Windows warns you. Click <b>More info</b>, then <b>Run anyway</b>. No administrator rights are needed.", "ar": "المِلَفُّ غَيْرُ مُوَقَّعٍ بَعْدُ، فَيُحَذِّرُكَ «وِينْدُوز». اضْغَطْ <b>More info</b> ثُمَّ <b>Run anyway</b>. وَلَا يَحْتَاجُ إِلَى صَلَاحِيَّاتِ المُدِيرِ."}}, {"img": "ill-installer.png", "ill": true, "t": {"en": "Install", "ar": "ثَبِّتْ"}, "p": {"en": "Click <b>Next</b> until <b>Finish</b>, and keep <b>Start Salma Assistant now</b> ticked. Node and ffmpeg are included.", "ar": "اضْغَطْ <b>Next</b> حَتَّى <b>Finish</b>، وَأَبْقِ <b>Start Salma Assistant now</b> مُعَلَّمًا. وَ«نُود» وَ«إِفْ إِفْ إِمْبِيج» مُضَمَّنَانِ."}}, {"img": "panel-form.png", "ill": false, "t": {"en": "Enter your number", "ar": "اكْتُبْ رَقْمَكَ"}, "p": {"en": "The panel opens in your browser at <code>http://127.0.0.1:8790</code>. Type your WhatsApp number with the country code and your name, then <b>Save and start</b>. The number stays on this computer.", "ar": "تَفْتَحُ اللَّوْحَةُ فِي المُتَصَفِّحِ عَلَى <code>http://127.0.0.1:8790</code>. اكْتُبْ رَقْمَكَ بِرَمْزِ البَلَدِ وَاسْمَكَ، ثُمَّ «احْفَظْ وَابْدَأْ». وَيَبْقَى الرَّقْمُ عَلَى حَاسُوبِكَ وَحْدَهُ."}}, {"img": "panel-code.png", "ill": false, "t": {"en": "Get the code or QR", "ar": "خُذِ الرَّمْزَ أَوِ الصُّورَةَ"}, "p": {"en": "After a few seconds the panel shows an 8-character code and a QR. (The code and QR in this picture are examples.)", "ar": "بَعْدَ ثَوَانٍ تُظْهِرُ اللَّوْحَةُ رَمْزًا مِنْ ثَمَانِيَةِ أَحْرُفٍ وَصُورَةَ QR. (الرَّمْزُ وَالصُّورَةُ هُنَا أَمْثِلَةٌ.)"}}, {"img": "ill-phone.png", "ill": true, "t": {"en": "Link from your phone", "ar": "ارْبِطْ مِنْ هَاتِفِكَ"}, "p": {"en": "WhatsApp → Settings → <b>Linked devices</b> → <b>Link a device</b>. Scan the QR (easiest), or tap <b>Link with phone number instead</b> and type the code.", "ar": "الوَاتْسَاب ← الإِعْدَادَاتُ ← <b>الأَجْهِزَةُ المُرْتَبِطَةُ</b> ← <b>رَبْطُ جِهَازٍ</b>. امْسَحِ الصُّورَةَ (وَهُوَ الأَسْهَلُ)، أَوِ اخْتَرْ «الرَّبْطُ بِرَقْمِ الهَاتِفِ» وَاكْتُبِ الرَّمْزَ."}}, {"img": "panel-connected.png", "ill": false, "t": {"en": "Connected", "ar": "مُتَّصِلٌ"}, "p": {"en": "The status turns green. Keep the black window open: closing it stops the assistant. The TV link appears here too. If Windows Firewall asks about Node.js, allow <b>private networks</b>.", "ar": "تَصِيرُ الحَالَةُ خَضْرَاءَ. أَبْقِ النَّافِذَةَ السَّوْدَاءَ مَفْتُوحَةً، فَإِغْلَاقُهَا يُوقِفُ المُسَاعِدَ. وَيَظْهَرُ هُنَا رَابِطُ التِّلْفَازِ. وَإِنْ سَأَلَكَ جِدَارُ الحِمَايَةِ عَنْ «Node.js» فَاسْمَحْ لِلشَّبَكَاتِ الخَاصَّةِ."}}, {"img": null, "ill": false, "t": {"en": "Give the assistant a brain", "ar": "أَعْطِ المُسَاعِدَ عَقْلًا"}, "p": {"en": "To write drafts on its own it needs an AI key. In PowerShell: <code>setx ANTHROPIC_API_KEY \"your key\"</code> (Claude), or <code>setx GEMINI_API_KEY \"your key\"</code> and <code>\"brain\": { \"provider\": \"gemini\" }</code> in <code>%LOCALAPPDATA%\\SalmaAssistant\\.whatsapp\\config.json</code>. Then restart the assistant from the desktop icon. Never paste a key into a chat.", "ar": "لِيَكْتُبَ المُسَوَّدَاتِ وَحْدَهُ يَحْتَاجُ إِلَى مِفْتَاحِ ذَكَاءٍ اصْطِنَاعِيٍّ. فِي PowerShell: <code>setx ANTHROPIC_API_KEY \"مفتاحك\"</code> لِـ«كْلُود»، أَوْ <code>setx GEMINI_API_KEY \"مفتاحك\"</code> مَعَ <code>\"brain\": { \"provider\": \"gemini\" }</code> فِي مِلَفِّ الإِعْدَادِ. ثُمَّ أَعِدْ تَشْغِيلَهُ مِنْ أَيْقُونَةِ سَطْحِ المَكْتَبِ. وَلَا تَلْصِقِ المِفْتَاحَ فِي أَيِّ مُحَادَثَةٍ."}}];
+var lang="en",root=document.documentElement;
+function get(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}
+function put(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function render(){
+  root.lang=lang;root.dir=lang==="ar"?"rtl":"ltr";
+  document.querySelectorAll("[data-t]").forEach(function(n){var v=T[n.getAttribute("data-t")];if(v)n.innerHTML=v[lang]});
+  document.getElementById("lang").textContent=lang==="ar"?"English":"العربية";
+  var box=document.getElementById("steps");box.textContent="";
+  S.forEach(function(s,i){
+    var d=document.createElement("div");d.className="step2";
+    var a=document.createElement("div");
+    var n=document.createElement("div");n.className="n";n.textContent=String(i+1);a.appendChild(n);
+    var h=document.createElement("h3");h.textContent=s.t[lang];a.appendChild(h);
+    var p=document.createElement("p");p.innerHTML=s.p[lang];a.appendChild(p);
+    d.appendChild(a);
+    var b=document.createElement("div");
+    if(s.img){var im=document.createElement("img");im.src="img/setup/"+s.img;im.alt=s.t.en;im.loading="lazy";b.appendChild(im);
+      var c=document.createElement("div");c.className="src";c.textContent=s.ill?(lang==="ar"?"رَسْمٌ تَوْضِيحِيٌّ":"Illustration"):(lang==="ar"?"لَقْطَةٌ حَقِيقِيَّةٌ لِلَّوْحَةِ":"Real panel screenshot");b.appendChild(c)}
+    d.appendChild(b);box.appendChild(d);
+  });
+}
+lang=get("lang",(navigator.language||"").indexOf("ar")===0?"ar":"en");
+root.setAttribute("data-theme",get("theme","dark"));
+document.getElementById("lang").onclick=function(){lang=lang==="ar"?"en":"ar";put("lang",lang);render()};
+document.getElementById("theme").onclick=function(){var t=root.getAttribute("data-theme")==="dark"?"light":"dark";root.setAttribute("data-theme",t);put("theme",t)};
+render();
+})();
+</script>
+</body>
+</html>
