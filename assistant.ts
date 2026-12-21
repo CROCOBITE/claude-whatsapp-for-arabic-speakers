@@ -9,6 +9,16 @@ import { normalizeArabic } from './arabic-normalize.ts'
 
 type Database = any
 
+/**
+ * Status updates (status@broadcast), broadcast lists (@broadcast) and
+ * channels (@newsletter) are not conversations: the assistant never indexes,
+ * ranks or answers them. Status posts have their own section on the TV.
+ */
+export function isNotAChat(jid: string | null | undefined): boolean {
+  if (!jid) return true
+  return jid === 'status@broadcast' || jid.endsWith('@broadcast') || jid.endsWith('@newsletter')
+}
+
 // ---------------------------------------------------------------------------
 // The spam message (approved by the owner: firm, no threats, nothing untrue)
 // ---------------------------------------------------------------------------
@@ -426,10 +436,10 @@ export class AssistantStore {
 // ---------------------------------------------------------------------------
 
 /**
- * In assistant mode some inbound messages are archived and shown on the TV but
- * never reach the agent, the digest, the urgent alert or the model:
- *  - 'status': WhatsApp status posts (they arrive as chat "status@broadcast");
- *  - 'group': groups the owner has not configured. Configured groups keep
+ * In assistant mode some inbound messages are only for reading and never reach
+ * the agent, the digest, the urgent alert or the model:
+ *  - 'status': WhatsApp status posts (chat "status@broadcast"), TV only;
+ *  - 'group': archived and on the TV; groups the owner has not configured. Configured groups keep
  *    their own rules (allowFrom, requireMention) and are not touched here.
  * null = handle the message the normal way.
  */

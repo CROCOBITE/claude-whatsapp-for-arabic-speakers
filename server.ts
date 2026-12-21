@@ -96,6 +96,7 @@ import {
   MODE_LABEL,
   formatLists,
   passiveKind,
+  isNotAChat,
 } from './assistant.js'
 import { resolveBrain, makeComplete, decide, relatedQuery, type BrainConfig, type CompleteFn } from './brain.js'
 import { TvFeed, startTvServer, newTvToken } from './tv.js'
@@ -1614,7 +1615,7 @@ async function connectWhatsAppInner() {
     for (const m of messages) {
       try {
         const k = m?.key
-        if (!k?.id || !k?.remoteJid) continue
+        if (!k?.id || !k?.remoteJid || isNotAChat(k.remoteJid)) continue
         const dir: 'in' | 'out' = k.fromMe ? 'out' : 'in'
         // Don't index a reserved owner-DM access command from history — it's a
         // control message, never conversation content (mirrors the live path
@@ -1702,7 +1703,7 @@ async function connectWhatsAppInner() {
     // his phone while this device is linked); everything else stays notify-only.
     if (type === 'append') {
       await forEachIsolated(messages, async (msg) => {
-        if (msg.message && msg.key.fromMe) await handleFromMe(msg)
+        if (msg.message && msg.key.fromMe && !isNotAChat(msg.key.remoteJid)) await handleFromMe(msg)
       }, (err) => syslog(`self-chat decision failed: ${err}`))
     }
     if (type !== 'notify') return
@@ -1711,6 +1712,10 @@ async function connectWhatsAppInner() {
     // rest of the batch is still processed.
     await forEachIsolated(messages, async (msg) => {
       if (!msg.message) return
+      // Status updates, broadcast lists and channels are not conversations:
+      // never indexed, never an urgent alert. Status posts show in their own
+      // section of the TV screen (in memory only).
+      if (isNotAChat(msg.key.remoteJid)) { showStatus(msg); return }
       // fromMe never reaches the agent; handleFromMe only decides drafts.
       if (msg.key.fromMe) await handleFromMe(msg)
       if (msg.key.fromMe) return
@@ -1763,20 +1768,12 @@ async function handleInbound(msg: proto.IWebMessageInfo) {
     // (see the trust note on bindAltJidToGrant in contact-requests.ts).
     access = maybeBindTemporaryGrantAlt(access, senderId, chatId, (msg.key as any).remoteJidAlt)
   }
-  // Status posts and unconfigured groups: kept in the archive and shown on the
-  // TV, nothing else. Never the agent, digest, urgent alert or model, and
-  // nothing goes back to WhatsApp (no typing, ack or read receipt).
-  const passive = passiveKind(chatId, { assistantMode: isAssistantMode(), groupConfigured: !!access.groups[chatId] })
-  if (passive) {
-    if (!isAssistantMode()) return
-    if (assistantStore?.isSpam(senderId, chatId)) return
-    if (passive === 'group') recordUnknownGroup(chatId, senderId, msg.pushName ? sanitizeDisplayName(msg.pushName) : '')
-    const text = passiveText(msg)
-    if (text === null) return
-    archivePassive(msg, text, 'in')
-    const who = msg.pushName ? sanitizeDisplayName(msg.pushName) : senderId.split('@')[0]
-    if (passive === 'status') tvFeed.status({ id: senderId, name: who, text })
-    else tvFeed.group({ id: chatId, name: getChatName(chatId) || chatId.split('@')[0], who, text })
+  // Groups the owner has not configured: archived and shown on the TV,
+  // nothing else. Never the agent, digest, urgent alert or model, and nothing
+  // goes back to WhatsApp (no typing, ack or read receipt).
+  if (passiveKind(chatId, { assistantMode: isAssistantMode(), groupConfigured: !!access.groups[chatId] }) === 'group') {
+    recordUnknownGroup(chatId, senderId, msg.pushName ? sanitizeDisplayName(msg.pushName) : '')
+    keepGroupMessage(msg)
     return
   }
 
@@ -1791,6 +1788,9 @@ async function handleInbound(msg: proto.IWebMessageInfo) {
     if (isGroup && !loadAccess().groups[chatId]) {
       maybeLogUnknownGroup(chatId, senderId, msg.pushName || '')
     }
+    // A configured group whose own rules drop this message (requireMention,
+    // allowFrom): assistant mode still keeps it, for reading only.
+    if (isGroup && isAssistantMode()) keepGroupMessage(msg)
     return
   }
 
@@ -2147,6 +2147,26 @@ function passiveText(msg: any): string | null {
   if (text !== null) return text
   const rest = Object.keys(m).filter((k) => !['protocolMessage', 'senderKeyDistributionMessage', 'messageContextInfo', 'reactionMessage'].includes(k))
   return rest.length ? '[Message]' : null
+}
+
+/** A status post: shown in its own TV section, never stored or answered. */
+function showStatus(msg: any): void {
+  if (!isAssistantMode() || msg.key?.fromMe || msg.key?.remoteJid !== 'status@broadcast') return
+  const senderId = msg.key.participant || 'status'
+  if (assistantStore?.isSpam(senderId, senderId)) return
+  const text = passiveText(msg)
+  if (text !== null) tvFeed.status({ id: senderId, name: msg.pushName ? sanitizeDisplayName(msg.pushName) : senderId.split('@')[0], text })
+}
+
+/** A group message nobody answers: archived and shown on the TV. */
+function keepGroupMessage(msg: any): void {
+  const chatId = msg.key.remoteJid
+  const senderId = msg.key.participant || chatId
+  if (assistantStore?.isSpam(senderId, chatId)) return
+  const text = passiveText(msg)
+  if (text === null) return
+  archivePassive(msg, text, 'in')
+  tvFeed.group({ id: chatId, name: getChatName(chatId) || chatId.split('@')[0], who: msg.pushName ? sanitizeDisplayName(msg.pushName) : senderId.split('@')[0], text })
 }
 
 function archivePassive(msg: any, text: string, direction: 'in' | 'out'): void {
@@ -3606,7 +3626,7 @@ function archiveOwnMessage(msg: any): void {
   try {
     const chatId = msg?.key?.remoteJid
     const id = msg?.key?.id
-    if (!isAssistantMode() || !chatId || !id || chatId === 'status@broadcast') return
+    if (!isAssistantMode() || !chatId || !id || isNotAChat(chatId)) return
     const self = selfJids()
     if (!self.length || matchesBot(chatId) || assistantIds.has(id)) return
     if (getMessageText(id, [chatId]) !== null) return

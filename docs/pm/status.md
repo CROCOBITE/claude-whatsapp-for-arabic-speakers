@@ -30,7 +30,7 @@
 | 6.4 | Test on the real Samsung TV | ⏳ | — |
 | 7.1–7.3 | Salma voice, waqf, broadcast sound, Mushaf spelling of «اللَّٰه» | ✅ | [voice-salma.md](../voice-salma.md) · [khataba-voice.md](../khataba-voice.md) |
 | 7.4 | Samples judged by ear | 🔶 spelling 4 chosen; reply samples pending | — |
-| 8.1 | Tests | ✅ 194/194 | `npm test` |
+| 8.1 | Tests | ✅ 195/195 | `npm test` |
 | 8.2 | Run guide | ✅ | [operations.md](../operations.md) |
 | 8.3 | Siri / CarPlay guide | 🔶 | [siri-carplay.md](../siri-carplay.md) |
 | 8.4 | Release on GitHub | 🔶 PR open | — |
@@ -44,7 +44,7 @@
 **CR-05 · approved 21 Dec 2026 — the brain reads all chats.** `brain.historyScope: "all"`: besides the same chat's history, the model gets up to 8 related messages from other chats as private context, never to be quoted in a draft. Risk: more messages go to the model provider; the owner accepted it. Inside B0 (effort ≈5).
 طَلَبُ التَّغْيِيرِ CR-05: يَقْرَأُ العَقْلُ الرَّسَائِلَ ذَاتَ الصِّلَةِ مِنْ كُلِّ المُحَادَثَاتِ، سِيَاقًا خَاصًّا لَا يُنْقَلُ إِلَى المُرْسِلِ.
 
-**CR-06 · approved 22 Dec 2026 — groups, status and the mind map.** Unconfigured groups and the owner's own sent messages are archived (they were lost), status posts move to their own section, every TV list scrolls, and a mind map shows today at a glance. Reading only: nothing new is sent. Inside B0 (effort ≈10, risk: more messages are stored on the PC).
+**CR-06 · approved 22 Dec 2026 — groups, status and the mind map.** Unconfigured groups and the owner's own sent messages are archived (they were lost), status posts move to their own TV section and are not stored, every TV list scrolls, and a mind map shows today at a glance. Reading only: nothing new is sent. Inside B0 (effort ≈10, risk: more messages are stored on the PC).
 طَلَبُ التَّغْيِيرِ CR-06: حِفْظُ رَسَائِلِ المَجْمُوعَاتِ وَمَا يُرْسِلُهُ المَالِكُ، وَقِسْمٌ لِلْحَالَاتِ، وَتَمْرِيرُ القَوَائِمِ، وَخَرِيطَةٌ ذِهْنِيَّةٌ لِلْيَوْمِ.
 
 **CR-03 · logged 21 Dec 2026 — Android app (.apk), a new baseline after B0.** Not started until B0 is accepted. Open question: WhatsApp runs on the phone itself and the assistant is a linked device, so the app would run on a second phone or tablet, or remote-control the computer.
@@ -59,6 +59,9 @@ Run these in order. Use the **second number** first (ban risk), then your own nu
 | # | Test (EN) | الاخْتِبَارُ (AR) | Pass when |
 |---|---|---|---|
 | T1 | Install `Salma-Assistant-Setup.exe` (or `node daemon.mjs --dir <agent-folder>`), link with the pairing code or QR | رَبْطُ الرَّقْمِ وَمَسْحُ الرَّمْزِ | Connected, survives closing Claude Code — **✅ passed 21 Dec 2026** (Windows installer; first pairing code was rejected, fixed in `a55a249`) |
+| T1b | Connection check (read-only counts) | فَحْصُ الاتِّصَالِ | **✅ passed 22 Dec 2026, with findings:** connected; 37 groups and 360 other chats in the store, inbound count grows. Findings: new group messages were not stored (dropped by the gate as unknown groups) and status updates were treated as messages (TV, urgent alerts). Fixed in this PR; re-test after the new build |
+| T1c | Archive page (`/archive`) | أَرْشِيفُ الرَّسَائِلِ | Pending: the new build was downloading |
+| T1d | `brain.historyScope: "all"` in config.json | العَقْلُ يَقْرَأُ كُلَّ المُحَادَثَاتِ | Pending: set by the new build on first start |
 | T2 | A friend messages you; a draft arrives in your self-chat | يُرَاسِلُكَ صَدِيقٌ فَتَصِلُكَ مُسَوَّدَةٌ | Draft with a code; nothing sent to the friend |
 | T3 | 👍 the draft | تَضَعُ 👍 | Friend receives the text once |
 | T4 | Let the assistant's own message sit in the self-chat | رِسَالَةُ المُسَاعِدِ وَحْدَهَا | It never approves itself |

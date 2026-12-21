@@ -25,7 +25,7 @@ Every time a message passes through the plugin, it's written to the SQLite store
 
 What doesn't get indexed:
 
-- Dropped inbound messages (gated out by DM policy or per-group `requireMention`/`allowFrom`). If you change the gate later, those messages won't appear retroactively. Exception: in assistant mode, unconfigured groups, status posts and the owner's own sent messages are archived (`meta.archived_only`) without reaching the agent.
+- Dropped inbound messages (gated out by DM policy or per-group `requireMention`/`allowFrom`). If you change the gate later, those messages won't appear retroactively. Exception: in assistant mode, group messages and the owner's own sent messages are archived (`meta.archived_only`) without reaching the agent.
 - Media bytes. Only the placeholder text + meta path live in the store; the actual file is in `<channel-dir>/inbox/`.
 
 ---

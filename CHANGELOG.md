@@ -5,7 +5,7 @@
 ### Groups, status posts, scrolling and a mind map (CR-06)
 
 - **Fixed: new group messages were not saved.** In assistant mode, messages from groups that are not configured are now archived and shown on the TV, for reading only: no agent, digest, urgent alert, model call or typing indicator. Configured groups keep their own rules, and other modes still drop unknown groups.
-- **Fixed: WhatsApp status posts were treated as direct messages** (urgent alerts, digest, brain). They are now archived and listed apart. Outside assistant mode they are dropped.
+- **Fixed: WhatsApp status posts were treated as direct messages** (urgent alerts, digest, brain). They now show in their own TV section and are not stored. Broadcast lists and channels are ignored.
 - **Fixed: messages the owner sends from his phone were not saved.** The archive now keeps both sides. The self-chat stays out.
 - TV screen: sections for now, groups, status and a **mind map** of today; every list scrolls and keeps its place when new messages arrive. Remote or keyboard: left/right changes section, up/down scrolls.
 - Group names are read once per connection, so the archive shows names sooner. Status posts are left out of the brain's related messages.
