@@ -31,6 +31,7 @@ import {
   indexMessage,
   searchMessages,
   setChatName,
+  getChatName,
   getMessages,
   getOldestMessage,
   getChatSenders,
@@ -94,6 +95,7 @@ import {
   HINDI_SPAM_MESSAGE,
   MODE_LABEL,
   formatLists,
+  passiveKind,
 } from './assistant.js'
 import { resolveBrain, makeComplete, decide, relatedQuery, type BrainConfig, type CompleteFn } from './brain.js'
 import { TvFeed, startTvServer, newTvToken } from './tv.js'
@@ -1502,6 +1504,12 @@ async function connectWhatsAppInner() {
       try { fs.unlinkSync(QR_IMAGE_PATH) } catch {}
       writeStatus('connected')
       syslog('WhatsApp connected successfully')
+      // Group names for the archive and the TV: one read, once per connection.
+      if (isAssistantMode()) {
+        Promise.resolve((sock as any).groupFetchAllParticipating?.())
+          .then((all: any) => { for (const g of Object.values(all ?? {}) as any[]) setChatName(g?.id, g?.subject) })
+          .catch((err: any) => syslog(`group names not read: ${err?.message ?? err}`))
+      }
       lastConnectedAt = Date.now()
       qrReadyAnnounced = false
 
@@ -1755,6 +1763,23 @@ async function handleInbound(msg: proto.IWebMessageInfo) {
     // (see the trust note on bindAltJidToGrant in contact-requests.ts).
     access = maybeBindTemporaryGrantAlt(access, senderId, chatId, (msg.key as any).remoteJidAlt)
   }
+  // Status posts and unconfigured groups: kept in the archive and shown on the
+  // TV, nothing else. Never the agent, digest, urgent alert or model, and
+  // nothing goes back to WhatsApp (no typing, ack or read receipt).
+  const passive = passiveKind(chatId, { assistantMode: isAssistantMode(), groupConfigured: !!access.groups[chatId] })
+  if (passive) {
+    if (!isAssistantMode()) return
+    if (assistantStore?.isSpam(senderId, chatId)) return
+    if (passive === 'group') recordUnknownGroup(chatId, senderId, msg.pushName ? sanitizeDisplayName(msg.pushName) : '')
+    const text = passiveText(msg)
+    if (text === null) return
+    archivePassive(msg, text, 'in')
+    const who = msg.pushName ? sanitizeDisplayName(msg.pushName) : senderId.split('@')[0]
+    if (passive === 'status') tvFeed.status({ id: senderId, name: who, text })
+    else tvFeed.group({ id: chatId, name: getChatName(chatId) || chatId.split('@')[0], who, text })
+    return
+  }
+
   const result = gate(senderId, chatId, isGroup, mentions, access)
 
   if (result === 'drop') {
@@ -2108,6 +2133,36 @@ function maybeLogUnknownGroup(chatId: string, senderId: string, pushName: string
 // Lightweight text extraction for history backfill — text/caption only,
 // without touching the network. Mirrors the surface of extractMessage()
 // without its media-download side effects.
+/** Text of a message that is only archived: no media download. null = nothing to keep. */
+function passiveText(msg: any): string | null {
+  let m = msg?.message
+  for (let i = 0; i < 4 && m; i++) {
+    const inner = m.ephemeralMessage?.message ?? m.viewOnceMessage?.message ?? m.viewOnceMessageV2?.message
+      ?? m.documentWithCaptionMessage?.message ?? m.groupStatusMessageV2?.message
+    if (!inner) break
+    m = inner
+  }
+  if (!m) return null
+  const text = extractHistoricalText(m)
+  if (text !== null) return text
+  const rest = Object.keys(m).filter((k) => !['protocolMessage', 'senderKeyDistributionMessage', 'messageContextInfo', 'reactionMessage'].includes(k))
+  return rest.length ? '[Message]' : null
+}
+
+function archivePassive(msg: any, text: string, direction: 'in' | 'out'): void {
+  indexMessage({
+    id: msg.key.id,
+    chat_id: msg.key.remoteJid,
+    sender_id: direction === 'out' ? null : (msg.key.participant || msg.key.remoteJid),
+    push_name: direction === 'out' ? null : (msg.pushName ?? null),
+    ts: Math.floor(Number(msg.messageTimestamp) || Date.now() / 1000),
+    direction,
+    text,
+    meta: { archived_only: 'true' },
+    raw_message: msg,
+  })
+}
+
 function extractHistoricalText(m: any): string | null {
   if (!m) return null
   if (typeof m.conversation === 'string' && m.conversation) return m.conversation
@@ -3476,7 +3531,7 @@ async function runBrain(job: BrainJob): Promise<void> {
   if ((cfg.brain as BrainConfig | undefined)?.historyScope === 'all') {
     const q = relatedQuery(job.content)
     if (q) {
-      const skip = new Set([job.chatId, ...selfJids()])
+      const skip = new Set([job.chatId, 'status@broadcast', ...selfJids()])
       try {
         related = searchMessages({ query: q, limit: 20 } as any)
           .filter((m) => !skip.has(m.chat_id) && m.text)
@@ -3543,11 +3598,30 @@ function ownerMessageParts(msg: any): { text: string | null; reaction: string | 
 }
 
 /**
+ * What the owner writes from his phone, kept so the archive shows both sides.
+ * Not the self-chat (commands and prompts), not status posts, and not a
+ * message the plugin sent and already indexed.
+ */
+function archiveOwnMessage(msg: any): void {
+  try {
+    const chatId = msg?.key?.remoteJid
+    const id = msg?.key?.id
+    if (!isAssistantMode() || !chatId || !id || chatId === 'status@broadcast') return
+    const self = selfJids()
+    if (!self.length || matchesBot(chatId) || assistantIds.has(id)) return
+    if (getMessageText(id, [chatId]) !== null) return
+    const text = passiveText(msg)
+    if (text !== null) archivePassive(msg, text, 'out')
+  } catch (err) { syslog(`own message not archived: ${err}`) }
+}
+
+/**
  * A fromMe message: decide whether the owner wrote it in his self-chat, and if
  * so whether it decides a draft. Every other fromMe message is dropped as
  * before — the owner's own chats never reach the agent.
  */
 async function handleFromMe(msg: any): Promise<void> {
+  archiveOwnMessage(msg)
   const verdict = classifySelfChat({
     fromMe: true,
     remoteJid: msg.key?.remoteJid,

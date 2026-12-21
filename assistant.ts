@@ -420,3 +420,21 @@ export class AssistantStore {
     return this.db.prepare(`DELETE FROM assistant_digest WHERE ts < ?`).run(this.now() - olderThanSec).changes
   }
 }
+
+// ---------------------------------------------------------------------------
+// Messages that are only kept and shown, never answered
+// ---------------------------------------------------------------------------
+
+/**
+ * In assistant mode some inbound messages are archived and shown on the TV but
+ * never reach the agent, the digest, the urgent alert or the model:
+ *  - 'status': WhatsApp status posts (they arrive as chat "status@broadcast");
+ *  - 'group': groups the owner has not configured. Configured groups keep
+ *    their own rules (allowFrom, requireMention) and are not touched here.
+ * null = handle the message the normal way.
+ */
+export function passiveKind(chatId: string, o: { assistantMode: boolean; groupConfigured: boolean }): 'status' | 'group' | null {
+  if (chatId === 'status@broadcast') return 'status'
+  if (o.assistantMode && chatId.endsWith('@g.us') && !o.groupConfigured) return 'group'
+  return null
+}

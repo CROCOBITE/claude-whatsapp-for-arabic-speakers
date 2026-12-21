@@ -30,7 +30,7 @@
 | 6.4 | Test on the real Samsung TV | ⏳ | — |
 | 7.1–7.3 | Salma voice, waqf, broadcast sound, Mushaf spelling of «اللَّٰه» | ✅ | [voice-salma.md](../voice-salma.md) · [khataba-voice.md](../khataba-voice.md) |
 | 7.4 | Samples judged by ear | 🔶 spelling 4 chosen; reply samples pending | — |
-| 8.1 | Tests | ✅ 184/184 | `npm test` |
+| 8.1 | Tests | ✅ 194/194 | `npm test` |
 | 8.2 | Run guide | ✅ | [operations.md](../operations.md) |
 | 8.3 | Siri / CarPlay guide | 🔶 | [siri-carplay.md](../siri-carplay.md) |
 | 8.4 | Release on GitHub | 🔶 PR open | — |
@@ -43,6 +43,9 @@
 
 **CR-05 · approved 21 Dec 2026 — the brain reads all chats.** `brain.historyScope: "all"`: besides the same chat's history, the model gets up to 8 related messages from other chats as private context, never to be quoted in a draft. Risk: more messages go to the model provider; the owner accepted it. Inside B0 (effort ≈5).
 طَلَبُ التَّغْيِيرِ CR-05: يَقْرَأُ العَقْلُ الرَّسَائِلَ ذَاتَ الصِّلَةِ مِنْ كُلِّ المُحَادَثَاتِ، سِيَاقًا خَاصًّا لَا يُنْقَلُ إِلَى المُرْسِلِ.
+
+**CR-06 · approved 22 Dec 2026 — groups, status and the mind map.** Unconfigured groups and the owner's own sent messages are archived (they were lost), status posts move to their own section, every TV list scrolls, and a mind map shows today at a glance. Reading only: nothing new is sent. Inside B0 (effort ≈10, risk: more messages are stored on the PC).
+طَلَبُ التَّغْيِيرِ CR-06: حِفْظُ رَسَائِلِ المَجْمُوعَاتِ وَمَا يُرْسِلُهُ المَالِكُ، وَقِسْمٌ لِلْحَالَاتِ، وَتَمْرِيرُ القَوَائِمِ، وَخَرِيطَةٌ ذِهْنِيَّةٌ لِلْيَوْمِ.
 
 **CR-03 · logged 21 Dec 2026 — Android app (.apk), a new baseline after B0.** Not started until B0 is accepted. Open question: WhatsApp runs on the phone itself and the assistant is a linked device, so the app would run on a second phone or tablet, or remote-control the computer.
 طَلَبُ التَّغْيِيرِ CR-03: تَطْبِيقُ «أَنْدْرُويْد»، خَطٌّ جَدِيدٌ بَعْدَ «صِفْر».
