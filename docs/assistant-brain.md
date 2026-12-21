@@ -42,6 +42,22 @@ can never be marked.
 
 ## The brain switch (daemon mode)
 
+### Claude Code as the brain (no API key)
+
+With Claude Code attached, Claude is the brain, on your Claude subscription:
+no key and nothing extra to pay. To spend the least of your limits, start it
+with the small model:
+
+```sh
+claude --model haiku --dangerously-load-development-channels plugin:whatsapp@claude-whatsapp
+```
+
+Haiku handles ordinary messages. For an urgent, long or delicate message the
+plugin's instructions tell it to write that one draft with an Opus helper
+(the Agent tool with model "opus"). Every draft still waits for your 👍.
+
+### The daemon's own brain
+
 With Claude Code attached, Claude is the brain. When the
 [daemon](operations.md) runs alone, the server asks the model you choose:
 
