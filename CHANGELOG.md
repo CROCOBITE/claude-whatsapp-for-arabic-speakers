@@ -6,6 +6,8 @@
 
 - Windows control panel: a read-only **message archive** at `/archive`: all chats and groups with their names, Arabic-aware search (tashkeel, hamza and the article ignored), paging, and export of a chat as an HTML file. Local to the PC.
 - Group and chat names are now stored (`chat_names`) from WhatsApp's chat and group events.
+- Assistant mode now **archives every group message** (index only: no agent turn, no reply in any group). Before, messages from groups not in the allowlist were dropped and never stored.
+- **Status updates, broadcast lists and channels are ignored**: they no longer reach the index, the TV screen or the urgent alerts.
 - Brain: `brain.historyScope: "all"` adds up to 8 related messages from other chats as private context; the prompt forbids quoting them. The Windows installer turns it on once.
 
 ### Personal assistant: TV, voice replies, secretary

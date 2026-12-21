@@ -94,6 +94,7 @@ import {
   HINDI_SPAM_MESSAGE,
   MODE_LABEL,
   formatLists,
+  isNotAChat,
 } from './assistant.js'
 import { resolveBrain, makeComplete, decide, relatedQuery, type BrainConfig, type CompleteFn } from './brain.js'
 import { TvFeed, startTvServer, newTvToken } from './tv.js'
@@ -1606,7 +1607,7 @@ async function connectWhatsAppInner() {
     for (const m of messages) {
       try {
         const k = m?.key
-        if (!k?.id || !k?.remoteJid) continue
+        if (!k?.id || !k?.remoteJid || isNotAChat(k.remoteJid)) continue
         const dir: 'in' | 'out' = k.fromMe ? 'out' : 'in'
         // Don't index a reserved owner-DM access command from history — it's a
         // control message, never conversation content (mirrors the live path
@@ -1694,7 +1695,7 @@ async function connectWhatsAppInner() {
     // his phone while this device is linked); everything else stays notify-only.
     if (type === 'append') {
       await forEachIsolated(messages, async (msg) => {
-        if (msg.message && msg.key.fromMe) await handleFromMe(msg)
+        if (msg.message && msg.key.fromMe && !isNotAChat(msg.key.remoteJid)) await handleFromMe(msg)
       }, (err) => syslog(`self-chat decision failed: ${err}`))
     }
     if (type !== 'notify') return
@@ -1703,6 +1704,9 @@ async function connectWhatsAppInner() {
     // rest of the batch is still processed.
     await forEachIsolated(messages, async (msg) => {
       if (!msg.message) return
+      // Status updates, broadcast lists and channels are not conversations:
+      // never indexed, never on the TV, never an urgent alert.
+      if (isNotAChat(msg.key.remoteJid)) return
       // fromMe never reaches the agent; handleFromMe only decides drafts.
       if (msg.key.fromMe) await handleFromMe(msg)
       if (msg.key.fromMe) return
@@ -1766,6 +1770,10 @@ async function handleInbound(msg: proto.IWebMessageInfo) {
     if (isGroup && !loadAccess().groups[chatId]) {
       maybeLogUnknownGroup(chatId, senderId, msg.pushName || '')
     }
+    // Assistant mode keeps every group message in the archive (search, TV
+    // digest context, the brain's related messages) but never answers in a
+    // group: index only, no agent turn, no reply.
+    if (isGroup && access.dmPolicy === 'assistant') archiveGroupMessage(msg, chatId, senderId, pushName, messageId)
     return
   }
 
@@ -2539,6 +2547,31 @@ async function extractMessage(msg: proto.IWebMessageInfo): Promise<{ text: strin
 // logged, so search, export and the owner's review see it, but nothing is sent
 // back and the agent gets no turn for it. Text only: media from strangers is
 // not downloaded (it is described by type instead).
+/** Index a group message without delivering it (assistant mode). */
+function archiveGroupMessage(msg: proto.IWebMessageInfo, chatId: string, senderId: string, pushName: string, messageId: string) {
+  const raw = rawInboundText(msg)
+  const media = findMediaNode(msg.message)
+  const meta: Record<string, string> = { archived_only: 'true' }
+  if (media) meta.attachment_kind = media.type
+  const text = raw || (media ? `[${media.type}]` : '')
+  if (!text) return // reactions, receipts and protocol messages
+  try {
+    indexMessage({
+      id: messageId,
+      chat_id: chatId,
+      sender_id: senderId,
+      push_name: pushName,
+      ts: Math.floor((msg.messageTimestamp as number) || Date.now() / 1000),
+      direction: 'in',
+      text,
+      meta,
+      raw_message: msg,
+    })
+  } catch (err) {
+    syslog(`archive of group message ${messageId} failed: ${err}`)
+  }
+}
+
 async function holdInbound(msg: proto.IWebMessageInfo, chatId: string, senderId: string, pushName: string, messageId: string) {
   const raw = rawInboundText(msg)
   const media = findMediaNode(msg.message)

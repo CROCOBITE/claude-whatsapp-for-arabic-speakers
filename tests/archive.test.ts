@@ -93,3 +93,9 @@ test('archive: query normalizer matches arabic-normalize.ts', () => {
   for (const t of ['الاجْتِمَاعُ', 'مدرسة', 'إلى المستشفى', 'وَالطَّالِبُ', 'Meeting 5%', 'سُؤَال لِلْمُدِير'])
     assert.equal(normalizeArabicQuery(t), normalizeArabic(t), t)
 })
+
+test('statuses, broadcast lists and channels are not chats', async () => {
+  const { isNotAChat } = await import('../assistant.ts')
+  for (const j of ['status@broadcast', '1234@broadcast', '1203@newsletter', '', null, undefined]) assert.equal(isNotAChat(j as any), true, String(j))
+  for (const j of ['2010@s.whatsapp.net', '1203@g.us', '99@lid']) assert.equal(isNotAChat(j), false, j)
+})

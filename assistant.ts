@@ -9,6 +9,16 @@ import { normalizeArabic } from './arabic-normalize.ts'
 
 type Database = any
 
+/**
+ * Status updates (status@broadcast), broadcast lists (@broadcast) and
+ * channels (@newsletter) are not conversations: the assistant never indexes,
+ * shows, ranks or answers them.
+ */
+export function isNotAChat(jid: string | null | undefined): boolean {
+  if (!jid) return true
+  return jid === 'status@broadcast' || jid.endsWith('@broadcast') || jid.endsWith('@newsletter')
+}
+
 // ---------------------------------------------------------------------------
 // The spam message (approved by the owner: firm, no threats, nothing untrue)
 // ---------------------------------------------------------------------------

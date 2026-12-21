@@ -56,6 +56,9 @@ Run these in order. Use the **second number** first (ban risk), then your own nu
 | # | Test (EN) | الاخْتِبَارُ (AR) | Pass when |
 |---|---|---|---|
 | T1 | Install `Salma-Assistant-Setup.exe` (or `node daemon.mjs --dir <agent-folder>`), link with the pairing code or QR | رَبْطُ الرَّقْمِ وَمَسْحُ الرَّمْزِ | Connected, survives closing Claude Code — **✅ passed 21 Dec 2026** (Windows installer; first pairing code was rejected, fixed in `a55a249`) |
+| T1b | Connection check (read-only counts) | فَحْصُ الاتِّصَالِ | **✅ passed 22 Dec 2026, with findings:** connected; 37 groups and 360 other chats in the store, inbound count grows. Findings: new group messages were not stored (dropped by the gate as unknown groups) and status updates were treated as messages (TV, urgent alerts). Fixed in this PR; re-test after the new build |
+| T1c | Archive page (`/archive`) | أَرْشِيفُ الرَّسَائِلِ | Pending: the new build was downloading |
+| T1d | `brain.historyScope: "all"` in config.json | العَقْلُ يَقْرَأُ كُلَّ المُحَادَثَاتِ | Pending: set by the new build on first start |
 | T2 | A friend messages you; a draft arrives in your self-chat | يُرَاسِلُكَ صَدِيقٌ فَتَصِلُكَ مُسَوَّدَةٌ | Draft with a code; nothing sent to the friend |
 | T3 | 👍 the draft | تَضَعُ 👍 | Friend receives the text once |
 | T4 | Let the assistant's own message sit in the self-chat | رِسَالَةُ المُسَاعِدِ وَحْدَهَا | It never approves itself |
