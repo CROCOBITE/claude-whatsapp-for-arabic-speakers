@@ -1,5 +1,7 @@
 # TV screen
 
+> On a phone? Step-by-step guide: [phone.md](phone.md)
+
 A read-only page for the TVs at home (Samsung Tizen and Android TV, 52" and
 30", Full HD). It shows what the assistant sees and what waits for your
 approval. It **cannot** send, approve, reject or block anything — those stay on
