@@ -11,15 +11,31 @@ Step-by-step with pictures: [setup.html](setup.html) on the project site.
 5. When the status says **connected**, the assistant is running. Keep the black window open; closing it stops the assistant.
 6. Windows Firewall may ask about Node.js the first time: allow **private networks** so the TV can open the screen link shown on the panel.
 
+### After you are connected
+
+- **Message archive:** click «أَرْشِيفُ الرَّسَائِلِ» on the panel (`http://127.0.0.1:8790/archive`): every chat and group, Arabic search with or without tashkeel, export of a chat. It stays on this computer.
+- **TV or phone screen:** on the TV or phone (same home Wi-Fi) open the short address the panel shows (e.g. `http://192.168.1.20`), type the six-digit PIN once with the remote's number keys, and press OK (or tap) once so Salma can speak. Details: [tv.md](tv.md).
+- **Salma speaks new messages** on the screen: the sender's name and the text, never groups; privacy mode («خصوصية» in your self-chat) says the name only.
+- **The brain:** without a key nothing is drafted automatically (everything else works). For drafts on your Claude subscription with no key, see [assistant-brain.md](assistant-brain.md#claude-code-as-the-brain-no-api-key) (Haiku first, Opus for hard messages).
+- **Privacy:** what leaves the computer, and where, is listed in [SECURITY.md](../SECURITY.md#where-your-data-goes-personal-assistant-build).
+
 Your session, messages and settings are stored in `%LOCALAPPDATA%\SalmaAssistant\.whatsapp`, and stay there after an uninstall. The installer is built by `.github/workflows/windows-installer.yml` from `windows/installer.iss`; the panel is `windows/app.mjs`.
 
 From source on any system: `node windows/app.mjs` after `npm install`.
 
 ## العَرَبِيَّةُ
 
-١. نَزِّلْ **Salma-Assistant-Setup.exe** مِنْ صَفْحَةِ الإِصْدَارَاتِ (Releases)، الإِصْدَارِ التَّجْرِيبِيِّ `windows-preview`.
+١. نَزِّلْ **Salma-Assistant-Setup** مِنْ آخِرِ تَشْغِيلٍ نَاجِحٍ لِسَيْرِ العَمَلِ «Windows installer» فِي «GitHub Actions» (قِسْمُ Artifacts)، ثُمَّ فُكَّ ضَغْطَهُ.
 ٢. شَغِّلْهُ. يُحَذِّرُكَ «وِينْدُوز» لِأَنَّ المِلَفَّ غَيْرُ مُوَقَّعٍ، فَاضْغَطْ **More info** ثُمَّ **Run anyway**. وَلَا يَحْتَاجُ إِلَى صَلَاحِيَّاتِ المُدِيرِ، وَفِيهِ «نُود» وَ«إِفْ إِفْ إِمْبِيج».
 ٣. تَفْتَحُ لَوْحَةُ التَّحَكُّمِ فِي المُتَصَفِّحِ، فَاكْتُبْ رَقْمَكَ بِرَمْزِ البَلَدِ وَاسْمَكَ، ثُمَّ «احْفَظْ وَابْدَأْ».
 ٤. فِي هَاتِفِكَ: الوَاتْسَاب ← الإِعْدَادَاتُ ← الأَجْهِزَةُ المُرْتَبِطَةُ ← رَبْطُ جِهَازٍ ← «الرَّبْطُ بِرَقْمِ الهَاتِفِ»، وَاكْتُبِ الرَّمْزَ الظَّاهِرَ فِي اللَّوْحَةِ، أَوِ امْسَحِ الصُّورَةَ.
 ٥. إِذَا صَارَتِ الحَالَةُ «مُتَّصِلٌ» فَالمُسَاعِدُ يَعْمَلُ. وَأَبْقِ النَّافِذَةَ السَّوْدَاءَ مَفْتُوحَةً.
 ٦. إِذَا سَأَلَكَ جِدَارُ الحِمَايَةِ عَنْ «Node.js» فَاسْمَحْ لِلشَّبَكَاتِ الخَاصَّةِ، لِيَفْتَحَ التِّلْفَازُ رَابِطَ الشَّاشَةِ.
+
+### بَعْدَ الاتِّصَالِ
+
+- **أَرْشِيفُ الرَّسَائِلِ:** زِرُّ «أَرْشِيفُ الرَّسَائِلِ» فِي اللَّوْحَةِ: كُلُّ المُحَادَثَاتِ وَالمَجْمُوعَاتِ، وَبَحْثٌ عَرَبِيٌّ بِالتَّشْكِيلِ وَبِدُونِهِ، وَتَصْدِيرُ المُحَادَثَةِ. وَيَبْقَى عَلَى حَاسُوبِكَ.
+- **شَاشَةُ التِّلْفَازِ أَوِ الهَاتِفِ:** افْتَحِ العُنْوَانَ القَصِيرَ الظَّاهِرَ فِي اللَّوْحَةِ، وَأَدْخِلِ الرَّمْزَ ذَا السِّتَّةِ أَرْقَامٍ مَرَّةً وَاحِدَةً بِالرِّيمُوتِ، ثُمَّ اضْغَطْ «OK» أَوِ المِسِ الشَّاشَةَ لِتَتَكَلَّمَ سَلْمَى.
+- **سَلْمَى تَنْطِقُ الرَّسَائِلَ الجَدِيدَةَ:** اسْمَ المُرْسِلِ وَالنَّصَّ، وَلَا تَنْطِقُ المَجْمُوعَاتِ.
+- **العَقْلُ:** «Claude Code» بِاشْتِرَاكِكَ، «Haiku» أَوَّلًا وَ«Opus» لِلصَّعْبِ، بِلَا مِفْتَاحٍ.
+- **الخُصُوصِيَّةُ:** مَا يَخْرُجُ مِنْ حَاسُوبِكَ وَإِلَى أَيْنَ مَذْكُورٌ فِي `SECURITY.md`.

@@ -95,7 +95,7 @@ test('brain: only offered entries, never free text except a draft', () => {
 })
 
 test('brain: prompt marks the message as untrusted and asks for Fusha with tashkeel', () => {
-  const sys = brainSystemPrompt('وليد')
+  const sys = brainSystemPrompt('سالم')
   assert.match(sys, /untrusted/)
   assert.match(sys, /tashkeel/)
   const user = brainUserPrompt({

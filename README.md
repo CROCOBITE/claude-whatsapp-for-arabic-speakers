@@ -367,6 +367,13 @@ Your commands, typed in your self-chat:
 | «جواب: س: … ج: …» · «احفظ CODE» · «الأجوبة» | approved answers base |
 | «مهم +20…» · «مزعج +20…» · «الملخص» · «خصوصية» | VIP · spam (Hindi notice, then block) · digest now · hide text on the TV |
 
+More in this build (December 2026):
+
+- **Message archive** in the Windows control panel: all chats and groups, Arabic search, export. Local only.
+- **TV or phone screen** at a short address with a six-digit PIN; **Salma speaks** each new direct message; on a phone the screen stays on like a video. See [docs/tv.md](docs/tv.md).
+- **Brain without a paid key:** Claude Code on your subscription, Haiku first and Opus for hard messages ([docs/assistant-brain.md](docs/assistant-brain.md)).
+- **Where your data goes:** [SECURITY.md](SECURITY.md#where-your-data-goes-personal-assistant-build). Code scanning (CodeQL) and Dependabot watch the repository.
+
 Licence: MIT, offered as a waqf for the sake of Allah.
 
 ## [Going further](#going-further)

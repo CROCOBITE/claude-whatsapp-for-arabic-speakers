@@ -215,6 +215,11 @@ const server = http.createServer(async (req, res) => {
   if (req.headers.host !== `127.0.0.1:${PORT}`) return send(res, 403, 'text/plain', 'forbidden')
   const u = new URL(req.url, URL_)
   if (req.method === 'POST' && req.headers['x-salma'] !== '1') return send(res, 403, 'text/plain', 'forbidden')
+  // A web page in another tab must not read the archive: browsers mark such
+  // requests Sec-Fetch-Site: cross-site (or same-site); this panel's own
+  // pages send same-origin, and a typed address sends none.
+  const site = req.headers['sec-fetch-site']
+  if (site && site !== 'same-origin' && site !== 'none') return send(res, 403, 'text/plain', 'forbidden')
   if (req.method === 'GET' && u.pathname === '/') return send(res, 200, 'text/html; charset=utf-8', page)
   if (req.method === 'GET' && u.pathname === '/api/state') return send(res, 200, 'application/json', JSON.stringify(state()))
   if (req.method === 'GET' && u.pathname === '/archive') return send(res, 200, 'text/html; charset=utf-8', archivePage)

@@ -6,16 +6,36 @@ claude-whatsapp is a local-first plugin for Claude Code. It runs entirely on the
 
 If you find a security issue in this plugin, please report it via:
 
-- **GitHub Security Advisories** (preferred): https://github.com/crisandrews/claude-whatsapp/security/advisories/new — opens a private channel with the maintainer.
-- **GitHub Issues**: https://github.com/crisandrews/claude-whatsapp/issues — for non-sensitive reports, or as a fallback if the security advisory flow is unavailable. Please prefix the title with `[security]` and avoid posting exploit details in the issue body until a fix is available.
+- **GitHub Security Advisories** (preferred): https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/security/advisories/new — opens a private channel with the maintainer.
+- **GitHub Issues**: https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/issues — for non-sensitive reports, or as a fallback if the security advisory flow is unavailable. Please prefix the title with `[security]` and avoid posting exploit details in the issue body until a fix is available.
 
 Please give the maintainer a reasonable window to respond (target: first acknowledgement within 7 days, fix or mitigation within 30 days for high-severity issues) before public disclosure.
+
+## Where your data goes (personal assistant build)
+
+Everything stays on your computer unless listed here.
+
+| What | Where it goes | Who can see it |
+| --- | --- | --- |
+| WhatsApp session, messages, archive (`.whatsapp/`) | Your computer only (SQLite and logs) | You, and anyone with access to your Windows account |
+| Control panel and archive (`127.0.0.1:8790`) | This computer only | Requests from other devices, other sites in your browser (`Sec-Fetch-Site: cross-site`) and wrong `Host` headers are refused |
+| TV / phone screen (port 8787, and 80 when free) | Your home network | Only private addresses (192.168.x, 10.x, 172.16–31.x, link-local); a device needs the full link or the six-digit PIN (5 wrong tries per 10 minutes lock it) |
+| Salma's voice | Microsoft's Edge speech service (`speech.platform.bing.com`) | The text being spoken |
+| The brain (drafts) | The model you choose: Claude Code on your subscription, or a provider key | The new message, the chat's recent history and, with `historyScope: "all"`, up to 8 related messages from other chats |
+| Code, docs, installers | Public GitHub repository | Everyone: never commit phone numbers, names, keys or `.whatsapp/` |
+
+Plain HTTP on the home network means someone on the same Wi-Fi who can sniff
+traffic could read the screen. Do not open these ports on your router, and do
+not run the screen on networks you do not trust.
+
+Automated checks: CodeQL code scanning (`.github/workflows/codeql.yml`) and
+Dependabot (`.github/dependabot.yml`) report to the repository's Security tab.
 
 ## What's in scope
 
 The code in this repository:
 
-- `server.ts`, `lib.ts`, `db.ts`, `bootstrap.mjs`, `access-helpers.ts`, `contact-requests.ts`
+- `server.ts`, `lib.ts`, `db.ts`, `bootstrap.mjs`, `access-helpers.ts`, `contact-requests.ts`, `tv.ts`, `brain.ts`, `assistant.ts`, `windows/` (control panel, archive, installer)
 - The `skills/` directory
 - The published `<channel-dir>/*` state contract (`access.json`, `config.json`, `recent-groups.json`, `status.json`, etc.) — bugs that let an attacker bypass access control, read auth credentials from outside the plugin, or exfiltrate state via the channel surface.
 - The MCP tool surface (`reply`, `react`, `edit_message`, `delete_message`, `send_poll`, `download_attachment`, `search_messages`, `fetch_history`, `list_group_senders`, `export_chat`, `get_message_context`, `get_chat_analytics`, `list_chats`, `search_contact`, `forward_message`) — bugs that let untrusted channel input trigger unintended tool calls, file access outside the inbox directory, or other privilege escalation.

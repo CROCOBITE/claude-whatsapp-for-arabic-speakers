@@ -266,3 +266,18 @@ test('tripwire: tv.ts cannot reach WhatsApp', () => {
   const src = fs.readFileSync(new URL('../tv.ts', import.meta.url), 'utf8')
   for (const w of ['sendMessage', 'updateBlockStatus', 'sendPermits', 'proposeDraft', 'decide(', 'baileys']) assert.ok(!src.includes(w), `tv.ts must not mention ${w}`)
 })
+
+test('home network only: public addresses are refused', async () => {
+  const { isHomeAddress } = await import('../tv.ts')
+  for (const a of ['127.0.0.1', '::1', '10.0.0.5', '172.16.0.1', '172.31.255.255', '192.168.1.20', '169.254.3.4', '::ffff:192.168.1.9', 'fd12:3456::1', 'fe80::1'])
+    assert.equal(isHomeAddress(a), true, a)
+  for (const a of ['8.8.8.8', '172.32.0.1', '100.64.0.1', '41.33.1.2', '::ffff:41.33.1.2', '2001:4860::8888', '', undefined])
+    assert.equal(isHomeAddress(a as any), false, String(a))
+  const server = http.createServer(tvHandler({ token: newTvToken(), pin: '123456', snapshot: () => new TvFeed().snapshot(), allowAddress: () => false }))
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()))
+  const port = (server.address() as any).port
+  const status = (p: string) => new Promise<number>((r) => http.get({ host: '127.0.0.1', port, path: p }, (res) => { res.resume(); r(res.statusCode!) }))
+  try {
+    assert.equal(await status('/'), 403, 'not even the PIN page')
+  } finally { server.close() }
+})
