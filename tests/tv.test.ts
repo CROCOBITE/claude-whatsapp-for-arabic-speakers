@@ -255,6 +255,10 @@ test('speech: clips expire and are served only with the key', async () => {
     assert.equal((await get(`/tv/say/../../x.mp3?k=${token}`)).status, 404)
     f.speakOn = false
     assert.deepEqual(f.snapshot().say, [])
+    assert.equal((await get('/tv/keepawake.mp4')).status, 403)
+    const v = await get(`/tv/keepawake.mp4?k=${token}`)
+    assert.equal(v.status, 200)
+    assert.equal(v.type, 'video/mp4')
   } finally { server.close() }
 })
 

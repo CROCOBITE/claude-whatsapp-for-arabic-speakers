@@ -68,6 +68,11 @@ function dayKey(tsMs: number, tz?: string): string {
  * What the TV shows, kept in memory only (a restart starts clean). Message
  * text is clipped; in privacy mode no message text leaves the feed at all.
  */
+// Keep the phone's screen on (CR-08), the way a video player does: a 2-second
+// black 16x16 H.264 clip, muted and looped. Works on plain http, where the
+// Wake Lock API is not offered (it needs https).
+const KEEP_AWAKE_MP4 = Buffer.from('AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMrbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAB9AAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAlV0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAB9AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAAAAAAABAAAAAAHNbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAgABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABeG1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAThzdGJsAAAAuHN0c2QAAAAAAAAAAQAAAKhhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2MC4zMS4xMDIgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAALmF2Y0MBQsAK/+EAFmdCwArZHsBEAAADAAQAAAMACDxImSABAAVoy4PLIAAAABBwYXNwAAAAAQAAAAEAAAAUYnRydAAAAAAAAApAAAAKQAAAABhzdHRzAAAAAAAAAAEAAAACAABAAAAAABRzdHNzAAAAAAAAAAEAAAABAAAAHHN0c2MAAAAAAAAAAQAAAAEAAAACAAAAAQAAABxzdHN6AAAAAAAAAAAAAAACAAAChgAAAAoAAAAUc3RjbwAAAAAAAAABAAADWwAAAGJ1ZHRhAAAAWm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAG1kaXJhcHBsAAAAAAAAAAAAAAAALWlsc3QAAAAlqXRvbwAAAB1kYXRhAAAAAQAAAABMYXZmNjAuMTYuMTAwAAAACGZyZWUAAAKYbWRhdAAAAnAGBf//bNxF6b3m2Ui3lizYINkj7u94MjY0IC0gY29yZSAxNjQgcjMxMDggMzFlMTlmOSAtIEguMjY0L01QRUctNCBBVkMgY29kZWMgLSBDb3B5bGVmdCAyMDAzLTIwMjMgLSBodHRwOi8vd3d3LnZpZGVvbGFuLm9yZy94MjY0Lmh0bWwgLSBvcHRpb25zOiBjYWJhYz0wIHJlZj0zIGRlYmxvY2s9MTowOjAgYW5hbHlzZT0weDE6MHgxMTEgbWU9aGV4IHN1Ym1lPTcgcHN5PTEgcHN5X3JkPTEuMDA6MC4wMCBtaXhlZF9yZWY9MSBtZV9yYW5nZT0xNiBjaHJvbWFfbWU9MSB0cmVsbGlzPTEgOHg4ZGN0PTAgY3FtPTAgZGVhZHpvbmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9LTIgdGhyZWFkcz0xIGxvb2thaGVhZF90aHJlYWRzPTEgc2xpY2VkX3RocmVhZHM9MCBucj0wIGRlY2ltYXRlPTEgaW50ZXJsYWNlZD0wIGJsdXJheV9jb21wYXQ9MCBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MCB3ZWlnaHRwPTAga2V5aW50PTI1MCBrZXlpbnRfbWluPTEgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD00MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAAOZYiEBb///w9FAAFPf4AAAAAGQZo4CvqA', 'base64')
+
 // ---------------------------------------------------------------------------
 // Spoken notices (CR-07): MP3 clips in memory, a few minutes long-lived.
 // ---------------------------------------------------------------------------
@@ -318,6 +323,7 @@ footer{margin-top:28px;padding:16px 28px;border-radius:20px}
 #ux{margin:40px 0;max-width:1500px;font-family:Amiri,serif;font-size:72px;line-height:1.7;background:rgba(255,255,255,0.04);border:2px solid rgba(244,63,94,0.5);border-radius:32px;padding:40px 64px}
 #ur{font-size:30px;color:#fbbf24}
 #uf{font-size:26px;color:#94a3b8;margin-top:24px}
+#rot{position:fixed;top:0;left:0;right:0;padding:10px;text-align:center;background:#fbbf24;color:#06080c;font:700 18px Cairo,Tahoma,sans-serif;z-index:9;display:none}
 #snd{position:absolute;top:120px;left:50%;transform:translateX(-50%);font-size:30px;padding:14px 28px;border-radius:999px;background:rgba(212,175,55,.92);color:#06080c;font-weight:700;display:none;z-index:5}
 #lost{position:absolute;bottom:16px;left:56px;font-size:22px;color:#fb7185;display:none}
 ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;max-height:82px;white-space:nowrap;text-overflow:ellipsis}#dtext{font-size:48px;line-height:1.7}#rt{font-size:28px}` : ''}
@@ -325,6 +331,7 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
 </style>
 </head>
 <body>
+<div id="rot">📱↻ اقْلِبِ الهَاتِفَ بِالعَرْضِ</div>
 <div id="stage">
   <header class="row">
     <div class="row">
@@ -374,7 +381,7 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     <div id="ur"></div>
     <div id="uf">تَعُودُ الشَّاشَةُ إِلَى وَضْعِهَا بَعْدَ دَقِيقَةٍ — لَا يُرْسَلُ شَيْءٌ إِلَّا بِإِذْنِكَ.</div>
   </div>
-  <div id="snd">🔊 اضْغَطْ «OK» فِي الرِّيمُوتِ مَرَّةً لِيَعْمَلَ صَوْتُ سَلْمَى</div>
+  <div id="snd">🔊 اضْغَطْ «OK» أَوِ المِسِ الشَّاشَةَ مَرَّةً: يَعْمَلُ صَوْتُ سَلْمَى وَتَبْقَى الشَّاشَةُ مُضَاءَةً</div>
   <div id="lost">انْقَطَعَ الِاتِّصَالُ بِالمُسَاعِدِ — نُحَاوِلُ مِنْ جَدِيدٍ…</div>
 </div>
 <script>
@@ -391,6 +398,7 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
     var st = $('stage'), x = (window.innerWidth - 1920 * s) / 2, y = (window.innerHeight - 1080 * s) / 2;
     st.style.transform = st.style.webkitTransform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
+    $('rot').style.display = window.innerHeight > window.innerWidth * 1.1 ? 'block' : 'none';
   }
   function tick() {
     var d = new Date();
@@ -416,11 +424,31 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     if (p && p.then) p.then(null, function () { playing = false; soundOn = false; $('snd').style.display = 'block'; });
   }
   au.onended = au.onerror = function () { playing = false; sayNext(); };
-  function enableSound() { if (soundOn) return; soundOn = true; $('snd').style.display = 'none'; sayNext(); }
+  // Keep the screen on: Wake Lock where offered (https), else a muted looping
+  // video, which phones treat like a playing video and do not dim.
+  var awake = false, vid = null;
+  function wake() { try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(null, function () {}); } catch (e) {} }
+  function keepAwake() {
+    wake();
+    if (!vid) {
+      vid = document.createElement('video');
+      vid.muted = true; vid.loop = true;
+      vid.setAttribute('muted', ''); vid.setAttribute('playsinline', ''); vid.setAttribute('webkit-playsinline', '');
+      vid.style.cssText = 'position:fixed;width:2px;height:2px;opacity:0.01;bottom:0;right:0;pointer-events:none';
+      vid.src = 'keepawake.mp4?k=' + encodeURIComponent(key);
+      document.body.appendChild(vid);
+    }
+    var p = vid.play(); if (p && p.then) p.then(null, function () {});
+    awake = true;
+  }
+  document.addEventListener('visibilitychange', function () { if (awake && !document.hidden) keepAwake(); }, false);
+  function enableSound() { keepAwake(); if (soundOn) return; soundOn = true; $('snd').style.display = 'none'; sayNext(); }
   document.addEventListener('keydown', enableSound, false);
   document.addEventListener('click', enableSound, false);
+  document.addEventListener('touchend', enableSound, false);
+  $('snd').style.display = 'block';
   function hear(s) {
-    if (!s.speak) { $('snd').style.display = 'none'; sayQ = []; return; }
+    if (!s.speak) { sayQ = []; return; }
     if (!soundOn) $('snd').style.display = 'block';
     var ids = s.say || [], i, from = 0;
     if (said === null) { said = ids.length ? ids[ids.length - 1] : ''; return; } // do not replay old clips on load
@@ -626,6 +654,10 @@ export function tvHandler(opts: Omit<TvServerOptions, 'port' | 'host'>): http.Re
       if (url.pathname === '/tv') { res.writeHead(302, { ...SECURITY_HEADERS, Location: `/tv/${url.search}` }); res.end(); return }
       res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'text/html; charset=utf-8' })
       res.end(req.method === 'HEAD' ? undefined : tvPage({ big: url.searchParams.get('big') === '1' })); return
+    }
+    if (url.pathname === '/tv/keepawake.mp4') {
+      res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'video/mp4', 'Content-Length': String(KEEP_AWAKE_MP4.length) })
+      res.end(req.method === 'HEAD' ? undefined : KEEP_AWAKE_MP4); return
     }
     const clip = /^\/tv\/say\/([a-f0-9]{12})\.mp3$/.exec(url.pathname)
     if (clip) {

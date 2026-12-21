@@ -78,6 +78,14 @@ press **OK** on the remote once. Clips stay in memory for ten minutes.
 The voice is the same as voice replies (`"voice"` in config.json, free Edge
 voice by default; it needs the internet and ffmpeg).
 
+## On a phone instead of the TV
+
+Open the same short address on the phone's browser (same home Wi-Fi) and type
+the PIN. Turn the phone sideways. Tap the screen once: Salma's voice is on and
+the screen **stays on** like a playing video (a tiny muted looping clip; the
+Wake Lock API is used too where the browser offers it). Keep the phone on its
+charger.
+
 ## Privacy mode
 
 Send **خصوصية** (or `privacy`) in your self-chat to hide all message text on the

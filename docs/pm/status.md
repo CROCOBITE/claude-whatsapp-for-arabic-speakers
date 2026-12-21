@@ -50,6 +50,9 @@
 **CR-07 · approved 22 Dec 2026 — Salma speaks on the TV.** Every new direct message is said in Salma's voice on the TV, the sender's name and the text (owner's choice: every message, name + text); urgent ones are announced as urgent; groups are never spoken; privacy mode says the name only. `tv.speak`: all / urgent / off. One OK press on the remote enables sound. Inside B0 (effort ≈8, risk low).
 طَلَبُ التَّغْيِيرِ CR-07: سَلْمَى تَنْطِقُ الرَّسَائِلَ الجَدِيدَةَ عَلَى التِّلْفَازِ، الاسْمَ وَالنَّصَّ، إِلَّا المَجْمُوعَاتِ.
 
+**CR-08 · approved 22 Dec 2026 — the screen on a phone.** The same page opens on the owner's phone (short address + PIN) and keeps the screen on like a video player after one tap; a hint asks to turn the phone sideways. Inside B0 (effort ≈3).
+طَلَبُ التَّغْيِيرِ CR-08: الشَّاشَةُ عَلَى الهَاتِفِ، وَتَبْقَى مُضَاءَةً كَمَا فِي «يُوتْيُوب».
+
 **CR-03 · logged 21 Dec 2026 — Android app (.apk), a new baseline after B0.** Not started until B0 is accepted. Open question: WhatsApp runs on the phone itself and the assistant is a linked device, so the app would run on a second phone or tablet, or remote-control the computer.
 طَلَبُ التَّغْيِيرِ CR-03: تَطْبِيقُ «أَنْدْرُويْد»، خَطٌّ جَدِيدٌ بَعْدَ «صِفْر».
 
