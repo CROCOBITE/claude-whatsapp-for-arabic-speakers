@@ -172,6 +172,21 @@ export function newTvToken(): string {
   return crypto.randomBytes(18).toString('base64url')
 }
 
+/** Six digits, typed once on the TV with the remote's number keys. */
+export function newTvPin(): string {
+  return String(crypto.randomInt(0, 1_000_000)).padStart(6, '0')
+}
+
+/** The tvk cookie the TV keeps after a correct PIN. */
+export function cookieToken(header: string | undefined): string | null {
+  if (!header) return null
+  for (const part of header.split(';')) {
+    const i = part.indexOf('=')
+    if (i > 0 && part.slice(0, i).trim() === 'tvk') return decodeURIComponent(part.slice(i + 1).trim())
+  }
+  return null
+}
+
 export function tokenOk(given: string | null | undefined, expected: string): boolean {
   if (!given || !expected) return false
   const a = Buffer.from(given)
@@ -402,6 +417,65 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
 }
 
 // ---------------------------------------------------------------------------
+// PIN page: a TV with no keyboard opens the short address and types six
+// digits with the remote (number keys, or arrows and OK on the keypad).
+// ES5 only, like the screen itself.
+// ---------------------------------------------------------------------------
+
+export function pinPage(opts: { bad?: boolean; locked?: boolean } = {}): string {
+  const msg = opts.locked
+    ? 'مُحَاوَلَاتٌ كَثِيرَةٌ. انْتَظِرْ عَشْرَ دَقَائِقَ.'
+    : opts.bad ? 'الرَّمْزُ غَيْرُ صَحِيحٍ، أَعِدِ المُحَاوَلَةَ.' : 'اكْتُبِ الرَّمْزَ المَعْرُوضَ فِي لَوْحَةِ التَّحَكُّمِ عَلَى الحَاسُوبِ.'
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✓']
+  return `<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شَاشَةُ سَلْمَى</title>
+<style>
+html,body{margin:0;height:100%;background:#06080c;color:#f1f5f9;font-family:"Noto Naskh Arabic",Tahoma,sans-serif}
+.w{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%;padding:2vh 0}
+h1{color:#fbbf24;font-size:5vh;margin:0 0 1vh}
+p{font-size:3vh;margin:0 0 3vh;color:${opts.bad || opts.locked ? '#f43f5e' : '#94a3b8'}}
+#d{direction:ltr;font-family:Consolas,monospace;font-size:9vh;letter-spacing:2vh;color:#fbbf24;min-height:11vh;margin-bottom:3vh}
+.k{display:table;direction:ltr}
+.r{display:table-row}
+button{display:table-cell;width:16vh;height:11vh;margin:1vh;font-size:6vh;background:rgba(255,255,255,.06);color:#f1f5f9;border:.4vh solid rgba(212,175,55,.3);border-radius:2vh}
+button:focus{outline:none;border-color:#fbbf24;background:rgba(212,175,55,.3)}
+</style></head><body><div class="w">
+<h1>شَاشَةُ سَلْمَى</h1><p>${msg}</p>
+<div id="d">______</div>
+<div class="k">${[0, 3, 6, 9].map((r) => `<div class="r">${keys.slice(r, r + 3).map((k) => `<button data-k="${k}">${k}</button>`).join('')}</div>`).join('')}</div>
+</div>
+<script>
+(function () {
+  var v = '', b = document.getElementsByTagName('button'), i;
+  function show() { var s = v; while (s.length < 6) s += '_'; document.getElementById('d').innerHTML = s; }
+  function go() { if (v.length === 6) location.href = '/pin?p=' + v; }
+  function press(k) {
+    if (k === '⌫') v = v.slice(0, -1);
+    else if (k === '✓') go();
+    else if (v.length < 6) { v += k; show(); if (v.length === 6) go(); }
+    show();
+  }
+  for (i = 0; i < b.length; i++) b[i].onclick = function () { press(this.getAttribute('data-k')); };
+  document.onkeydown = function (e) {
+    var c = e.keyCode;
+    if (c >= 48 && c <= 57) { press(String(c - 48)); e.preventDefault(); }
+    else if (c >= 96 && c <= 105) { press(String(c - 96)); e.preventDefault(); }
+    else if (c === 8 || c === 10009 || c === 461) { if (v) { press('⌫'); e.preventDefault(); } }
+    else if (c >= 37 && c <= 40) {
+      var a = document.activeElement, n = 0;
+      for (i = 0; i < b.length; i++) if (b[i] === a) n = i;
+      var dx = c === 37 ? -1 : c === 39 ? 1 : 0, dy = c === 38 ? -3 : c === 40 ? 3 : 0;
+      var m = n + dx + dy; if (m >= 0 && m < b.length) b[m].focus();
+      e.preventDefault();
+    }
+  };
+  b[0].focus(); show();
+})();
+</script></body></html>`
+}
+
+// ---------------------------------------------------------------------------
 // Server: GET only, token required, nothing the TV sends changes anything.
 // ---------------------------------------------------------------------------
 
@@ -409,6 +483,8 @@ export interface TvServerOptions {
   port: number
   host?: string
   token: string
+  /** Six-digit PIN for the short address; without it only the full link works. */
+  pin?: string
   snapshot: () => TvSnapshot
   log?: (s: string) => void
 }
@@ -421,16 +497,47 @@ const SECURITY_HEADERS = {
   'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 }
 
+const PIN_MAX_FAILS = 5
+const PIN_WINDOW_MS = 10 * 60_000
+
 export function tvHandler(opts: Omit<TvServerOptions, 'port' | 'host'>): http.RequestListener {
+  let fails: number[] = [] // wrong PIN times, shared by every client: 5 per 10 minutes
+  const html = (res: http.ServerResponse, code: number, body: string, head = false) => {
+    res.writeHead(code, { ...SECURITY_HEADERS, 'Content-Type': 'text/html; charset=utf-8' }); res.end(head ? undefined : body)
+  }
   return (req, res) => {
     const url = new URL(req.url ?? '/', 'http://tv.local')
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405, { ...SECURITY_HEADERS, Allow: 'GET' }); res.end(); return
     }
-    if (!tokenOk(url.searchParams.get('k'), opts.token)) {
+    const authed = tokenOk(url.searchParams.get('k'), opts.token) || tokenOk(cookieToken(req.headers.cookie), opts.token)
+    if (!authed) {
+      const pin = opts.pin && /^\d{6}$/.test(opts.pin) ? opts.pin : ''
+      const now = Date.now()
+      fails = fails.filter((t) => now - t < PIN_WINDOW_MS)
+      const locked = fails.length >= PIN_MAX_FAILS
+      if (pin && url.pathname === '/pin') {
+        if (locked) return html(res, 429, pinPage({ locked: true }))
+        if (tokenOk(url.searchParams.get('p'), pin)) {
+          fails = []
+          res.writeHead(302, {
+            ...SECURITY_HEADERS,
+            'Set-Cookie': `tvk=${encodeURIComponent(opts.token)}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict`,
+            Location: '/tv/',
+          })
+          res.end(); opts.log?.('tv: a screen was linked with the PIN'); return
+        }
+        fails.push(now)
+        opts.log?.(`tv: wrong PIN (${fails.length}/${PIN_MAX_FAILS} in 10 minutes)`)
+        res.writeHead(302, { ...SECURITY_HEADERS, Location: '/?bad=1' }); res.end(); return
+      }
+      if (pin && (url.pathname === '/' || url.pathname === '/tv' || url.pathname === '/tv/')) {
+        return html(res, 200, pinPage({ bad: url.searchParams.get('bad') === '1', locked }), req.method === 'HEAD')
+      }
       res.writeHead(403, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' })
       res.end('رابط الشاشة غير صحيح'); return
     }
+    if (url.pathname === '/' || url.pathname === '/pin') { res.writeHead(302, { ...SECURITY_HEADERS, Location: '/tv/' }); res.end(); return }
     if (url.pathname === '/tv' || url.pathname === '/tv/') {
       // "/tv" (no slash) would make the page's relative "state" URL point at
       // "/state": send the TV to "/tv/" first.

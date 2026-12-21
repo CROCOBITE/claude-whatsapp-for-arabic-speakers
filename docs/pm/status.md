@@ -44,6 +44,9 @@
 **CR-05 · approved 21 Dec 2026 — the brain reads all chats.** `brain.historyScope: "all"`: besides the same chat's history, the model gets up to 8 related messages from other chats as private context, never to be quoted in a draft. Risk: more messages go to the model provider; the owner accepted it. Inside B0 (effort ≈5).
 طَلَبُ التَّغْيِيرِ CR-05: يَقْرَأُ العَقْلُ الرَّسَائِلَ ذَاتَ الصِّلَةِ مِنْ كُلِّ المُحَادَثَاتِ، سِيَاقًا خَاصًّا لَا يُنْقَلُ إِلَى المُرْسِلِ.
 
+**CR-06 · approved 22 Dec 2026 — short TV address.** The owner could not type the long link with a TV remote. The TV now opens `http://<computer-ip>` (port 80 when free, else 8787) and enters a six-digit PIN from the control panel once; a one-year cookie remembers it. Five wrong PINs in ten minutes lock the PIN. Inside B0 (effort ≈5, risk low).
+طَلَبُ التَّغْيِيرِ CR-06: عُنْوَانٌ قَصِيرٌ لِلتِّلْفَازِ وَرَمْزٌ مِنْ سِتَّةِ أَرْقَامٍ يُكْتَبُ بِالرِّيمُوتِ مَرَّةً وَاحِدَةً.
+
 **CR-03 · logged 21 Dec 2026 — Android app (.apk), a new baseline after B0.** Not started until B0 is accepted. Open question: WhatsApp runs on the phone itself and the assistant is a linked device, so the app would run on a second phone or tablet, or remote-control the computer.
 طَلَبُ التَّغْيِيرِ CR-03: تَطْبِيقُ «أَنْدْرُويْد»، خَطٌّ جَدِيدٌ بَعْدَ «صِفْر».
 

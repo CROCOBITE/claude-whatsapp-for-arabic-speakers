@@ -4,6 +4,7 @@
 
 ### Message archive and wider brain context (CR-04, CR-05)
 
+- **Short TV address (CR-06):** open `http://<computer-ip>` on the TV and type a six-digit PIN once with the remote; a cookie remembers the TV. Port 80 is used when free (8787 otherwise). Five wrong PINs in ten minutes lock the PIN.
 - Windows control panel: a read-only **message archive** at `/archive`: all chats and groups with their names, Arabic-aware search (tashkeel, hamza and the article ignored), paging, and export of a chat as an HTML file. Local to the PC.
 - Group and chat names are now stored (`chat_names`) from WhatsApp's chat and group events.
 - Assistant mode now **archives every group message** (index only: no agent turn, no reply in any group). Before, messages from groups not in the allowlist were dropped and never stored.

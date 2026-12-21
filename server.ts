@@ -97,7 +97,7 @@ import {
   isNotAChat,
 } from './assistant.js'
 import { resolveBrain, makeComplete, decide, relatedQuery, type BrainConfig, type CompleteFn } from './brain.js'
-import { TvFeed, startTvServer, newTvToken } from './tv.js'
+import { TvFeed, startTvServer, newTvToken, newTvPin } from './tv.js'
 import { render as renderKhataba, replyVoiceOptions, type ReplyVoiceConfig } from './voice-khataba.js'
 import { writeRequestEnvelope } from './envelope.js'
 import { buildChannelMeta } from './channel-meta.js'
@@ -478,7 +478,7 @@ interface PluginConfig {
   // {port} turns it on (e.g. 8787); host defaults to 0.0.0.0 so TVs can reach
   // it; timeZone for the times shown. The link carries a secret key kept in
   // tv-token next to config.json.
-  tv?: { port?: number; host?: string; timeZone?: string }
+  tv?: { port?: number; host?: string; timeZone?: string; shortPort?: boolean }
   // How Salma's text writes the word of Majesty: 'mushaf' (default,
   // «اللَّٰهِ»), 'plain' («اللَّهِ»), 'shadda' («اللّه»), 'bare' («الله»)
   // or 'asis'. Pick by ear (docs/voice-salma.md).
@@ -2937,12 +2937,28 @@ async function startTv(): Promise<void> {
     token = newTvToken()
     fs.writeFileSync(tokenFile, token + '\n', { mode: 0o600 })
   }
+  // Short address + PIN (CR-06): a TV with no keyboard types six digits once.
+  const pinFile = path.join(CHANNEL_DIR, 'tv-pin')
+  let pin = ''
+  try { pin = fs.readFileSync(pinFile, 'utf8').trim() } catch {}
+  if (!/^\d{6}$/.test(pin)) {
+    pin = newTvPin()
+    fs.writeFileSync(pinFile, pin + '\n', { mode: 0o600 })
+  }
   const isPending = (code: string): boolean => {
     const d = draftStore?.get(code)
     return !!d && d.status === 'pending' && d.expires_at > Math.floor(Date.now() / 1000)
   }
   try {
-    await startTvServer({ port, host: cfg.host, token, snapshot: () => tvFeed.snapshot(isPending), log: syslog })
+    const tvOpts = { host: cfg.host, token, pin, snapshot: () => tvFeed.snapshot(isPending), log: syslog }
+    await startTvServer({ port, ...tvOpts })
+    // Also the plain address (port 80) when the computer allows it, so the TV
+    // needs only «http://192.168.1.5». Optional: 8787 keeps working.
+    const ports = [port]
+    if (cfg.shortPort !== false && port !== 80) {
+      try { await startTvServer({ port: 80, ...tvOpts }); ports.unshift(80) } catch (err) { syslog(`tv: port 80 not available (${(err as any)?.code ?? err}); using ${port}`) }
+    }
+    try { fs.writeFileSync(path.join(CHANNEL_DIR, 'tv.json'), JSON.stringify({ ports }) + '\n') } catch {}
     const lan = Object.values(os.networkInterfaces()).flat().find((i) => i && i.family === 'IPv4' && !i.internal)?.address ?? 'localhost'
     syslog(`tv: screen ready at http://${lan}:${port}/tv/?k=… (full link in ${tokenFile})`)
     process.stderr.write(`whatsapp channel: TV screen at http://${lan}:${port}/tv/?k=${token}\n`)

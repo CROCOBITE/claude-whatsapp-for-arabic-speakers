@@ -24,6 +24,24 @@ browser) and bookmark it. The secret key after `k=` is kept in `tv-token` next
 to `config.json`; delete that file and restart to make a new one (old links
 stop working).
 
+### The short address (no keyboard needed)
+
+Typing a long link with a TV remote is hard, so there is a short way:
+
+1. On the TV, open just the computer's address, e.g. **`http://192.168.1.20`**
+   (or `http://192.168.1.20:8787` when port 80 is taken; the Windows control
+   panel shows the right one).
+2. Type the **six-digit PIN** shown in the control panel (also in `tv-pin`
+   next to `config.json`) with the remote's number keys, or with the arrows
+   and OK on the on-screen keypad.
+3. The TV keeps a cookie for a year and opens the screen straight away after
+   that. Bookmark the short address.
+
+Five wrong PINs in ten minutes lock the PIN for ten minutes (the full link and
+linked TVs keep working). Delete `tv-pin` and restart for a new PIN; delete
+`tv-token` too to unlink every TV. Set `"tv": { "shortPort": false }` to skip
+port 80.
+
 - `&big=1` at the end of the link: larger text, for the 30" screen.
 - `host` (default `0.0.0.0`): set `"127.0.0.1"` to keep it on this computer only.
 - Ports below 1024 are refused.
@@ -49,7 +67,7 @@ screen (names stay, shortened). Send it again to show text again.
 
 ## Security
 
-- Every request needs the key; without it the server answers 403.
+- Every request needs the key (in the link, or the cookie a correct PIN sets); without it the server answers 403, except the PIN page.
 - GET only: anything else is refused (405). The page has no buttons.
 - Strict Content-Security-Policy, `no-store`, no framing.
 - The page puts message text in with `textContent` only: a stranger's message

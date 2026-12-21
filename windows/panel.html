@@ -59,8 +59,11 @@ ol{padding-inline-start:22px;margin:6px 0} .err{color:var(--bad)} .muted{color:v
       <img class="qr" id="qr" alt="QR">
     </div>
     <div id="tv" hidden>
-      <p>رَابِطُ شَاشَةِ التِّلْفَازِ (اكْتُبْهُ فِي مُتَصَفِّحِ التِّلْفَازِ عَلَى شَبَكَةِ البَيْتِ نَفْسِهَا):</p>
-      <p class="ltr" id="tvurl"></p>
+      <p>شَاشَةُ التِّلْفَازِ: اكْتُبْ هَذَا العُنْوَانَ فِي مُتَصَفِّحِ التِّلْفَازِ عَلَى شَبَكَةِ البَيْتِ نَفْسِهَا:</p>
+      <div class="code" id="tvshort" style="font-size:2rem;letter-spacing:.05em"></div>
+      <p id="tvpinrow">ثُمَّ أَدْخِلْ هَذَا الرَّمْزَ بِأَزْرَارِ الأَرْقَامِ فِي الرِّيمُوتِ (مَرَّةً وَاحِدَةً، يَتَذَكَّرُهُ التِّلْفَازُ بَعْدَهَا):</p>
+      <div class="code" id="tvpin"></div>
+      <details><summary class="muted">الرَّابِطُ الكَامِلُ (لِلنَّسْخِ)</summary><p class="ltr" id="tvurl"></p></details>
     </div>
     <a class="ghost" href="/archive">أَرْشِيفُ الرَّسَائِلِ</a>
     <button class="ghost" id="restart" type="button">أَعِدِ التَّشْغِيلَ</button>
@@ -84,7 +87,7 @@ function show(s){
   $("link").hidden=s.status!=="qr_ready";
   var c=s.pairingCode||"";$("code").textContent=c.length===8?c.slice(0,4)+"-"+c.slice(4):(c||"—");
   if(s.hasQr) $("qr").src="/qr.png?t="+Date.now();
-  $("tv").hidden=!s.tvUrl; $("tvurl").textContent=s.tvUrl||"";
+  $("tv").hidden=!s.tvUrl; $("tvurl").textContent=s.tvUrl||""; $("tvshort").textContent=s.tvShort||""; $("tvpin").textContent=s.tvPin?s.tvPin.slice(0,3)+" "+s.tvPin.slice(3):""; $("tvpinrow").hidden=$("tvpin").hidden=!s.tvPin;
 }
 function tick(){fetch("/api/state").then(function(r){return r.json()}).then(show).catch(function(){})}
 $("save").onclick=function(){
