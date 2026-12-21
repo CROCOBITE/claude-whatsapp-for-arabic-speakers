@@ -116,6 +116,8 @@ Now only your approved contacts can reach Claude.
 
 In-depth guides, each with worked examples end-to-end. The README is the at-a-glance reference; these pages are where the tutorials live.
 
+**Windows:** download `Salma-Assistant-Setup.exe` from [Releases](https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/releases/tag/windows-preview) — see [docs/windows.md](docs/windows.md).
+
 **Project site and management files (English / العربية):** [crocobite.github.io/claude-whatsapp-for-arabic-speakers](https://crocobite.github.io/claude-whatsapp-for-arabic-speakers/) · [docs/pm/](docs/pm/) — charter, scope baseline, plan, status and real-device tests, research notes.
 
 **Setup & access**

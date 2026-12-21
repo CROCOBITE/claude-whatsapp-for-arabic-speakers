@@ -9,6 +9,8 @@
 - **Secretary**: reply mode (text / voice / both / ask) per person and per WhatsApp list (labels synced by Baileys). The first prompt for a person asks once («… دائما CODE»), then 👍 uses the saved mode. Commands «قائمة …: …», «القوائم», «طريقة الرد …: …».
 - **Salma's pronunciation**: the word of Majesty is written one consistent way for the voice (`voiceJalala`, Mushaf spelling by default); Mushaf (Uthmani) text is converted to standard script for the voice only; `config.voice` sets provider, voice, rate, pitch and filter.
 - Docs: `tv.md`, `voice-salma.md`, `siri-carplay.md`; README section "Personal assistant mode".
+- **Windows installer** (`windows/`, `.github/workflows/windows-installer.yml`): `Salma-Assistant-Setup.exe` with Node and ffmpeg included, and a local control panel (`node windows/app.mjs`) for the number, pairing code, QR and TV link. See `docs/windows.md`.
+- Windows: `daemon.mjs` and `bootstrap.mjs` start the server through tsx's CLI with the running Node binary; spawning `node_modules/.bin/tsx` failed on Windows.
 - Project site (`docs/index.html`, English / Arabic) and project management files in `docs/pm/`: charter and scope baseline, plan, status with real-device acceptance tests, research notes.
 
 ## [1.23.0] — 2026-11-18

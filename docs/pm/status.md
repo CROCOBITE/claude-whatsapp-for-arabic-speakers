@@ -35,6 +35,12 @@
 | 8.3 | Siri / CarPlay guide | 🔶 | [siri-carplay.md](../siri-carplay.md) |
 | 8.4 | Release on GitHub | 🔶 PR open | — |
 
+**CR-02 · approved 21 Dec 2026 — Windows installer (.exe), inside B0.** One setup file with Node and ffmpeg included, a browser control panel for the number, pairing code, QR and TV link, built on GitHub Actions and published as the `windows-preview` release. Effort ≈ 35, risk ≈ 40; the B0 date does not change. See [windows.md](../windows.md).
+طَلَبُ التَّغْيِيرِ CR-02: مُثَبِّتٌ لِـ«وِينْدُوز»، مُعْتَمَدٌ دَاخِلَ الخَطِّ «صِفْر».
+
+**CR-03 · logged 21 Dec 2026 — Android app (.apk), a new baseline after B0.** Not started until B0 is accepted. Open question: WhatsApp runs on the phone itself and the assistant is a linked device, so the app would run on a second phone or tablet, or remote-control the computer.
+طَلَبُ التَّغْيِيرِ CR-03: تَطْبِيقُ «أَنْدْرُويْد»، خَطٌّ جَدِيدٌ بَعْدَ «صِفْر».
+
 **Change requests after approval** (logged and approved by the owner): voice replies («صوت / كلاهما CODE»), the secretary reply mode per person and per WhatsApp list, the Mushaf spelling of the word of Majesty. None moved the B0 date.
 
 ## Real-device acceptance tests · اخْتِبَارَاتُ القَبُولِ عَلَى الأَجْهِزَةِ
@@ -43,7 +49,7 @@ Run these in order. Use the **second number** first (ban risk), then your own nu
 
 | # | Test (EN) | الاخْتِبَارُ (AR) | Pass when |
 |---|---|---|---|
-| T1 | Link the number: `node daemon.mjs --dir <agent-folder>`, scan the QR | رَبْطُ الرَّقْمِ وَمَسْحُ الرَّمْزِ | Connected, survives closing Claude Code |
+| T1 | Install `Salma-Assistant-Setup.exe` (or `node daemon.mjs --dir <agent-folder>`), link with the pairing code or QR | رَبْطُ الرَّقْمِ وَمَسْحُ الرَّمْزِ | Connected, survives closing Claude Code |
 | T2 | A friend messages you; a draft arrives in your self-chat | يُرَاسِلُكَ صَدِيقٌ فَتَصِلُكَ مُسَوَّدَةٌ | Draft with a code; nothing sent to the friend |
 | T3 | 👍 the draft | تَضَعُ 👍 | Friend receives the text once |
 | T4 | Let the assistant's own message sit in the self-chat | رِسَالَةُ المُسَاعِدِ وَحْدَهَا | It never approves itself |
