@@ -25,7 +25,10 @@ const dirAt = args.indexOf('--dir')
 const explicitDir = dirAt >= 0 && args[dirAt + 1] ? resolve(args[dirAt + 1]) : undefined
 const agentDir = explicitDir ?? process.cwd()
 
-const tsx = join(__dirname, 'node_modules', '.bin', 'tsx')
+// Run tsx's CLI with this same Node binary. node_modules/.bin/tsx is a shell
+// script that Windows cannot spawn directly (it needs tsx.cmd and a shell), so
+// the daemon used to fail to start there.
+const tsx = join(__dirname, 'node_modules', 'tsx', 'dist', 'cli.mjs')
 if (!existsSync(tsx)) {
   process.stderr.write(`whatsapp daemon: dependencies missing, run \`npm install\` in ${__dirname}\n`)
   process.exit(1)
@@ -38,7 +41,7 @@ let backoffMs = 5000
 
 function start() {
   const startedAt = Date.now()
-  child = spawn(tsx, [join(__dirname, 'server.ts')], {
+  child = spawn(process.execPath, [tsx, join(__dirname, 'server.ts')], {
     cwd: __dirname,
     stdio: ['ignore', 'inherit', 'inherit'],
     env: {

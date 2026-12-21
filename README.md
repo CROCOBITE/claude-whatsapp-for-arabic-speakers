@@ -116,6 +116,10 @@ Now only your approved contacts can reach Claude.
 
 In-depth guides, each with worked examples end-to-end. The README is the at-a-glance reference; these pages are where the tutorials live.
 
+**Windows:** step-by-step guide with pictures in [docs/setup.html](docs/setup.html) (or [docs/windows.md](docs/windows.md)); the installer is built by the manual *Windows installer* workflow.
+
+**Project site and management files (English / العربية):** [crocobite.github.io/claude-whatsapp-for-arabic-speakers](https://crocobite.github.io/claude-whatsapp-for-arabic-speakers/) · [docs/pm/](docs/pm/) — charter, scope baseline, plan, status and real-device tests, research notes.
+
 **Setup & access**
 
 - **[docs/access.md](docs/access.md)** — DM access tutorial: pairing flow, the three policies, JID formats, recovery.
@@ -128,6 +132,15 @@ In-depth guides, each with worked examples end-to-end. The README is the at-a-gl
 - **[docs/permission-relay.md](docs/permission-relay.md)** — how Claude Code's permission prompts reach your phone, how to respond from text or reaction.
 - **[docs/media-voice.md](docs/media-voice.md)** — inbound media runtime: layout, the 50 MB cap, the `inbox/` sandbox, voice transcription end-to-end, stickers / locations / contacts.
 - **[docs/search-export.md](docs/search-export.md)** — full-text search, FTS5 query matrix, `fetch_history` flow, export formats.
+
+**Personal assistant (Arabic, human first)**
+
+- **[docs/human-first.md](docs/human-first.md)** — drafts you approve before anything is sent; text, Salma's voice or both; the per-person and per-list "secretary".
+- **[docs/qa-base.md](docs/qa-base.md)** — answers you approve once, then sent without asking again.
+- **[docs/assistant-brain.md](docs/assistant-brain.md)** — importance, urgent alerts, digest, spam (owner only), the model behind the daemon.
+- **[docs/tv.md](docs/tv.md)** — the read-only TV screen for the home network.
+- **[docs/khataba-voice.md](docs/khataba-voice.md)** and **[docs/voice-salma.md](docs/voice-salma.md)** — Salma's orator voice, waqf, the word of Majesty, Mushaf text.
+- **[docs/siri-carplay.md](docs/siri-carplay.md)** — listening and approving in the car.
 
 **Operations & integration**
 
@@ -323,6 +336,38 @@ Model size (`tiny` / `base` / `small`) and quality (`fast` / `balanced` / `best`
 Disable with `/whatsapp:configure audio off`.
 
 **Cloud provider option (advanced):** for higher-quality transcription on slower hardware, switch to Groq or OpenAI via `/whatsapp:configure audio provider` (requires `GROQ_API_KEY` or `OPENAI_API_KEY` env var). Local stays the default and recommendation; cloud failures fall back to local automatically. See [docs/media-voice.md#voice-transcription-end-to-end](docs/media-voice.md#voice-transcription-end-to-end) for the trade-offs.
+
+## [Personal assistant mode](#personal-assistant-mode)
+
+The assistant reads your WhatsApp, drafts replies and sends **nothing** until
+you approve it in your self-chat (👍, or «نعم CODE»). Turn it on with
+`dmPolicy: "assistant"` in `access.json`; the optional parts live in
+`config.json`:
+
+```json
+{
+  "ownerName": "اسمك",
+  "draftTtlHours": 24,
+  "digestHours": 3,
+  "brain": { "provider": "claude" },
+  "tv": { "port": 8787, "timeZone": "Africa/Cairo" },
+  "voice": { "provider": "edge", "filter": "broadcast" },
+  "voiceJalala": "mushaf"
+}
+```
+
+Your commands, typed in your self-chat:
+
+| Command | Effect |
+| --- | --- |
+| 👍 / «نعم CODE» · 👎 / «لا CODE» · «تعديل CODE: …» | send · reject · send your text instead |
+| «نص / صوت / كلاهما CODE» | this time: text, Salma's voice note, or both |
+| «… دائما CODE» | send, and remember that way for this person |
+| «قائمة العائلة: صوت» · «القوائم» · «طريقة الرد +20…: نص» | reply mode per WhatsApp list · show lists · per person |
+| «جواب: س: … ج: …» · «احفظ CODE» · «الأجوبة» | approved answers base |
+| «مهم +20…» · «مزعج +20…» · «الملخص» · «خصوصية» | VIP · spam (Hindi notice, then block) · digest now · hide text on the TV |
+
+Licence: MIT, offered as a waqf for the sake of Allah.
 
 ## [Going further](#going-further)
 

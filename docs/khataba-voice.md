@@ -29,5 +29,5 @@ Requires ffmpeg. Behind an HTTPS proxy, the Edge voice also needs the optional `
 ## Limits
 
 - The voice reads what it is given. Write the script with full tashkeel and correct i'rab, following the `salma-tashkeel-5ataba` rules, before voicing it.
-- Salma was not trained on Quran recitation. Waqf and pauses are reproduced, but madd lengths, ghunna, qalqala and ikhfa are not controlled precisely.
+- Salma was not trained on Quran recitation. Waqf and pauses are reproduced, but madd lengths, ghunna, qalqala and ikhfa are not controlled precisely. The word of Majesty and Mushaf script are handled on the text side: see [voice-salma.md](voice-salma.md).
 - The radio filter values are starting points. Tune them by ear on real Salma output.

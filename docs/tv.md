@@ -1,0 +1,58 @@
+# TV screen
+
+A read-only page for the TVs at home (Samsung Tizen and Android TV, 52" and
+30", Full HD). It shows what the assistant sees and what waits for your
+approval. It **cannot** send, approve, reject or block anything — those stay on
+your phone (human first).
+
+## Turn it on
+
+In `config.json` (next to `access.json`):
+
+```json
+{ "tv": { "port": 8787, "timeZone": "Africa/Cairo" } }
+```
+
+Restart the plugin (or the daemon). The log prints the link once:
+
+```
+whatsapp channel: TV screen at http://192.168.1.20:8787/tv/?k=…
+```
+
+Open that link in the TV's web browser (Samsung: *Internet*; Android TV: any
+browser) and bookmark it. The secret key after `k=` is kept in `tv-token` next
+to `config.json`; delete that file and restart to make a new one (old links
+stop working).
+
+- `&big=1` at the end of the link: larger text, for the 30" screen.
+- `host` (default `0.0.0.0`): set `"127.0.0.1"` to keep it on this computer only.
+- Ports below 1024 are refused.
+
+## What it shows
+
+| Area | Content |
+| --- | --- |
+| Top | Clock, Hijri date, connection state |
+| Right | The last 8 messages, coloured by importance (red urgent, gold notable), each with what happened to it |
+| Centre | The oldest draft that waits for you, with its code and the three replies you can send («نعم CODE», «لا CODE», «تعديل CODE: …») |
+| Left | Today's counts and the last replies sent |
+| Bottom | The latest message (or what Salma is reading) and the privacy state |
+| Urgent | A full-screen alert for one minute when an urgent message arrives |
+
+Phone numbers are always shortened (`20100•••567`). Everything is kept in
+memory only; a restart starts the screen empty.
+
+## Privacy mode
+
+Send **خصوصية** (or `privacy`) in your self-chat to hide all message text on the
+screen (names stay, shortened). Send it again to show text again.
+
+## Security
+
+- Every request needs the key; without it the server answers 403.
+- GET only: anything else is refused (405). The page has no buttons.
+- Strict Content-Security-Policy, `no-store`, no framing.
+- The page puts message text in with `textContent` only: a stranger's message
+  can never become HTML on your TV.
+- The key travels in the link over your home Wi-Fi (plain HTTP). Do not open
+  the port on your router.

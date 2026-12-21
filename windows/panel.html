@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مُسَاعِدُ سَلْمَى</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#06080c;--text:#f1f5f9;--muted:#94a3b8;--gold:#d4af37;--hi:#fbbf24;--line:rgba(212,175,55,.25);--glass:rgba(255,255,255,.04);--ok:#5eead4;--bad:#f43f5e}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#06080c,#0a0c10);color:var(--text);font-family:"Noto Naskh Arabic",Amiri,Tahoma,serif;line-height:1.9;min-height:100vh}
+main{max-width:720px;margin:0 auto;padding:40px 20px}
+h1{font-family:Amiri,serif;color:var(--gold);font-size:2.4rem;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 28px}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px}
+h2{margin:0 0 10px;font-size:1.25rem;color:var(--hi)}
+label{display:block;margin:12px 0 4px}
+input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:#0d1117;color:var(--text);font:inherit;direction:ltr;text-align:left}
+input.ar{direction:rtl;text-align:right}
+button{margin-top:16px;padding:12px 22px;border-radius:999px;border:0;background:var(--gold);color:#06080c;font:inherit;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--text);border:1px solid var(--line);margin-inline-start:8px}
+.code{direction:ltr;font-family:Consolas,monospace;font-size:2.6rem;letter-spacing:.2em;color:var(--hi);text-align:center;margin:10px 0}
+.qr{display:block;margin:10px auto;width:260px;height:260px;background:#fff;border-radius:12px;padding:8px}
+.pill{display:inline-block;padding:2px 12px;border-radius:999px;border:1px solid var(--line)}
+.pill.ok{color:var(--ok);border-color:var(--ok)} .pill.bad{color:var(--bad);border-color:var(--bad)}
+.ltr{direction:ltr;unicode-bidi:isolate;word-break:break-all;font-family:Consolas,monospace;font-size:.95rem}
+ol{padding-inline-start:22px;margin:6px 0} .err{color:var(--bad)} .muted{color:var(--muted);font-size:.95rem}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>مُسَاعِدُ سَلْمَى</h1>
+  <p class="sub">يَقْرَأُ، وَيَسْتَأْذِنُكَ، ثُمَّ يَرُدُّ. لَا يُرْسَلُ شَيْءٌ بِلَا 👍 مِنْكَ.</p>
+
+  <section class="card" id="setup" hidden>
+    <h2>الإِعْدَادُ الأَوَّلُ</h2>
+    <p class="muted">يُحْفَظُ رَقْمُكَ عَلَى هَذَا الحَاسُوبِ وَحْدَهُ.</p>
+    <label for="phone">رَقْمُ الوَاتْسَاب مَعَ رَمْزِ البَلَدِ</label>
+    <input id="phone" inputmode="tel" placeholder="00201xxxxxxxxx" autocomplete="off">
+    <label for="name">اسْمُكَ كَمَا يُنَادِيكَ المُسَاعِدُ</label>
+    <input id="name" class="ar" placeholder="اسمك" autocomplete="off">
+    <p class="err" id="perr" hidden>الرَّقْمُ غَيْرُ صَحِيحٍ: اكْتُبْهُ بِرَمْزِ البَلَدِ، مِثْلُ 0020…</p>
+    <button id="save" type="button">احْفَظْ وَابْدَأْ</button>
+  </section>
+
+  <section class="card" id="status" hidden>
+    <h2>الحَالَةُ: <span class="pill" id="pill"></span></h2>
+    <div id="link" hidden>
+      <p>اكْتُبْ هَذَا الرَّمْزَ فِي هَاتِفِكَ:</p>
+      <ol>
+        <li>افْتَحِ الوَاتْسَاب ← الإِعْدَادَاتُ ← الأَجْهِزَةُ المُرْتَبِطَةُ.</li>
+        <li>رَبْطُ جِهَازٍ ← «الرَّبْطُ بِرَقْمِ الهَاتِفِ بَدَلًا مِنْ ذَلِكَ».</li>
+        <li>اكْتُبِ الرَّمْزَ، وَهُوَ يَتَجَدَّدُ كُلَّ نِصْفِ دَقِيقَةٍ تَقْرِيبًا.</li>
+      </ol>
+      <div class="code" id="code">—</div>
+      <p class="muted">أَوِ امْسَحْ هَذِهِ الصُّورَةَ مِنْ «رَبْطِ جِهَازٍ»:</p>
+      <img class="qr" id="qr" alt="QR">
+    </div>
+    <div id="tv" hidden>
+      <p>رَابِطُ شَاشَةِ التِّلْفَازِ (اكْتُبْهُ فِي مُتَصَفِّحِ التِّلْفَازِ عَلَى شَبَكَةِ البَيْتِ نَفْسِهَا):</p>
+      <p class="ltr" id="tvurl"></p>
+    </div>
+    <button class="ghost" id="restart" type="button">أَعِدِ التَّشْغِيلَ</button>
+    <button class="ghost" id="folder" type="button">افْتَحْ مَجْلِدَ البَيَانَاتِ</button>
+    <button class="ghost" id="change" type="button">غَيِّرِ الرَّقْمَ</button>
+  </section>
+
+  <p class="muted">أَبْقِ نَافِذَةَ البَرْنَامَجِ السَّوْدَاءَ مَفْتُوحَةً؛ فَإِذَا أَغْلَقْتَهَا تَوَقَّفَ المُسَاعِدُ. وَقْفٌ لِلَّهِ تَعَالَى · MIT</p>
+</main>
+<script>
+(function(){
+var $=function(id){return document.getElementById(id)};
+var LABEL={connected:["مُتَّصِلٌ","ok"],qr_ready:["يَنْتَظِرُ الرَّبْطَ",""],reconnecting:["يُعِيدُ الاتِّصَالَ",""],starting:["يَبْدَأُ",""],logged_out:["خَرَجَ مِنَ الحِسَابِ: اضْغَطْ «أَعِدِ التَّشْغِيلَ»","bad"],stopped:["مُتَوَقِّفٌ","bad"]};
+var forceSetup=false;
+function post(url,data){return fetch(url,{method:"POST",headers:{"Content-Type":"application/json","X-Salma":"1"},body:JSON.stringify(data||{})})}
+function show(s){
+  var setup=!s.configured||forceSetup;
+  $("setup").hidden=!setup; $("status").hidden=setup;
+  if(setup) return;
+  var l=LABEL[s.status]||[s.status,""]; var p=$("pill"); p.textContent=l[0]; p.className="pill "+l[1];
+  $("link").hidden=s.status!=="qr_ready";
+  var c=s.pairingCode||"";$("code").textContent=c.length===8?c.slice(0,4)+"-"+c.slice(4):(c||"—");
+  if(s.hasQr) $("qr").src="/qr.png?t="+Date.now();
+  $("tv").hidden=!s.tvUrl; $("tvurl").textContent=s.tvUrl||"";
+}
+function tick(){fetch("/api/state").then(function(r){return r.json()}).then(show).catch(function(){})}
+$("save").onclick=function(){
+  $("perr").hidden=true;
+  post("/api/setup",{phone:$("phone").value,name:$("name").value}).then(function(r){
+    if(!r.ok){$("perr").hidden=false;return}
+    forceSetup=false; return r.json().then(show);
+  });
+};
+$("restart").onclick=function(){post("/api/restart").then(tick)};
+$("folder").onclick=function(){post("/api/folder")};
+$("change").onclick=function(){forceSetup=true;tick()};
+tick(); setInterval(tick,2000);
+})();
+</script>
+</body>
+</html>

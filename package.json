@@ -10,18 +10,19 @@
     "daemon": "node daemon.mjs"
   },
   "dependencies": {
+    "@hapi/boom": "^9.1.3",
+    "@huggingface/transformers": "^4.0.0",
     "@modelcontextprotocol/sdk": "^1.0.0",
     "@whiskeysockets/baileys": "7.2.4",
-    "@hapi/boom": "^9.1.3",
+    "better-sqlite3": "^12.9.0",
+    "msedge-tts": "2.1.1",
+    "ogg-opus-decoder": "*",
     "pino": "^9.6.0",
     "qrcode": "^1.5.4",
-    "tsx": "^4.19.0",
-    "@huggingface/transformers": "^4.0.0",
-    "ogg-opus-decoder": "*",
-    "better-sqlite3": "^12.9.0",
-    "msedge-tts": "2.1.1"
+    "tsx": "^4.19.0"
   },
   "optionalDependencies": {
+    "@anthropic-ai/sdk": "1.23.0",
     "https-proxy-agent": "7.0.6"
   },
   "engines": {

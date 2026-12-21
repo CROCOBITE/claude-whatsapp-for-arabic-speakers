@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ميثاق القناة الموحدة الشخصية</title>
+<meta name="claude:search" content="ميثاق مشروع مفتوح المصدر وخطته بأسلوب معهد إدارة المشاريع، بالعربية الفصحى المشكّلة: مساعد واتساب يرد بموافقة صاحبه، تمهيدًا لقناة موحدة شخصية تجمع كل قنوات التواصل. فيه الميثاق، وبيان النطاق، وهيكل تقسيم العمل بحسابات التحكم وحزم التخطيط وحزم العمل، وقاموسه، والمراحل، والمخاطر، وضبط التغيير. تصميم ذهبي ليلي ونهاري.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fcfcfd,#06080c);--bg2:light-dark(#f6f1e4,#0d1016);
+--ink:light-dark(#0f172a,#f1f5f9);--mute:light-dark(#475569,#a8b3c2);
+--gold:light-dark(#8a6508,#fbbf24);--gold2:light-dark(#b8860b,#d4af37);
+--card:light-dark(#ffffff,rgba(255,255,255,.045));--line:light-dark(rgba(184,134,11,.28),rgba(212,175,55,.24));
+--red:light-dark(#be123c,#fb7185);--teal:light-dark(#0f766e,#5eead4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.95 "Noto Naskh Arabic","Amiri",serif;overflow-x:clip}
+h1,h2,h3{font-family:"Amiri","Noto Naskh Arabic",serif;line-height:1.35;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,50px);color:var(--gold)}
+h2{font-size:clamp(26px,3.4vw,36px);color:var(--gold)}
+h3{font-size:21px}
+p{margin:0 0 .8em;max-width:75ch}
+.en{font-family:Georgia,serif;font-size:.82em;color:var(--mute);direction:ltr;unicode-bidi:isolate}
+.band{padding-block:clamp(28px,4vw,60px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin-inline:auto}
+.alt{background:var(--bg2)}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px max(5vw,16px);display:flex;gap:10px;align-items:center}
+nav .scroll{display:flex;gap:6px;flex:1;white-space:nowrap}
+nav a{color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:10px;font-size:15px}
+nav a:hover,nav a:focus-visible{background:var(--card);outline:2px solid var(--gold2)}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:2px solid var(--gold)}
+.scroll{overflow-x:auto}.scroll a{flex:none}
+.do{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:16px 20px;margin-top:16px}
+.do strong{color:var(--gold)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+/* hub picture */
+.hub{position:relative;aspect-ratio:1/1;max-width:520px;margin-inline:auto;width:100%}
+.hub svg{width:100%;height:100%;display:block}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-top:16px}
+.card{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:18px 20px}
+.card p,.card li{font-size:16px}
+.card ul{margin:0;padding-inline-start:1.2em}
+.warn{border-color:var(--red)}.warn h3{color:var(--red)}
+.tag{display:inline-block;font-size:13px;padding:2px 10px;border-radius:999px;border:1px solid var(--line);color:var(--gold);margin-inline-end:6px}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th,td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:start;vertical-align:top}
+th{color:var(--gold);font-family:Amiri,serif;font-size:17px}
+.tw{overflow-x:auto;margin-top:14px}
+/* wbs */
+.wbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin-top:16px}
+.ca{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:14px 16px}
+.ca h3{font-size:19px;color:var(--gold);margin-bottom:.2em}
+.ca .k{font-family:ui-monospace,Menlo,monospace;direction:ltr;unicode-bidi:isolate;font-size:13px;color:var(--mute)}
+.ca ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.ca li{font-size:15.5px;line-height:1.7;display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:6px}
+.ca li.pp{color:var(--mute);font-style:italic}
+.ca.future{border-style:dashed}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-top:8px}
+ol.steps{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px}
+ol.steps li{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:12px;align-items:start;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 16px}
+ol.steps .n{font-family:Amiri,serif;font-size:26px;color:var(--gold);line-height:1.1}
+ol.steps p{margin:0;font-size:16px}
+ol.steps b{color:var(--gold)}
+.note{font-size:13px;color:var(--mute)}
+footer{font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--gold)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav>
+  <div class="scroll">
+    <a href="#baselines">الخُطُوطُ المَرْجِعِيَّةُ</a><a href="#charter">المِيثَاقُ</a><a href="#scope">بَيَانُ النِّطَاقِ</a><a href="#wbs">هَيْكَلُ تَقْسِيمِ العَمَلِ</a><a href="#dict">القَامُوسُ</a><a href="#phases">المَرَاحِلُ</a><a href="#team">الفَرِيقُ</a><a href="#risk">المَخَاطِرُ</a><a href="#change">ضَبْطُ التَّغْيِيرِ</a><a href="#crlog">سِجِلُّ التَّغْيِيرِ</a><a href="#decide">القَرَارَاتُ</a>
+  </div>
+  <button id="th" type="button" aria-label="تَبْدِيلُ السِّمَةِ">☾ / ☀</button>
+</nav>
+
+<header class="band">
+  <div class="in hero">
+    <div>
+      <h1>القَنَاةُ المُوَحَّدَةُ الشَّخْصِيَّةُ: كُلُّ رَسَائِلِكَ فِي مَكَانٍ وَاحِدٍ، وَلَا رَدَّ إِلَّا بِإِذْنِكَ</h1>
+      <p>الهَدَفُ النِّهَائِيُّ قَنَاةٌ مُوَحَّدَةٌ <span class="en">(Omni-channel)</span> لِلْأَفْرَادِ، كَالَّتِي تَبْنِيهَا الشَّرِكَاتُ لِعُمَلَائِهَا. وَنَبْدَأُ بِالوَاتْسَاب لِأَنَّ أَسَاسَهُ جَاهِزٌ فِي مَشْرُوعِكَ، ثُمَّ نُضِيفُ القَنَوَاتِ الأُخْرَى وَاحِدَةً وَاحِدَةً.</p>
+      <p>وَهَذِهِ الوَثِيقَةُ مَبْنِيَّةٌ عَلَى مَنْهَجِ مَعْهَدِ إِدَارَةِ المَشَارِيعِ <span class="en">(PMI, PMBOK 8)</span>: المِيثَاقُ، ثُمَّ بَيَانُ النِّطَاقِ، ثُمَّ هَيْكَلُ تَقْسِيمِ العَمَلِ وَقَامُوسُهُ. وَهَذِهِ الثَّلَاثَةُ الأَخِيرَةُ، إِذَا وَافَقْتَ عَلَيْهَا، صَارَتْ الخَطَّ المَرْجِعِيَّ لِلنِّطَاقِ <span class="en">(Scope Baseline)</span>.</p>
+      <div class="do"><strong>الحَالَةُ:</strong> اعْتَمَدْتَ المِيثَاقَ فِي ١٩ دِيسَمْبِرَ ٢٠٢٦، فَصَارَ الخَطُّ المَرْجِعِيُّ «صِفْر» هُوَ المُعْتَمَدَ: الوَاتْسَاب وَالصَّوْتُ. وَكُلُّ تَغْيِيرٍ بَعْدَهُ بِطَلَبِ تَغْيِيرٍ.</div>
+    </div>
+    <figure class="hub" style="margin:0" aria-label="رَسْمٌ لِلْقَنَاةِ المُوَحَّدَةِ">
+      <svg viewBox="0 0 400 400" role="img">
+        <defs>
+          <radialGradient id="g" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#b8860b"/></radialGradient>
+        </defs>
+        <circle cx="200" cy="200" r="150" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 8"/>
+        <g id="spokes"></g>
+        <circle cx="200" cy="200" r="64" fill="url(#g)"/>
+        <circle cx="200" cy="200" r="64" fill="none" stroke="#fff3" stroke-width="2"/>
+        <text x="200" y="192" text-anchor="middle" font-family="Amiri,serif" font-size="22" fill="#1a1205" font-weight="700">أَنْتَ</text>
+        <text x="200" y="220" text-anchor="middle" font-family="Noto Naskh Arabic,serif" font-size="13" fill="#1a1205">صَاحِبُ القَرَارِ</text>
+      </svg>
+      <figcaption class="note">الدَّوَائِرُ المُمْتَلِئَةُ فِي هَذَا المَشْرُوعِ، وَالمُفَرَّغَةُ قَنَوَاتٌ مُسْتَقْبَلِيَّةٌ.</figcaption>
+    </figure>
+  </div>
+</header>
+
+
+<section class="band" id="baselines">
+  <div class="in">
+    <h2>خَمْسَةُ خُطُوطٍ مَرْجِعِيَّةٍ فِي ثَلَاثَةِ أَشْهُرٍ</h2>
+    <p>كُلُّ خَطٍّ مَرْجِعِيٍّ <span class="en">(Baseline)</span> إِصْدَارٌ مُسْتَقِلٌّ يُعْتَمَدُ وَحْدَهُ. وَلَا نَبْدَأُ خَطًّا حَتَّى يُعْتَمَدَ الَّذِي قَبْلَهُ.</p>
+    <ol class="steps">
+      <li><span class="n">٠</span><p><b>الوَاتْسَاب وَالصَّوْتُ</b> (مُعْتَمَدٌ، وَمَوْعِدُهُ ١٥ يَنَايِرَ ٢٠٢٧): مُسَاعِدُ الوَاتْسَاب، وَصَوْتُ سَلْمَى الخِطَابِيُّ أَوَّلًا، ثُمَّ شَاشَةُ التِّلْفَازِ وَ«سِيرِي».</p></li>
+      <li><span class="n">١</span><p><b>«مَاسِنْجَر» وَالقَاعِدَةُ الخَارِجِيَّةُ:</b> القَنَاةُ الثَّانِيَةُ فِي الصُّنْدُوقِ المُوَحَّدِ، وَنَسْخُ الرَّسَائِلِ إِلَى قَاعِدَةِ «بُوسْتْجِرِيس» خَارِجِيَّةٍ (طَلَبُ التَّغْيِيرِ CR-01).</p></li>
+      <li><span class="n">٢</span><p><b>تَطْبِيقَاتُ «مِيتَا»:</b> «إِنْسْتَجْرَام» وَمَا يَتْبَعُ «مِيتَا».</p></li>
+      <li><span class="n">٣</span><p><b>تَطْبِيقَاتُ «جُوجِل»:</b> كَالبَرِيدِ «جِي مِيل» وَمُحَادَثَاتِ «جُوجِل».</p></li>
+      <li><span class="n">٤</span><p><b>أَيُّ قَنَاةٍ:</b> مِنْ أَيِّ مَكَانٍ، بِوَاجِهَةٍ بَرْمَجِيَّةٍ <span class="en">(API)</span> أَوْ مُوَصِّلٍ <span class="en">(MCP)</span>.</p></li>
+    </ol>
+    <div class="card warn" style="margin-top:16px"><h3>تَنْبِيهٌ لِلْخَطَّيْنِ الأَوَّلِ وَالثَّانِي</h3><p>«مِيتَا» لَا تَفْتَحُ وَاجِهَتَهَا الرَّسْمِيَّةَ لِرَسَائِلِ الحِسَابَاتِ الشَّخْصِيَّةِ؛ فَـ«مَاسِنْجَر» يُفْتَحُ لِلصَّفَحَاتِ، وَ«إِنْسْتَجْرَام» لِحِسَابَاتِ الأَعْمَالِ. فَنَبْحَثُ ذَلِكَ بِالفَرِيقِ الثُّلَاثِيِّ قَبْلَ الخَطِّ الأَوَّلِ، ثُمَّ تُقَرِّرُ.</p></div>
+  </div>
+</section>
+
+<section class="band alt" id="charter">
+  <div class="in">
+    <h2>المِيثَاقُ <span class="en">Project Charter</span>: تَفْوِيضٌ بِبَدْءِ المَشْرُوعِ</h2>
+    <div class="grid2">
+      <div class="card"><h3>الغَرَضُ <span class="en">Purpose</span></h3><p>مُسَاعِدٌ شَخْصِيٌّ يَقْرَأُ رَسَائِلَكَ، وَيُصَنِّفُهَا، وَيَكْتُبُ الرَّدَّ بِالفُصْحَى المُشَكَّلَةِ، وَلَا يُرْسِلُهُ إِلَّا بِإِذْنِكَ؛ لِيُوَفِّرَ وَقْتَكَ وَلَا يَسْلُبَكَ قَرَارَكَ.</p></div>
+      <div class="card"><h3>المُشْكِلَةُ اليَوْمَ <span class="en">Problem</span></h3><p>رَسَائِلُ كَثِيرَةٌ فِي قَنَوَاتٍ مُتَفَرِّقَةٍ، وَأَسْئِلَةٌ مُتَكَرِّرَةٌ تَأْخُذُ وَقْتَكَ، وَرَسَائِلُ مُزْعِجَةٌ، وَلَا مَكَانَ وَاحِدٌ تَرَى فِيهِ كُلَّ شَيْءٍ.</p></div>
+      <div class="card"><h3>مَعَايِيرُ النَّجَاحِ <span class="en">Success criteria</span></h3><ul>
+        <li>لَا يُرْسَلُ رَدٌّ بِلَا 👍 مِنْكَ، إِلَّا جَوَابًا وَافَقْتَ عَلَيْهِ فِي القَاعِدَةِ.</li>
+        <li>لَا يَخْتَرِعُ المُسَاعِدُ جَوَابًا لَيْسَ فِي القَاعِدَةِ.</li>
+        <li>كُلُّ رَدٍّ عَرَبِيٍّ بِفُصْحَى مُشَكَّلَةٍ تَرْضَاهَا أَنْتَ.</li>
+        <li>تَرَى الرَّسَائِلَ وَحَالَاتِهَا عَلَى شَاشَتَيِ التِّلْفَازِ.</li></ul></div>
+      <div class="card"><h3>الأَدْوَارُ وَالصَّلَاحِيَّاتُ <span class="en">Authority</span></h3><ul>
+        <li><b>الرَّاعِي وَالمَالِكُ <span class="en">Sponsor / Owner</span>:</b> أَنْتَ؛ تَعْتَمِدُ النِّطَاقَ وَكُلَّ تَغْيِيرٍ.</li>
+        <li><b>مُدِيرُ المَشْرُوعِ <span class="en">PM</span>:</b> «كْلُود»؛ يُخَطِّطُ وَيُنَسِّقُ الفَرِيقَ، وَلَا يُغَيِّرُ النِّطَاقَ إِلَّا بِإِذْنِكَ.</li>
+        <li><b>الفَرِيقُ:</b> «هَايْكُو» وَ«سُونِيت» وَ«أُوبُس».</li></ul></div>
+      <div class="card"><h3>الرُّخْصَةُ <span class="en">MIT License</span></h3><p>المَشْرُوعُ مَفْتُوحُ المَصْدَرِ بِرُخْصَةِ «إِم آي تِي»: يَسْتَعْمِلُهُ أَيُّ أَحَدٍ وَيُعَدِّلُهُ وَيُوَزِّعُهُ مَجَّانًا. وَشَرْطُهَا الوَحِيدُ أَنْ يَبْقَى نَصُّ الرُّخْصَةِ وَاسْمُ صَاحِبِ الكُودِ الأَصْلِيِّ مَعَ الكُودِ، وَنُضِيفُ اسْمَكَ إِلَى جَانِبِهِ.</p></div>
+      <div class="card"><h3>المَيْزَانِيَّةُ <span class="en">Budget</span></h3><p>لَمْ تُحَدَّدْ. المَعْرُوفُ: الصَّوْتُ مَجَّانِيٌّ، أَوْ «إِيلِفِن لَابْز» بِحِصَّةٍ مَجَّانِيَّةٍ مَحْدُودَةٍ. وَكُلُّ نَمُوذَجٍ لِلْعَقْلِ يَحْتَاجُ إِلَى مِفْتَاحٍ مَدْفُوعٍ بِحَسَبِ الاسْتِهْلَاكِ.</p></div>
+      <div class="card"><h3>المَوَاعِيدُ الرَّئِيسَةُ <span class="en">Milestones</span></h3><p>اعْتِمَادُ المِيثَاقِ: ١٩ دِيسَمْبِرَ ٢٠٢٦. وَمُرَاجَعَةٌ: <b>١ يَنَايِرَ ٢٠٢٧</b>. وَإِتْمَامُ الخَطِّ «صِفْر»: <b>١٥ يَنَايِرَ ٢٠٢٧</b>. ثُمَّ الخُطُوطُ مِنْ وَاحِدٍ إِلَى أَرْبَعَةٍ فِي بَقِيَّةِ الأَشْهُرِ الثَّلَاثَةِ، وَلَمْ تُحَدَّدْ تَوَارِيخُهَا بَعْدُ.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="scope">
+  <div class="in">
+    <h2>بَيَانُ النِّطَاقِ <span class="en">Scope Statement</span>: مَا يَدْخُلُ وَمَا لَا يَدْخُلُ</h2>
+    <div class="grid2">
+      <div class="card"><h3>دَاخِلَ النِّطَاقِ <span class="en">In scope</span></h3><ul>
+        <li>مُسَاعِدُ الوَاتْسَاب عَلَى رَقْمِكَ، وَالمُوَافَقَةُ مِنْ مُحَادَثَتِكَ مَعَ نَفْسِكَ، وَالرَّقْمُ الثَّانِي احْتِيَاطًا.</li>
+        <li>قَاعِدَةُ الأَسْئِلَةِ وَالأَجْوِبَةِ، وَسُؤَالُ الرَّاسِلِ نِيَابَةً عَنْكَ.</li>
+        <li>تَصْنِيفُ المُهِمِّ، وَمُعَالَجَةُ المُزْعِجِ بِالهِنْدِيَّةِ ثُمَّ الحَظْرِ.</li>
+        <li>العَقْلُ بِأَرْبَعَةِ نَمَاذِجَ: «كْلُود»، وَ«جِيمِنَاي»، وَ«دِيب سِيك»، وَ«شَات جِي بِي تِي».</li>
+        <li>شَاشَةُ التِّلْفَازِ، وَصَوْتُ سَلْمَى أَوْ «إِيلِفِن لَابْز».</li>
+        <li>التَّشْغِيلُ عَلَى حَاسُوبِكَ وَعَلَى أَيِّ خَادِمٍ، وَالكُودُ فِي «جِيت هَاب».</li></ul></div>
+      <div class="card warn"><h3>خَارِجَ النِّطَاقِ <span class="en">Exclusions</span></h3><ul>
+        <li>«تِلِيجْرَام» الآنَ.</li>
+        <li>القَنَوَاتُ الأُخْرَى فِي الخَطِّ «صِفْر»؛ هِيَ فِي الخُطُوطِ مِنْ وَاحِدٍ إِلَى أَرْبَعَةٍ.</li>
+        <li>تَطْبِيقٌ خَاصٌّ لِـ«كَار بْلَاي»؛ يُكْتَفَى بِـ«سِيرِي».</li>
+        <li>تَطْبِيقٌ مُثَبَّتٌ عَلَى التِّلْفَازِ؛ يُكْتَفَى بِصَفْحَةِ وِيبٍ.</li>
+        <li>تِلَاوَةٌ تُضَاهِي القَارِئَ المُتْقِنَ.</li>
+        <li>التَّهْدِيدُ بِالشُّرْطَةِ أَوِ المَحْكَمَةِ.</li></ul></div>
+      <div class="card"><h3>القُيُودُ <span class="en">Constraints</span></h3><ul>
+        <li>مَكْتَبَةُ الوَاتْسَاب غَيْرُ رَسْمِيَّةٍ، فَقَدْ يُحْظَرُ الرَّقْمُ.</li>
+        <li>المَشْرُوعُ بِرُخْصَةِ «إِم آي تِي»، فَلَا نَنْسَخُ إِلَيْهِ كُودًا بِرُخْصَةٍ لَا تُوَافِقُهَا.</li>
+        <li>المَوْعِدُ النِّهَائِيُّ لِلْخَطِّ «صِفْر» ١٥ يَنَايِرَ ٢٠٢٧، وَلِلْخُطُوطِ كُلِّهَا ثَلَاثَةُ أَشْهُرٍ.</li>
+        <li>المَهَارَاتُ وَالكُودُ مِنْ «جِيت هَاب»، بِرُخَصٍ تُوَافِقُ «إِم آي تِي» فَقَطْ.</li>
+        <li>«نُود» الإِصْدَارُ الثَّانِي وَالعِشْرُونَ فَمَا فَوْقُ.</li></ul></div>
+      <div class="card"><h3>الافْتِرَاضَاتُ <span class="en">Assumptions</span></h3><ul>
+        <li>حَاسُوبُكَ أَوْ خَادِمُكَ يَبْقَى مُتَّصِلًا دَائِمًا.</li>
+        <li>التِّلْفَازَانِ عَلَى الشَّبَكَةِ المَنْزِلِيَّةِ نَفْسِهَا.</li>
+        <li>تَكْتُبُ أَنْتَ الأَسْئِلَةَ وَالأَجْوِبَةَ الأُولَى، أَوْ نَبْنِيهَا مَعًا.</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="wbs">
+  <div class="in">
+    <h2>هَيْكَلُ تَقْسِيمِ العَمَلِ <span class="en">WBS</span>: تِسْعَةُ حِسَابَاتِ تَحَكُّمٍ</h2>
+    <p>كُلُّ بِطَاقَةٍ حِسَابُ تَحَكُّمٍ <span class="en">(Control Account)</span>، وَتَحْتَهُ حُزَمُ العَمَلِ <span class="en">(Work Packages)</span>، وَهِيَ أَدْنَى مُسْتَوًى نُقَدِّرُ فِيهِ الجُهْدَ وَنُدِيرُهُ. وَالمَائِلُ حُزْمَةُ تَخْطِيطٍ <span class="en">(Planning Package)</span>: مُحْتَوَاهَا مَعْرُوفٌ، وَأَنْشِطَتُهَا لَمْ تُفَصَّلْ بَعْدُ.</p>
+    <div class="wbs" id="wb"></div>
+  </div>
+</section>
+
+<section class="band" id="dict">
+  <div class="in">
+    <h2>قَامُوسُ الهَيْكَلِ <span class="en">WBS Dictionary</span>: أَخْطَرُ خَمْسِ حُزَمٍ</h2>
+    <p>نُفَصِّلُ هُنَا الحُزَمَ الأَعْلَى خَطَرًا؛ وَتُضَافُ البَقِيَّةُ قَبْلَ بَدْءِ كُلٍّ مِنْهَا. وَالجُهْدُ وَالخَطَرُ مِنْ مِئَةٍ بِتَقْدِيرِ «أُوبُس».</p>
+    <div class="tw"><table class="stack"><thead><tr><th>الرَّمْزُ</th><th>وَصْفُ العَمَلِ</th><th>مِعْيَارُ القَبُولِ</th><th>المَسْؤُولُ</th><th>الجُهْدُ / الخَطَرُ</th></tr></thead><tbody id="dt"></tbody></table></div>
+  </div>
+</section>
+
+<section class="band alt" id="phases">
+  <div class="in">
+    <h2>المَرَاحِلُ: ثَلَاثَةُ إِصْدَارَاتٍ، وَبَعْدَ كُلِّ مَرْحَلَةٍ بَوَّابَةُ اعْتِمَادٍ</h2>
+    <p>نَهْجٌ هَجِينٌ <span class="en">(Hybrid)</span>: النِّطَاقُ وَالمَعَالِمُ مُخَطَّطَةٌ مُسْبَقًا، وَالبِنَاءُ فِي دَفَعَاتٍ صَغِيرَةٍ تَرَاهَا وَتُجَرِّبُهَا بَعْدَ كُلِّ دَفْعَةٍ.</p>
+    <ol class="steps" id="ph"></ol>
+  </div>
+</section>
+
+<section class="band" id="team">
+  <div class="in">
+    <h2>الفَرِيقُ وَالمَسْؤُولِيَّاتُ <span class="en">RACI</span></h2>
+    <p>المَسْؤُولُ عَنِ التَّنْفِيذِ <span class="en">(R)</span>، وَالمُحَاسَبُ <span class="en">(A)</span>، وَمَنْ يُسْتَشَارُ <span class="en">(C)</span>، وَمَنْ يُبَلَّغُ <span class="en">(I)</span>.</p>
+    <div class="tw"><table class="stack"><thead><tr><th>العَمَلُ</th><th>أَنْتَ</th><th>«كْلُود»</th><th>«هَايْكُو»</th><th>«سُونِيت»</th><th>«أُوبُس»</th></tr></thead><tbody id="rc"></tbody></table></div>
+  </div>
+</section>
+
+<section class="band alt" id="risk">
+  <div class="in">
+    <h2>سِجِلُّ المَخَاطِرِ <span class="en">Risk Register</span>: أَخْطَرُهَا حَظْرُ الرَّقْمِ</h2>
+    <div class="tw"><table class="stack"><thead><tr><th>الخَطَرُ</th><th>الأَثَرُ</th><th>الاسْتِجَابَةُ</th></tr></thead><tbody id="rk"></tbody></table></div>
+  </div>
+</section>
+
+<section class="band" id="change">
+  <div class="in">
+    <h2>ضَبْطُ التَّغْيِيرِ <span class="en">Change Control</span>: لَا زَحْفَ وَلَا تَذْهِيبَ</h2>
+    <div class="grid2">
+      <div class="card"><h3>كُلُّ طَلَبٍ جَدِيدٍ يُسَجَّلُ أَوَّلًا</h3><p>إِذَا طَلَبْتَ مِيزَةً جَدِيدَةً كَتَبْتُهَا فِي سِجِلِّ التَّغْيِيرِ، وَبَيَّنْتُ أَثَرَهَا عَلَى الجُهْدِ وَالخَطَرِ، ثُمَّ تُقَرِّرُ أَنْتَ: نُضِيفُهَا الآنَ، أَمْ نُؤَجِّلُهَا إِلَى إِصْدَارٍ لَاحِقٍ.</p></div>
+      <div class="card"><h3>زَحْفُ النِّطَاقِ <span class="en">Scope Creep</span></h3><p>إِضَافَةُ عَمَلٍ بِلَا اعْتِمَادٍ. وَنَمْنَعُهُ بِأَنْ لَا يُكْتَبَ كُودٌ إِلَّا لِحُزْمَةٍ فِي الهَيْكَلِ المُعْتَمَدِ.</p></div>
+      <div class="card"><h3>التَّذْهِيبُ <span class="en">Gold Plating</span></h3><p>أَنْ يُضِيفَ الفَرِيقُ شَيْئًا لَمْ تَطْلُبْهُ لِأَنَّهُ «مُفِيدٌ». فَإِنْ رَأَى الفَرِيقُ فِكْرَةً نَافِعَةً رَفَعَهَا إِلَيْكَ طَلَبَ تَغْيِيرٍ، وَلَمْ يَبْنِهَا.</p></div>
+    </div>
+  </div>
+</section>
+
+
+<section class="band" id="crlog">
+  <div class="in">
+    <h2>سِجِلُّ التَّغْيِيرِ <span class="en">Change Log</span>: طَلَبٌ وَاحِدٌ مُعْتَمَدٌ</h2>
+    <div class="card"><span class="tag">CR-01 · مُعْتَمَدٌ فِي ١٩ دِيسَمْبِرَ</span><h3>قَاعِدَةُ بَيَانَاتٍ خَارِجِيَّةٌ مُنْفَصِلَةٌ</h3>
+      <p><b>الطَّلَبُ:</b> أَنْ يَعْمَلَ المُسَاعِدُ أَرْبَعًا وَعِشْرِينَ سَاعَةً عَلَى خَادِمٍ، مُتَّصِلًا بِقَاعِدَةِ بَيَانَاتٍ خَارِجِيَّةٍ مُنْفَصِلَةٍ، لَا بِمَلَفٍّ عَلَى الجِهَازِ.</p>
+      <p><b>الوَضْعُ الحَالِيُّ:</b> المَشْرُوعُ يَحْفَظُ فِي مَلَفٍّ مَحَلِّيٍّ، وَيَقْرَؤُهُ الخَادِمُ قِرَاءَةً مُتَزَامِنَةً فِي نَحْوِ عِشْرِينَ مَوْضِعًا.</p>
+      <p><b>الخِيَارُ «أ» (أَقْتَرِحُهُ):</b> يَبْقَى المَلَفُّ المَحَلِّيُّ مَخْزَنًا سَرِيعًا، وَتُنْسَخُ كُلُّ رِسَالَةٍ وَمُسَوَّدَةٍ إِلَى قَاعِدَةِ «بُوسْتْجِرِيس» خَارِجِيَّةٍ، فَتَصِيرَ مَرْكَزًا تَقْرَأُ مِنْهُ الشَّاشَةُ وَالقَنَوَاتُ القَادِمَةُ. الجُهْدُ نَحْوُ ٣٠ وَالخَطَرُ نَحْوُ ٣٠ مِنْ مِئَةٍ.</p>
+      <p><b>الخِيَارُ «ب»:</b> نَقْلُ التَّخْزِينِ كُلِّهِ إِلَى «بُوسْتْجِرِيس». الجُهْدُ نَحْوُ ٦٠ وَالخَطَرُ نَحْوُ ٥٥، لِأَنَّهُ يُعِيدُ كِتَابَةَ كُلِّ مَوَاضِعِ القِرَاءَةِ.</p>
+      <p><b>القَرَارُ:</b> الخِيَارُ «أ»، فِي الخَطِّ المَرْجِعِيِّ الأَوَّلِ مَعَ «مَاسِنْجَر». فَلَا يَتَغَيَّرُ مَوْعِدُ الخَطِّ «صِفْر».</p>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="decide">
+  <div class="in">
+    <h2>القَرَارَاتُ المُسَجَّلَةُ</h2>
+    <ol class="steps">
+      <li><span class="n">١</span><p><b>الاعْتِمَادُ:</b> اعْتَمَدْتَ المِيثَاقَ فِي ١٩ دِيسَمْبِرَ ٢٠٢٦.</p></li>
+      <li><span class="n">٢</span><p><b>الأَوْلَوِيَّةُ:</b> صَوْتُ سَلْمَى الخِطَابِيُّ أَوَّلًا، وَلَا «تِلِيجْرَام» الآنَ.</p></li>
+      <li><span class="n">٣</span><p><b>المَهَارَاتُ:</b> مِنْ أَيِّ مَكَانٍ فِي «جِيت هَاب»، بِشَرْطِ رُخْصَةٍ تُوَافِقُ «إِم آي تِي».</p></li>
+      <li><span class="n">٤</span><p><b>المَيْزَانِيَّةُ:</b> لَمْ تُحَدَّدْ بَعْدُ.</p></li>
+    </ol>
+  </div>
+</section>
+
+<footer class="band"><div class="in">وَثِيقَةٌ بِتَارِيخِ ١٩ دِيسَمْبِرَ ٢٠٢٦، مُعْتَمَدَةٌ فِي يَوْمِهَا؛ مَشْرُوعٌ مَفْتُوحُ المَصْدَرِ بِرُخْصَةِ «إِم آي تِي». وَهِيَ مَبْنِيَّةٌ عَلَى صَفْحَةِ الخُطَّةِ وَنَتَائِجِ البَحْثِ.</div></footer>
+
+<script>
+{
+const esc=t=>t;
+// hub spokes
+const ch=[["وَاتْسَاب",1],["صَوْتُ سَلْمَى",1],["شَاشَةُ التِّلْفَازِ",1],["سِيرِي فِي السَّيَّارَةِ",1],["مَاسِنْجَر",0],["تَطْبِيقَاتُ مِيتَا",0],["تَطْبِيقَاتُ جُوجِل",0],["أَيُّ وَاجِهَةٍ أَوْ مُوَصِّلٍ",0]];
+let g='';ch.forEach(([n,on],i)=>{const a=-Math.PI/2+i*2*Math.PI/ch.length,x=200+150*Math.cos(a),y=200+150*Math.sin(a);
+g+=`<line x1="200" y1="200" x2="${x}" y2="${y}" stroke="var(--gold2)" stroke-width="${on?2.5:1}" ${on?'':'stroke-dasharray="3 6"'} opacity="${on?.9:.5}"/>`+
+`<circle cx="${x}" cy="${y}" r="26" fill="${on?'var(--gold2)':'var(--bg)'}" stroke="var(--gold2)" stroke-width="2"/>`+
+`<text x="${x}" y="${y+(y>200?44:-34)}" text-anchor="middle" font-family="Noto Naskh Arabic,serif" font-size="14" fill="var(--ink)">${n}</text>`});
+document.getElementById('spokes').innerHTML=g;
+// WBS
+const W=[
+ ["1","إِدَارَةُ المَشْرُوعِ",[["1.1","المِيثَاقُ وَبَيَانُ النِّطَاقِ"],["1.2","هَيْكَلُ تَقْسِيمِ العَمَلِ وَقَامُوسُهُ"],["1.3","سِجِلُّ المَخَاطِرِ وَسِجِلُّ التَّغْيِيرِ"],["1.4","تَقْرِيرٌ بَعْدَ كُلِّ مَرْحَلَةٍ"]]],
+ ["2","الأَسَاسُ",[["2.1","تَرْقِيَةُ «نُود» وَتَثْبِيتُ مَكْتَبَةِ الوَاتْسَاب"],["2.2","التَّشْغِيلُ الدَّائِمُ المُسْتَقِلُّ"],["2.3","وَضْعُ «المُسَاعِدِ» لِرَسَائِلِ الغُرَبَاءِ"],["2.4","البَحْثُ العَرَبِيُّ بِلَا تَشْكِيلٍ"]]],
+ ["3","الإِنْسَانُ أَوَّلًا",[["3.1","مُسَوَّدَاتُ الرُّدُودِ المَحْفُوظَةُ"],["3.2","المُوَافَقَةُ مِنْ مُحَادَثَتِكَ مَعَ نَفْسِكَ"],["3.3","الرَّقْمُ الثَّانِي احْتِيَاطًا"],["3.4","مَنْعُ الإِرْسَالِ بِلَا إِذْنٍ فِي الكُودِ نَفْسِهِ"]]],
+ ["4","قَاعِدَةُ المَعْرِفَةِ",[["4.1","جَدْوَلُ الأَسْئِلَةِ وَالأَجْوِبَةِ"],["4.2","مُطَابَقَةُ السُّؤَالِ بِالجَوَابِ"],["4.3","سُؤَالُ الرَّاسِلِ: مَرَّتَانِ ثُمَّ يُرْفَعُ إِلَيْكَ"],["4.4","إِدَارَةُ القَاعِدَةِ مِنَ الوَاتْسَاب"]]],
+ ["5","الذَّكَاءُ",[["5.1","وَاجِهَةُ العَقْلِ لِأَرْبَعَةِ نَمَاذِجَ"],["5.2","تَصْنِيفُ المُهِمِّ مَعَ ذِكْرِ السَّبَبِ"],["5.3","مُعَالَجَةُ المُزْعِجِ"],["5.4","الرُّدُودُ بِالفُصْحَى المُشَكَّلَةِ وَتَدْقِيقُ الإِعْرَابِ"]]],
+ ["6","شَاشَةُ التِّلْفَازِ",[["6.1","خَادِمُ البَثِّ الحَيِّ"],["6.2","وَاجِهَةٌ عَرَبِيَّةٌ لِلشَّاشَتَيْنِ"],["6.3","رَمْزُ الدُّخُولِ وَإِخْفَاءُ النُّصُوصِ"],["6.4","تَجْرِبَةٌ عَلَى تِلْفَازِ سَامْسُونْج الحَقِيقِيِّ"]]],
+ ["7","الصَّوْتُ",[["7.1","سَلْمَى المَجَّانِيَّةُ وَ«إِيلِفِن لَابْز»"],["7.2","مُحَاكَاةُ الوَقْفِ وَالمَدِّ"],["7.3","صَوْتُ الإِذَاعَةِ المُجَسَّمُ"],["7.4","عَيِّنَاتٌ تَحْكُمُ عَلَيْهَا بِأُذُنِكَ"]]],
+ ["8","التَّسْلِيمُ",[["8.1","الاخْتِبَارَاتُ"],["8.2","دَلِيلُ التَّشْغِيلِ عَلَى الحَاسُوبِ وَالخَادِمِ"],["8.3","دَلِيلُ «سِيرِي» فِي السَّيَّارَةِ"],["8.4","الإِصْدَارُ عَلَى «جِيت هَاب»"]]],
+ ["9","القَنَوَاتُ المُسْتَقْبَلِيَّةُ",[["9.1","الخَطُّ ١: «مَاسِنْجَر» وَالقَاعِدَةُ الخَارِجِيَّةُ",1],["9.2","الخَطُّ ٢: تَطْبِيقَاتُ «مِيتَا»",1],["9.3","الخَطُّ ٣: تَطْبِيقَاتُ «جُوجِل»",1],["9.4","الخَطُّ ٤: أَيُّ وَاجِهَةٍ أَوْ مُوَصِّلٍ",1]],1]];
+document.getElementById('wb').innerHTML=W.map(([c,n,ps,f])=>`<div class="ca${f?' future':''}"><span class="k">${c}.0</span><h3>${n}</h3><ul>${ps.map(([k,t,pp])=>`<li class="${pp?'pp':''}"><span class="k">${k}</span><span>${t}</span></li>`).join('')}</ul></div>`).join('');
+// dictionary
+const D=[
+ ["2.2","البَرْنَامَجُ الآنَ يُغْلِقُ نَفْسَهُ إِذَا أُغْلِقَ «كْلُود كُود». نَبْنِي تَشْغِيلًا مُسْتَقِلًّا بِنُسْخَةٍ وَاحِدَةٍ فَقَطْ.","يَبْقَى يَعْمَلُ بَعْدَ إِغْلَاقِ «كْلُود كُود»، وَيَعُودُ بَعْدَ إِعَادَةِ تَشْغِيلِ الحَاسُوبِ.","«أُوبُس»","٣٠ / ٤٥"],
+ ["2.3","رَسَائِلُ الغُرَبَاءِ تُحْذَفُ الآنَ وَيُرْسَلُ لَهُمْ رَمْزُ رَبْطٍ. نُضِيفُ وَضْعًا يَحْفَظُهَا وَيُصَنِّفُهَا بِلَا رَدٍّ آلِيٍّ.","تُحْفَظُ رِسَالَةُ الغَرِيبِ، وَلَا يَصِلُهُ شَيْءٌ إِلَّا بِإِذْنِكَ.","«أُوبُس»","٢٠ / ٤٠"],
+ ["3.2","يَحْفَظُ المُسَاعِدُ مُعَرِّفَ كُلِّ رِسَالَةٍ أَرْسَلَهَا، فَمَا جَاءَ فِي مُحَادَثَتِكَ مَعَ نَفْسِكَ وَلَمْ يُرْسِلْهُ فَهُوَ مِنْكَ.","👍 مِنْكَ تُرْسِلُ الرَّدَّ، وَرِسَالَةُ المُسَاعِدِ لَا تُوَافِقُ عَلَى نَفْسِهَا أَبَدًا.","«أُوبُس»","٢٥ / ٤٥"],
+ ["4.3","إِذَا نَقَصَتِ التَّفَاصِيلُ سَأَلَ الرَّاسِلَ، ثُمَّ أَجَابَ مِنَ القَاعِدَةِ وَحْدَهَا.","بَعْدَ سُؤَالَيْنِ بِلَا جَوَابٍ فِي القَاعِدَةِ تُرْفَعُ الرِّسَالَةُ إِلَيْكَ، وَلَا يُخْتَرَعُ جَوَابٌ.","«أُوبُس»","٣٥ / ٥٠"],
+ ["5.4","يَكْتُبُ العَقْلُ الرَّدَّ مُشَكَّلًا بِقَوَاعِدِ مَهَارَةِ سَلْمَى، ثُمَّ يُدَقِّقُ الإِعْرَابَ فِي مُرُورٍ ثَانٍ.","لَا حَرْفَ بِلَا تَشْكِيلٍ، وَتَرْضَى أَنْتَ عَنْ عَيِّنَةٍ مِنَ الرُّدُودِ.","«أُوبُس»","٢٥ / ٦٠"]];
+document.getElementById('dt').innerHTML=D.map(r=>`<tr>${r.map((c,i)=>`<td>${i==0?`<span class="en">${c}</span>`:c}</td>`).join('')}</tr>`).join('');
+// phases
+const P=[
+ ["م١","<b>البَدْءُ وَالبَحْثُ:</b> تَمَّ فِي ١٩ دِيسَمْبِرَ. الخُطَّةُ، وَبَحْثُ الفَرِيقِ الثُّلَاثِيِّ، وَهَذَا المِيثَاقُ. البَوَّابَةُ: اعْتِمَادُكَ لِلْمِيثَاقِ."],
+ ["م٢","<b>الأَسَاسُ وَالإِنْسَانُ أَوَّلًا:</b> الحِسَابَانِ ٢ وَ٣. البَوَّابَةُ: تُجَرِّبُ المُوَافَقَةَ عَلَى رَقْمِكَ."],
+ ["م٣","<b>المَعْرِفَةُ وَالذَّكَاءُ:</b> مُرَاجَعَةٌ فِي ١ يَنَايِرَ. الحِسَابَانِ ٤ وَ٥. البَوَّابَةُ: تَرْضَى عَنْ فُصْحَى الرُّدُودِ وَأَجْوِبَةِ القَاعِدَةِ. وَهُنَا يَعْمَلُ مُسَاعِدُ الوَاتْسَاب."],
+ ["م٤","<b>الصَّوْتُ ثُمَّ الشَّاشَةُ:</b> الحِسَابُ ٧ أَوَّلًا، ثُمَّ ٦. البَوَّابَةُ: تَسْمَعُ عَيِّنَاتِ سَلْمَى الخِطَابِيَّةِ، وَتَرَى الشَّاشَةَ. وَهُنَا يَكْتَمِلُ الخَطُّ «صِفْر» فِي ١٥ يَنَايِرَ."],
+ ["م٥","<b>القَنَوَاتُ المُوَحَّدَةُ:</b> الحِسَابُ ٩، خَطٌّ مَرْجِعِيٌّ بَعْدَ خَطٍّ، فِي بَقِيَّةِ الأَشْهُرِ الثَّلَاثَةِ. وَهُنَا الهَدَفُ النِّهَائِيُّ."]];
+document.getElementById('ph').innerHTML=P.map(([n,t])=>`<li><span class="n">${n}</span><p>${t}</p></li>`).join('');
+// RACI
+const R=[["اعْتِمَادُ النِّطَاقِ وَالتَّغْيِيرِ","A","R","","","C"],["البَحْثُ عَنِ الكُودِ المَفْتُوحِ","I","A","R","R","C"],["التَّصْمِيمُ وَالمُرَاجَعَةُ","C","A","","C","R"],["كِتَابَةُ الكُودِ","I","A","","R","C"],["الاخْتِبَارُ","C","A","R","R","C"],["قَبُولُ كُلِّ مَرْحَلَةٍ","A","R","","","I"]];
+document.getElementById('rc').innerHTML=R.map(([w,...cs])=>`<tr><td>${w}</td>${cs.map(c=>`<td>${c?`<b class="en">${c}</b>`:'—'}</td>`).join('')}</tr>`).join('');
+// risks
+const K=[["الوَاتْسَاب يَحْظُرُ رَقْمَكَ بِسَبَبِ الرُّدُودِ الآلِيَّةِ","عَالٍ","الرَّدُّ بِإِذْنِكَ، وَبِتَمَهُّلٍ؛ وَالتَّجْرِبَةُ أَوَّلًا عَلَى الرَّقْمِ الثَّانِي."],["رِسَالَةُ المُسَاعِدِ تُعَدُّ مُوَافَقَةً مِنْكَ خَطَأً","عَالٍ","مُطَابَقَةُ مُعَرِّفَاتِ الرَّسَائِلِ، وَاخْتِبَارَاتٌ خَاصَّةٌ بِهَا قَبْلَ التَّشْغِيلِ."],["خَطَأٌ فِي الإِعْرَابِ","مُتَوَسِّطٌ","مُرُورُ تَدْقِيقٍ ثَانٍ، وَمُوَافَقَتُكَ هِيَ التَّدْقِيقُ الأَخِيرُ."],["الصَّوْتُ لَا يَبْلُغُ مَا تُرِيدُ","مُتَوَسِّطٌ","عَيِّنَاتٌ مُبَكِّرَةٌ قَبْلَ البِنَاءِ الكَامِلِ، وَالبَدِيلُ «إِيلِفِن لَابْز»."],["مُتَصَفِّحُ سَامْسُونْج القَدِيمُ لَا يَعْرِضُ الشَّاشَةَ","مُتَوَسِّطٌ","كُودٌ بَسِيطٌ مُتَوَافِقٌ، وَتَجْرِبَةٌ مُبَكِّرَةٌ عَلَى تِلْفَازِكَ."],["كُلْفَةُ مَفَاتِيحِ النَّمَاذِجِ","مُنْخَفِضٌ","سَقْفٌ شَهْرِيٌّ تُحَدِّدُهُ، وَعَدَّادٌ عَلَى الشَّاشَةِ."]];
+document.getElementById('rk').innerHTML=K.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+// theme
+const r=document.documentElement;
+try{const s=localStorage.getItem('wa-plan-theme');if(s)r.dataset.theme=s}catch(e){}
+document.getElementById('th').addEventListener('click',()=>{const d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=d?'light':'dark';try{localStorage.setItem('wa-plan-theme',r.dataset.theme)}catch(e){}});
+}
+</script>
+</body>
+</html>

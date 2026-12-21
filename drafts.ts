@@ -62,14 +62,24 @@ export type OwnerCommand =
   | { action: 'approve'; code: string }
   | { action: 'reject'; code: string }
   | { action: 'edit'; code: string; text: string }
+  | { action: 'send'; code: string; mode: SendMode; remember: boolean }
+
+/** How one approved reply goes out. */
+export type SendMode = 'text' | 'voice' | 'both'
 
 const APPROVE_WORDS = '(?:نعم|موافق|yes|ok)'
 const REJECT_WORDS = '(?:لا|رفض|no)'
 const EDIT_WORDS = '(?:تعديل|عدل|edit)'
+// Approve and choose how it goes out: «نص» text, «صوت» Salma's voice,
+// «كلاهما» both. «دائما» also remembers the choice for this person.
+const SEND_WORDS = '(نص|صوت|كلاهما|text|voice|both)'
+const ALWAYS_WORDS = '(?:دائما|دائمًا|دائماً|دايما|always)'
+const SEND_MODE: Record<string, SendMode> = { 'نص': 'text', text: 'text', 'صوت': 'voice', voice: 'voice', 'كلاهما': 'both', both: 'both' }
 const CODE_RE = `([a-z0-9]{${CODE_LENGTH}})`
 
 const APPROVE_RE = new RegExp(`^\\s*${APPROVE_WORDS}\\s+${CODE_RE}\\s*$`, 'iu')
 const REJECT_RE = new RegExp(`^\\s*${REJECT_WORDS}\\s+${CODE_RE}\\s*$`, 'iu')
+const SEND_RE = new RegExp(`^\\s*${SEND_WORDS}(\\s+${ALWAYS_WORDS})?\\s+${CODE_RE}\\s*$`, 'iu')
 const EDIT_RE = new RegExp(`^\\s*${EDIT_WORDS}\\s+${CODE_RE}\\s*[:：]\\s*([\\s\\S]*\\S)\\s*$`, 'iu')
 
 /**
@@ -87,6 +97,9 @@ export function parseOwnerCommand(text: string | null | undefined): OwnerCommand
   if (m) return { action: 'approve', code: m[1].toLowerCase() }
   m = REJECT_RE.exec(t)
   if (m) return { action: 'reject', code: m[1].toLowerCase() }
+  // Tashkeel on the command word («صَوْت») is fine.
+  m = SEND_RE.exec(t.replace(/[\u064B-\u0652\u0670\u0640]/g, ''))
+  if (m) return { action: 'send', code: m[3].toLowerCase(), mode: SEND_MODE[m[1].toLowerCase()], remember: !!m[2] }
   return null
 }
 
@@ -163,11 +176,22 @@ export function sendAllowed(opts: {
 // The prompt the owner sees
 // ---------------------------------------------------------------------------
 
-export function formatDraftPrompt(d: Pick<Draft, 'code' | 'text' | 'note'>, recipientLabel: string): string {
+const SEND_LABEL: Record<SendMode, string> = { text: 'نَصٌّ', voice: 'بِصَوْتِ سَلْمَى', both: 'نَصٌّ وَصَوْتٌ مَعًا' }
+
+export interface PromptOptions {
+  inboundVoice?: boolean
+  /** The person's reply mode: a saved one is what 👍 does; 'ask' (or none) asks the owner once. */
+  mode?: SendMode | 'ask'
+  /** Where the mode comes from, already in words ("مَحْفُوظَةٌ لِهَذَا الشَّخْصِ", "مِنْ قَائِمَةِ العائلة"). */
+  modeFrom?: string
+}
+
+export function formatDraftPrompt(d: Pick<Draft, 'code' | 'text' | 'note'>, recipientLabel: string, opts: PromptOptions = {}): string {
   const lines = [
     `📝 مُسَوَّدَةُ رَدٍّ — الرَّمْزُ: ${d.code}`,
     `إِلَى: ${recipientLabel}`,
   ]
+  if (opts.inboundVoice) lines.push('🎤 رِسَالَتُهُ صَوْتِيَّةٌ.')
   if (d.note) lines.push(`السَّبَبُ: ${d.note}`)
   lines.push(
     '',
@@ -175,8 +199,25 @@ export function formatDraftPrompt(d: Pick<Draft, 'code' | 'text' | 'note'>, reci
     d.text,
     '────────',
     '',
-    '👍 عَلَى هَذِهِ الرِّسَالَةِ = إِرْسَالٌ    👎 = رَفْضٌ',
+  )
+  const mode = opts.mode ?? 'ask'
+  if (mode === 'ask') {
+    lines.push(
+      '❓ كَيْفَ أَرُدُّ عَلَى هَذَا الشَّخْصِ مِنَ الآنَ؟ اخْتَرْ مَرَّةً وَأَحْفَظُهَا:',
+      `نص دائما ${d.code}  |  صوت دائما ${d.code}  |  كلاهما دائما ${d.code}`,
+      '',
+      '👍 = إِرْسَالٌ نَصًّا هَذِهِ المَرَّةَ    👎 = رَفْضٌ',
+    )
+  } else {
+    lines.push(
+      `🔁 طَرِيقَةُ الرَّدِّ: ${SEND_LABEL[mode]}${opts.modeFrom ? ` (${opts.modeFrom})` : ''}`,
+      '',
+      `👍 = إِرْسَالٌ ${SEND_LABEL[mode]}    👎 = رَفْضٌ`,
+    )
+  }
+  lines.push(
     `أَوْ اكْتُبْ: نعم ${d.code}  |  لا ${d.code}  |  تعديل ${d.code}: نَصُّكَ`,
+    `وَلِهَذِهِ المَرَّةِ فَقَطْ: نص ${d.code}  |  صوت ${d.code}  |  كلاهما ${d.code}`,
   )
   return lines.join('\n')
 }

@@ -8,6 +8,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { applyWaqf, planSpeech, buildSsml, radioFilter, render, type Synth } from '../voice-khataba.ts'
+import { fixJalala, uthmaniToReading, replyVoiceOptions, edgeSynth, elevenLabsSynth } from '../voice-khataba.ts'
 
 test('waqf: final damma, kasra and fatha become sukun', () => {
   assert.equal(applyWaqf('الكِتَابُ'), 'الكِتَابْ')
@@ -84,4 +85,50 @@ test('render: joins phrases with pauses and masters stereo mp3 + mono voice note
 test('radio filter: broadcast chain is stereo, clean chain is not', () => {
   assert.ok(radioFilter('broadcast').includes('pan=stereo'))
   assert.ok(!radioFilter('clean').includes('pan=stereo'))
+})
+
+test('the word of Majesty: one consistent spelling for the voice', () => {
+  const N = (x: string) => x.normalize('NFC')
+  assert.equal(fixJalala('وَرَحْمَةُ اللهِ'), N('وَرَحْمَةُ اللَّٰهِ'))
+  assert.equal(fixJalala('إِنْ شَاءَ اللهُ'), N('إِنْ شَاءَ اللَّٰهُ'))
+  assert.equal(fixJalala('الحَمْدُ لله'), N('الحَمْدُ لِلَّٰهِ'))
+  assert.equal(fixJalala('بالله'), N('بِاللَّٰهِ'))
+  assert.equal(fixJalala('وَاللهِ'), N('وَاللَّٰهِ'))
+  assert.equal(fixJalala('اللهم'), N('اللَّٰهُمَّ'))
+  assert.equal(fixJalala('رَحْمَةُ اللهِ', 'bare'), N('رَحْمَةُ الله'))
+  assert.equal(fixJalala('اللهِ', 'asis'), N('اللهِ'))
+  assert.equal(fixJalala('رَحْمَةُ اللهِ', 'plain'), N('رَحْمَةُ اللَّهِ'))
+  assert.equal(fixJalala('قُلْ هُوَ اللهُ', 'shadda'), N('قُلْ هُوَ اللّه'))
+  for (const w of ['اللهو', 'الإله', 'إله', 'آلة']) assert.equal(fixJalala(w), w, `${w} is not the Name`)
+  const plan = planSpeech('وَرَحْمَةُ اللهِ.')
+  assert.equal(plan[0].text.normalize('NFC'), N('وَرَحْمَةُ اللَّٰهْ'), 'waqf keeps the shadda and dagger alif')
+})
+
+test('Uthmani marks become standard script for the voice', () => {
+  const N = (x: string) => x.normalize('NFC')
+  // Built from code points so the test does not depend on how an editor stores the marks.
+  const wasla = '\u0671', roundSukun = '\u06E1', dagger = '\u0670', smallWaw = '\u06E5', smallMeem = '\u06E2'
+  assert.equal(N(uthmaniToReading(`مَ${dagger}لِكِ`)), N('مَالِكِ'))
+  assert.equal(N(uthmaniToReading(`${wasla}لۡحَمۡدُ`.replace(/\u06E1/g, roundSukun))), N('الْحَمْدُ'))
+  assert.equal(N(uthmaniToReading(`لَّهُ${smallWaw}`)), N('لَّهُ'))
+  assert.equal(N(uthmaniToReading(`أَحَدُ${smallMeem}`)), N('أَحَدُ'))
+  assert.equal(N(uthmaniToReading(`ٱلنَّفَّـ${dagger}ثَ${dagger}تِ`)), N('النَّفَّاثَاتِ'))
+  assert.ok(!/[\u0671\u06E1-\u06ED\u0640]/.test(uthmaniToReading(`${wasla}لرَّحۡمَ${dagger}نِ`)), 'no Uthmani-only marks left')
+})
+
+test('a quoted Mushaf ayah is read in standard script automatically', () => {
+  const ayah = 'قُلۡ هُوَ \u0671للَّهُ أَحَدٌ'
+  const plan = planSpeech(ayah + '.')
+  assert.ok(!/[\u0671\u06E1]/.test(plan[0].text))
+  assert.ok(plan[0].text.normalize('NFC').endsWith('أَحَدْ'.normalize('NFC')))
+  assert.equal(planSpeech('كِتَابٌ.')[0].text, 'كِتَابْ', 'ordinary text untouched')
+})
+
+test('reply voice settings: defaults win over odd values', () => {
+  assert.equal(replyVoiceOptions(undefined).synth, edgeSynth)
+  assert.equal(replyVoiceOptions({ provider: 'elevenlabs' }).synth, elevenLabsSynth)
+  const o = replyVoiceOptions({ rate: '-12%', pitch: '+1Hz', voice: 'ar-SA-ZariyahNeural', filter: 'clean' }, 'mushaf')
+  assert.deepEqual([o.rate, o.pitch, o.voice, o.filter, o.jalala], ['-12%', '+1Hz', 'ar-SA-ZariyahNeural', 'clean', 'mushaf'])
+  const bad = replyVoiceOptions({ rate: 'fast"/><x', pitch: '9000Hz', voice: '"><evil', filter: 'loud' as any })
+  assert.deepEqual([bad.rate, bad.pitch, bad.voice, bad.filter], [undefined, undefined, undefined, undefined])
 })

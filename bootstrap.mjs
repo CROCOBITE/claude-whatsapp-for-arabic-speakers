@@ -21,8 +21,9 @@ const launchCwd = process.cwd()
 
 if (existsSync(marker)) {
   // Deps exist — launch real server, pass through stdin/stdout
-  const tsx = join(__dirname, 'node_modules', '.bin', 'tsx')
-  const child = spawn(tsx, [join(__dirname, 'server.ts')], {
+  // tsx's CLI under this Node binary: .bin/tsx is a shell script Windows can't spawn.
+  const tsx = join(__dirname, 'node_modules', 'tsx', 'dist', 'cli.mjs')
+  const child = spawn(process.execPath, [tsx, join(__dirname, 'server.ts')], {
     cwd: __dirname,
     stdio: 'inherit',
     env: { ...process.env, CLAUDE_WHATSAPP_LAUNCH_CWD: launchCwd },
@@ -82,6 +83,7 @@ if (existsSync(marker)) {
   process.stderr.write('whatsapp: installing dependencies (first time only)...\n')
   const npm = spawn('npm', ['install', '--silent'], {
     cwd: __dirname,
+    shell: process.platform === 'win32', // npm is npm.cmd on Windows
     stdio: ['ignore', 'ignore', 'inherit'],
   })
 

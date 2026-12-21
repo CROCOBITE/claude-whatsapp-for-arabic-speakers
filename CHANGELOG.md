@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Personal assistant: TV, voice replies, secretary
+
+- **TV screen** (`config.tv.port`): a read-only Dark Golden Night page for Samsung (Tizen) and Android TVs on the home network — incoming messages by importance, the draft waiting for approval, today's counts, recent replies, a one-minute urgent takeover. Secret-key link, GET only, strict CSP, phone numbers shortened, «خصوصية» hides message text. ES5 page for old TV browsers; `&big=1` for small screens.
+- **Voice replies**: «صوت CODE» sends the approved text as a WhatsApp voice note read by Salma; «كلاهما CODE» sends text and voice from one approval. If the voice cannot be made, nothing is sent.
+- **Secretary**: reply mode (text / voice / both / ask) per person and per WhatsApp list (labels synced by Baileys). The first prompt for a person asks once («… دائما CODE»), then 👍 uses the saved mode. Commands «قائمة …: …», «القوائم», «طريقة الرد …: …».
+- **Salma's pronunciation**: the word of Majesty is written one consistent way for the voice (`voiceJalala`, Mushaf spelling by default); Mushaf (Uthmani) text is converted to standard script for the voice only; `config.voice` sets provider, voice, rate, pitch and filter.
+- Docs: `tv.md`, `voice-salma.md`, `siri-carplay.md`; README section "Personal assistant mode".
+- **Windows installer** (`windows/`, `.github/workflows/windows-installer.yml`): `Salma-Assistant-Setup.exe` with Node and ffmpeg included, and a local control panel (`node windows/app.mjs`) for the number, pairing code, QR and TV link. See `docs/windows.md`.
+- Pairing code: one code per connection. It was re-requested on every QR refresh (~20 s), which voided the code the owner was typing, so WhatsApp rejected it.
+- Windows: `daemon.mjs` and `bootstrap.mjs` start the server through tsx's CLI with the running Node binary; spawning `node_modules/.bin/tsx` failed on Windows.
+- Project site (`docs/index.html`, English / Arabic) and project management files in `docs/pm/`: charter and scope baseline, plan, status with real-device acceptance tests, research notes.
+
 ## [1.23.0] — 2026-11-18
 
 ### Why this release matters

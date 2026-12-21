@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Personal Omni-Channel Assistant · المساعد الشخصي الموحد</title>
+<meta name="description" content="A WhatsApp assistant that reads, asks your permission, then replies — in Classical Arabic, by text or Salma's voice. MIT, offered as a waqf.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;600&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#06080c; --bg2:#0a0c10; --text:#f1f5f9; --muted:#94a3b8;
+  --gold:#d4af37; --gold-hi:#fbbf24; --glass:rgba(255,255,255,.04); --glass2:rgba(255,255,255,.07);
+  --line:rgba(212,175,55,.22); --teal:#5eead4; --crimson:#f43f5e;
+  --serif:"Cormorant Garamond",Georgia,serif; --sans:Inter,system-ui,sans-serif;
+}
+[data-theme="light"]{
+  --bg:#fcfcfd; --bg2:#f8fafc; --text:#0f172a; --muted:#475569;
+  --gold:#b8860b; --gold-hi:#b8860b; --glass:#ffffff; --glass2:#ffffff;
+  --line:rgba(184,134,11,.25); --teal:#0f766e; --crimson:#be123c;
+}
+html[lang="ar"]{ --serif:Amiri,"Noto Naskh Arabic",serif; --sans:"Noto Naskh Arabic",Amiri,serif; }
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,var(--bg),var(--bg2));color:var(--text);font-family:var(--sans);line-height:1.6;min-height:100dvh}
+html[lang="ar"] body{line-height:1.9}
+a{color:var(--gold-hi)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-left))}
+header.top{position:sticky;top:0;z-index:5;backdrop-filter:blur(10px);background:color-mix(in srgb,var(--bg) 80%,transparent);border-block-end:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:12px;min-height:60px}
+.brand{font-family:var(--serif);font-weight:700;font-size:1.25rem;color:var(--gold)}
+nav.links{display:flex;gap:18px;margin-inline-start:auto;flex-wrap:wrap}
+nav.links a{color:var(--muted);text-decoration:none;font-size:.95rem}
+nav.links a:hover{color:var(--gold-hi)}
+.btn{border:1px solid var(--line);background:var(--glass);color:var(--text);border-radius:999px;padding:8px 14px;font:inherit;cursor:pointer;min-height:40px}
+.btn:hover{border-color:var(--gold)}
+.hero{padding:72px 0 48px;text-align:center}
+.hero h1{font-family:var(--serif);font-size:clamp(2.1rem,5vw,3.6rem);line-height:1.2;margin:0 0 16px}
+.hero h1 span{color:var(--gold)}
+.hero p{color:var(--muted);font-size:1.15rem;max-width:760px;margin:0 auto 28px}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.cta a{display:inline-block;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:600}
+.cta .primary{background:var(--gold);color:#06080c}
+.cta .ghost{border:1px solid var(--line);color:var(--text)}
+.badges{margin-top:22px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.badge{font-size:.8rem;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--muted)}
+section{padding:48px 0}
+h2{font-family:var(--serif);font-size:clamp(1.6rem,3vw,2.3rem);margin:0 0 8px;color:var(--gold)}
+.lead{color:var(--muted);margin:0 0 28px;max-width:780px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h3{margin:0 0 6px;font-size:1.1rem}
+.card p{margin:0;color:var(--muted)}
+.card .ico{font-size:1.6rem}
+.steps{counter-reset:s;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.step{position:relative;padding:20px;padding-block-start:44px;border-radius:16px;background:var(--glass);border:1px solid var(--line)}
+.step::before{counter-increment:s;content:counter(s);position:absolute;inset-block-start:14px;inset-inline-start:18px;color:var(--gold);font-family:var(--serif);font-size:1.6rem;font-weight:700}
+.shot{border-radius:16px;border:1px solid var(--line);width:100%;height:auto;display:block}
+.shots{display:grid;gap:16px;grid-template-columns:2fr 1fr}
+.shots figure{margin:0}
+.shots figcaption{color:var(--muted);font-size:.9rem;margin-top:6px}
+.timeline{display:grid;gap:12px}
+.bl{display:grid;grid-template-columns:64px 1fr auto;gap:14px;align-items:center;padding:14px 18px;border-radius:14px;background:var(--glass);border:1px solid var(--line)}
+.bl b{font-family:var(--serif);font-size:1.4rem;color:var(--gold)}
+.bl .st{font-size:.8rem;border-radius:999px;padding:3px 10px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.bl.now{border-color:var(--gold)}
+.bl.now .st{color:var(--teal);border-color:var(--teal)}
+.docs a{display:block;text-decoration:none;color:inherit}
+.docs .card:hover{border-color:var(--gold)}
+.docs .card small{color:var(--gold-hi)}
+pre{direction:ltr;text-align:left;background:var(--glass2);border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto;font-size:.9rem}
+footer{border-block-start:1px solid var(--line);padding:32px 0 48px;color:var(--muted);text-align:center}
+footer .waqf{font-family:Amiri,serif;font-size:1.4rem;color:var(--gold)}
+@media (max-width:760px){.shots{grid-template-columns:1fr} nav.links{display:none} .bl{grid-template-columns:44px 1fr} .bl .st{grid-column:2}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <span class="brand" data-t="brand"></span>
+  <nav class="links">
+    <a href="#how" data-t="navHow"></a><a href="#features" data-t="navFeatures"></a>
+    <a href="#baselines" data-t="navBaselines"></a><a href="#docs" data-t="navDocs"></a>
+  </nav>
+  <button class="btn" id="lang" type="button" aria-label="Language">العربية</button>
+  <button class="btn" id="theme" type="button" aria-label="Theme">☾ / ☀</button>
+</div></header>
+
+<main>
+<div class="wrap hero">
+  <h1 data-t="heroTitle"></h1>
+  <p data-t="heroLead"></p>
+  <div class="cta">
+    <a class="primary" href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers" data-t="ctaRepo"></a>
+    <a class="ghost" href="setup.html" data-t="ctaSetup"></a>
+    <a class="ghost" href="#docs" data-t="ctaDocs"></a>
+  </div>
+  <div class="badges"><span class="badge">MIT · waqf</span><span class="badge">Node 22</span><span class="badge">Baileys 7</span><span class="badge" data-t="badgeHuman"></span></div>
+</div>
+
+<section id="how"><div class="wrap">
+  <h2 data-t="howTitle"></h2><p class="lead" data-t="howLead"></p>
+  <div class="steps">
+    <div class="step"><h3 data-t="s1t"></h3><p data-t="s1p"></p></div>
+    <div class="step"><h3 data-t="s2t"></h3><p data-t="s2p"></p></div>
+    <div class="step"><h3 data-t="s3t"></h3><p data-t="s3p"></p></div>
+    <div class="step"><h3 data-t="s4t"></h3><p data-t="s4p"></p></div>
+  </div>
+</div></section>
+
+<section id="features"><div class="wrap">
+  <h2 data-t="featTitle"></h2><p class="lead" data-t="featLead"></p>
+  <div class="grid" id="featGrid"></div>
+</div></section>
+
+<section id="screen"><div class="wrap">
+  <h2 data-t="tvTitle"></h2><p class="lead" data-t="tvLead"></p>
+  <div class="shots">
+    <figure><img class="shot" src="img/main.png" alt="TV screen" loading="lazy" width="1920" height="1080"><figcaption data-t="tvCap1"></figcaption></figure>
+    <figure><img class="shot" src="img/urgent.png" alt="Urgent alert" loading="lazy" width="1920" height="1080"><figcaption data-t="tvCap2"></figcaption></figure>
+  </div>
+</div></section>
+
+<section id="baselines"><div class="wrap">
+  <h2 data-t="blTitle"></h2><p class="lead" data-t="blLead"></p>
+  <div class="timeline" id="timeline"></div>
+</div></section>
+
+<section id="docs"><div class="wrap">
+  <h2 data-t="docsTitle"></h2><p class="lead" data-t="docsLead"></p>
+  <div class="grid docs" id="pmGrid"></div>
+  <h3 style="margin-top:32px" data-t="techDocs"></h3>
+  <div class="grid docs" id="techGrid"></div>
+</div></section>
+
+<section id="start"><div class="wrap">
+  <h2 data-t="startTitle"></h2><p class="lead" data-t="startLead"></p>
+<pre>git clone https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers
+cd claude-whatsapp-for-arabic-speakers
+npm install
+node daemon.mjs --dir ~/my-whatsapp-agent</pre>
+  <p class="lead" data-t="startNote"></p>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <div class="waqf">وَقْفٌ لِلَّهِ تَعَالَى</div>
+  <p data-t="foot"></p>
+</div></footer>
+
+<script>
+(function(){
+var T={
+ brand:{en:"Omni-Channel Assistant",ar:"المُسَاعِدُ المُوَحَّدُ"},
+ navHow:{en:"How it works",ar:"كَيْفَ يَعْمَلُ"},navFeatures:{en:"Features",ar:"المَزَايَا"},
+ navBaselines:{en:"Baselines",ar:"الخُطُوطُ المَرْجِعِيَّةُ"},navDocs:{en:"Documents",ar:"الوَثَائِقُ"},
+ heroTitle:{en:"It reads, <span>asks your permission</span>, then replies.",ar:"يَقْرَأُ، <span>وَيَسْتَأْذِنُكَ</span>، ثُمَّ يَرُدُّ."},
+ heroLead:{en:"A personal WhatsApp assistant for one person — what companies build for their customers. It drafts every reply in fully diacritised Classical Arabic, by text or in Salma's voice, and sends nothing until you approve.",ar:"مُسَاعِدٌ شَخْصِيٌّ لِلْوَاتْسَاب لِشَخْصٍ وَاحِدٍ، كَالَّذِي تَبْنِيهِ الشَّرِكَاتُ لِعُمَلَائِهَا. يَكْتُبُ كُلَّ رَدٍّ بِالفُصْحَى المُشَكَّلَةِ، نَصًّا أَوْ بِصَوْتِ سَلْمَى، وَلَا يُرْسِلُ شَيْئًا حَتَّى تُوَافِقَ."},
+ ctaSetup:{en:"Install on Windows",ar:"ثَبِّتْهُ عَلَى «وِينْدُوز»"},
+ ctaRepo:{en:"View on GitHub",ar:"المَشْرُوعُ عَلَى «جِيت هَاب»"},ctaDocs:{en:"Charter & plan",ar:"المِيثَاقُ وَالخُطَّةُ"},
+ badgeHuman:{en:"Human first",ar:"الإِنْسَانُ أَوَّلًا"},
+ howTitle:{en:"How it works",ar:"كَيْفَ يَعْمَلُ"},
+ howLead:{en:"Four steps, and you hold the decision at the only one that matters.",ar:"أَرْبَعُ خُطُوَاتٍ، وَالقَرَارُ بِيَدِكَ فِي الخُطْوَةِ الَّتِي تَهُمُّ."},
+ s1t:{en:"A message arrives",ar:"تَصِلُ رِسَالَةٌ"},s1p:{en:"Saved and sorted by importance, with the reason — even from strangers.",ar:"تُحْفَظُ وَتُصَنَّفُ بِحَسَبِ أَهَمِّيَّتِهَا مَعَ ذِكْرِ السَّبَبِ، وَلَوْ مِنْ غَرِيبٍ."},
+ s2t:{en:"A draft is written",ar:"تُكْتَبُ مُسَوَّدَةٌ"},s2p:{en:"From your approved answers, or it asks the sender first. It never invents an answer.",ar:"مِنْ أَجْوِبَتِكَ المُعْتَمَدَةِ، أَوْ يَسْأَلُ الرَّاسِلَ أَوَّلًا، وَلَا يَخْتَرِعُ جَوَابًا."},
+ s3t:{en:"You approve",ar:"تُوَافِقُ أَنْتَ"},s3p:{en:"In your chat with yourself: 👍, «صوت CODE» for voice, or edit the text.",ar:"فِي مُحَادَثَتِكَ مَعَ نَفْسِكَ: 👍، أَوْ «صوت CODE» لِلصَّوْتِ، أَوْ تُعَدِّلُ النَّصَّ."},
+ s4t:{en:"It is sent",ar:"يُرْسَلُ الرَّدُّ"},s4p:{en:"Text, Salma's voice note, or both — and the TV shows it live.",ar:"نَصًّا، أَوْ رِسَالَةً بِصَوْتِ سَلْمَى، أَوْ كِلَيْهِمَا، وَتَعْرِضُهُ الشَّاشَةُ لَحْظَتَهَا."},
+ featTitle:{en:"What is built",ar:"مَا بُنِيَ"},featLead:{en:"Baseline 0 is code-complete with 184 passing tests. Real-device testing is next.",ar:"اكْتَمَلَ كُودُ الخَطِّ «صِفْر» وَنَجَحَتِ الاخْتِبَارَاتُ المِئَةُ وَالأَرْبَعَةُ وَالثَّمَانُونَ، وَالتَّالِي التَّجْرِبَةُ عَلَى الأَجْهِزَةِ."},
+ tvTitle:{en:"The TV screen",ar:"شَاشَةُ التِّلْفَازِ"},
+ tvLead:{en:"A read-only web page for Samsung (Tizen) and Android TVs on your home network, protected by a key, with a privacy mode that hides all text.",ar:"صَفْحَةُ وِيبٍ لِلْعَرْضِ فَقَطْ عَلَى تِلْفَازِ سَامْسُونْج وَأَنْدْرُويْد فِي شَبَكَةِ البَيْتِ، بِمِفْتَاحِ دُخُولٍ، وَوَضْعِ خُصُوصِيَّةٍ يُخْفِي النُّصُوصَ كُلَّهَا."},
+ tvCap1:{en:"Main view: messages by importance, the draft waiting for you, today's counts. Names are examples.",ar:"العَرْضُ الرَّئِيسُ: الرَّسَائِلُ بِحَسَبِ الأَهَمِّيَّةِ، وَالمُسَوَّدَةُ المُنْتَظِرَةُ، وَعَدَّادُ اليَوْمِ. الأَسْمَاءُ أَمْثِلَةٌ."},
+ tvCap2:{en:"Urgent alert.",ar:"تَنْبِيهٌ عَاجِلٌ."},
+ blTitle:{en:"Five baselines",ar:"خَمْسَةُ خُطُوطٍ مَرْجِعِيَّةٍ"},
+ blLead:{en:"Each baseline is approved on its own before the next begins (PMI, PMBOK 8).",ar:"يُعْتَمَدُ كُلُّ خَطٍّ وَحْدَهُ قَبْلَ أَنْ يَبْدَأَ الَّذِي بَعْدَهُ، عَلَى مَنْهَجِ مَعْهَدِ إِدَارَةِ المَشَارِيعِ."},
+ docsTitle:{en:"Project documents",ar:"وَثَائِقُ المَشْرُوعِ"},
+ docsLead:{en:"The approved Arabic originals and their English translations.",ar:"الأُصُولُ العَرَبِيَّةُ المُعْتَمَدَةُ وَتَرْجَمَتُهَا الإِنْجْلِيزِيَّةُ."},
+ techDocs:{en:"Technical guides",ar:"الأَدِلَّةُ التِّقْنِيَّةُ"},
+ startTitle:{en:"Run it",ar:"شَغِّلْهُ"},
+ startLead:{en:"On your computer or any server, with Node 22 or later. Scan the QR code with WhatsApp > Linked devices.",ar:"عَلَى حَاسُوبِكَ أَوْ أَيِّ خَادِمٍ، بِـ«نُود» الإِصْدَارِ الثَّانِي وَالعِشْرِينَ فَمَا فَوْقُ. ثُمَّ امْسَحِ الرَّمْزَ مِنَ الوَاتْسَاب: الأَجْهِزَةُ المُرْتَبِطَةُ."},
+ startNote:{en:"Then set dmPolicy to \"assistant\" in access.json. Try a second number first: the WhatsApp library is unofficial and a number can be banned.",ar:"ثُمَّ اجْعَلْ dmPolicy «assistant» فِي access.json. وَجَرِّبْ عَلَى رَقْمٍ ثَانٍ أَوَّلًا، فَمَكْتَبَةُ الوَاتْسَاب غَيْرُ رَسْمِيَّةٍ، وَقَدْ يُحْظَرُ الرَّقْمُ."},
+ foot:{en:"Open source under the MIT licence, offered as a waqf for the sake of Allah. Not affiliated with WhatsApp or Meta.",ar:"مَفْتُوحُ المَصْدَرِ بِرُخْصَةِ «إِم آي تِي»، وَقْفًا لِلَّهِ تَعَالَى. لَا صِلَةَ لَهُ بِشَرِكَةِ الوَاتْسَاب وَلَا «مِيتَا»."}
+};
+var FEAT=[
+ ["👍",{en:"Human-first send guard",ar:"لَا إِرْسَالَ بِلَا إِذْنٍ"},{en:"Every outgoing message needs a permit; the assistant's own messages can never approve themselves.",ar:"كُلُّ رِسَالَةٍ خَارِجَةٍ تَحْتَاجُ إِلَى إِذْنٍ، وَرِسَالَةُ المُسَاعِدِ لَا تُوَافِقُ عَلَى نَفْسِهَا أَبَدًا."}],
+ ["📚",{en:"Approved answers base",ar:"قَاعِدَةُ الأَجْوِبَةِ"},{en:"You approve an answer once; it is reused. Missing details? It asks the sender twice, then asks you.",ar:"تُوَافِقُ عَلَى الجَوَابِ مَرَّةً فَيُعَادُ اسْتِعْمَالُهُ، وَإِنْ نَقَصَتِ التَّفَاصِيلُ سَأَلَ الرَّاسِلَ مَرَّتَيْنِ ثُمَّ سَأَلَكَ."}],
+ ["🎙️",{en:"Salma's voice",ar:"صَوْتُ سَلْمَى"},{en:"Oratory Arabic voice with pauses and broadcast sound; the word of Majesty in Mushaf spelling.",ar:"صَوْتٌ خِطَابِيٌّ بِوَقَفَاتٍ وَصَوْتِ إِذَاعَةٍ، وَلَفْظُ الجَلَالَةِ بِرَسْمِ المُصْحَفِ."}],
+ ["🗂️",{en:"Secretary mode",ar:"وَضْعُ السِّكْرِتِيرِ"},{en:"Text, voice, both, or ask — per person and per WhatsApp list. It asks once, then remembers.",ar:"نَصٌّ أَوْ صَوْتٌ أَوْ كِلَاهُمَا أَوْ يَسْأَلُكَ، لِكُلِّ شَخْصٍ وَلِكُلِّ قَائِمَةٍ. يَسْأَلُ مَرَّةً ثُمَّ يَتَذَكَّرُ."}],
+ ["🧠",{en:"Switchable brain",ar:"عَقْلٌ قَابِلٌ لِلتَّبْدِيلِ"},{en:"Claude, Gemini, DeepSeek or ChatGPT: importance with a reason, digest, Fusha check.",ar:"«كْلُود» أَوْ «جِيمِنَاي» أَوْ «دِيب سِيك» أَوْ «شَات جِي بِي تِي»: الأَهَمِّيَّةُ بِسَبَبِهَا، وَالمُلَخَّصُ، وَتَدْقِيقُ الفُصْحَى."}],
+ ["🔎",{en:"Arabic search",ar:"البَحْثُ العَرَبِيُّ"},{en:"Finds «كتب» in «كَتَبَ» and «طالب» in «الطالب»: diacritics, hamza forms and the article ignored.",ar:"يَجِدُ «كتب» فِي «كَتَبَ»، وَ«طالب» فِي «الطالب»، بِلَا تَشْكِيلٍ وَلَا هَمَزَاتٍ وَلَا «ال»."}],
+ ["⛔",{en:"Spam, owner-only",ar:"المُزْعِجُ بِأَمْرِكَ"},{en:"When you mark a number: a firm notice in Hindi, with no invented threats, then a block.",ar:"إِذَا وَسَمْتَ رَقْمًا: تَنْبِيهٌ حَازِمٌ بِالهِنْدِيَّةِ بِلَا تَهْدِيدٍ مُخْتَلَقٍ، ثُمَّ حَظْرٌ."}],
+ ["🚗",{en:"Siri in the car",ar:"«سِيرِي» فِي السَّيَّارَةِ"},{en:"Drafts arrive in WhatsApp; Siri reads them, and you approve by voice.",ar:"تَصِلُ المُسَوَّدَاتُ فِي الوَاتْسَاب، فَيَقْرَؤُهَا «سِيرِي»، وَتُوَافِقُ بِصَوْتِكَ."}]
+];
+var BL=[
+ ["0",{en:"WhatsApp, Salma's voice, TV screen, Siri",ar:"الوَاتْسَاب، وَصَوْتُ سَلْمَى، وَالشَّاشَةُ، وَ«سِيرِي»"},{en:"Due 15 Jan 2027 · code complete",ar:"١٥ يَنَايِرَ ٢٠٢٧ · اكْتَمَلَ الكُودُ"},true],
+ ["1",{en:"Messenger + external Postgres mirror (CR-01)",ar:"«مَاسِنْجَر» وَقَاعِدَةُ «بُوسْتْجِرِيس» الخَارِجِيَّةُ"},{en:"Next",ar:"التَّالِي"}],
+ ["2",{en:"Meta apps",ar:"تَطْبِيقَاتُ «مِيتَا»"},{en:"Planned",ar:"مُخَطَّطٌ"}],
+ ["3",{en:"Google apps",ar:"تَطْبِيقَاتُ «جُوجِل»"},{en:"Planned",ar:"مُخَطَّطٌ"}],
+ ["4",{en:"Any channel via API or MCP",ar:"أَيُّ قَنَاةٍ بِوَاجِهَةٍ أَوْ مُوَصِّلٍ"},{en:"Planned",ar:"مُخَطَّطٌ"}]
+];
+var PM=[
+ [{en:"Charter & scope baseline",ar:"المِيثَاقُ وَخَطُّ النِّطَاقِ"},{en:"WBS, dictionary, RACI, risks, change log",ar:"هَيْكَلُ العَمَلِ، وَالقَامُوسُ، وَالمَسْؤُولِيَّاتُ، وَالمَخَاطِرُ، وَالتَّغْيِيرُ"},"pm/charter.en.html","pm/charter.ar.html"],
+ [{en:"Project plan",ar:"الخُطَّةُ"},{en:"Research results, rules, voice, task weights",ar:"نَتَائِجُ البَحْثِ، وَالقَوَاعِدُ، وَالصَّوْتُ، وَوَزْنُ المَهَامِّ"},"pm/plan.en.html","pm/plan.ar.html"],
+ [{en:"Status & real-device tests",ar:"الحَالَةُ وَاخْتِبَارَاتُ الأَجْهِزَةِ"},{en:"Baselines, work packages, acceptance tests",ar:"الخُطُوطُ، وَحُزَمُ العَمَلِ، وَاخْتِبَارَاتُ القَبُولِ"},"pm/status.html","pm/status.html"],
+ [{en:"Research notes",ar:"مُذَكِّرَاتُ البَحْثِ"},{en:"Haiku → Sonnet → Opus (English)",ar:"«هَايْكُو» ثُمَّ «سُونِيت» ثُمَّ «أُوبُس» (بِالإِنْجْلِيزِيَّةِ)"},"pm/research/03-opus-verdict.html","pm/research/03-opus-verdict.html"]
+];
+var TECH=[
+ ["human-first","👍 Human first"],["tv","📺 TV screen"],["voice-salma","🎙️ Salma voice"],["khataba-voice","🎤 Khataba voice-over"],
+ ["siri-carplay","🚗 Siri & CarPlay"],["assistant-brain","🧠 Brain"],["qa-base","📚 Answers base"],["operations","⚙️ Operations"]
+];
+var lang="en",root=document.documentElement;
+function get(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}
+function put(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function render(){
+  root.lang=lang;root.dir=lang==="ar"?"rtl":"ltr";
+  document.querySelectorAll("[data-t]").forEach(function(n){var v=T[n.getAttribute("data-t")];if(v)n.innerHTML=v[lang]});
+  document.getElementById("lang").textContent=lang==="ar"?"English":"العربية";
+  var g=document.getElementById("featGrid");g.textContent="";
+  FEAT.forEach(function(f){var c=el("div","card");c.appendChild(el("div","ico",f[0]));c.appendChild(el("h3",null,f[1][lang]));c.appendChild(el("p",null,f[2][lang]));g.appendChild(c)});
+  var tl=document.getElementById("timeline");tl.textContent="";
+  BL.forEach(function(b){var r=el("div","bl"+(b[3]?" now":""));r.appendChild(el("b",null,"B"+b[0]));r.appendChild(el("span",null,b[1][lang]));r.appendChild(el("span","st",b[2][lang]));tl.appendChild(r)});
+  var pg=document.getElementById("pmGrid");pg.textContent="";
+  PM.forEach(function(p){var a=el("a");a.href=lang==="ar"?p[3]:p[2];var c=el("div","card");c.appendChild(el("h3",null,p[0][lang]));c.appendChild(el("p",null,p[1][lang]));c.appendChild(el("small",null,lang==="ar"?"اقْرَأْ ←":"Read →"));a.appendChild(c);pg.appendChild(a)});
+  var tg=document.getElementById("techGrid");tg.textContent="";
+  TECH.forEach(function(t){var a=el("a");a.href=t[0]+".html";var c=el("div","card");c.appendChild(el("h3",null,t[1]));c.appendChild(el("small",null,"docs/"+t[0]+".md"));a.appendChild(c);tg.appendChild(a)});
+}
+lang=get("lang",(navigator.language||"").indexOf("ar")===0?"ar":"en");
+root.setAttribute("data-theme",get("theme","dark"));
+document.getElementById("lang").onclick=function(){lang=lang==="ar"?"en":"ar";put("lang",lang);render()};
+document.getElementById("theme").onclick=function(){var t=root.getAttribute("data-theme")==="dark"?"light":"dark";root.setAttribute("data-theme",t);put("theme",t)};
+render();
+})();
+</script>
+</body>
+</html>

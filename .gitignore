@@ -19,3 +19,6 @@ CLAUDE.md
 # Voice-over output (voice-khataba.ts)
 voice-out/
 voice-samples/
+
+# Local npm lockfile (the plugin installs from package.json; never tracked)
+package-lock.json

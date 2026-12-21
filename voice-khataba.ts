@@ -79,10 +79,91 @@ export function applyWaqf(word: string): string {
   return base + keep + SUKUN
 }
 
+// ---------------------------------------------------------------------------
+// Lafz al-jalala (the word of Majesty)
+// ---------------------------------------------------------------------------
+
+/**
+ * How "الله" is written for the voice. Partial tashkeel («اللهِ», with no
+ * shadda) makes the engine guess and it can misread the Name, so every form is
+ * rewritten one consistent way:
+ *  - 'mushaf': the Mushaf spelling, lam with shadda + fatha + dagger alif
+ *    («اللَّٰهِ»), prefixes and the case vowel kept («وَاللَّٰهِ», «لِلَّٰهِ»,
+ *    «بِاللَّٰهِ», «اللَّٰهُمَّ»);
+ *  - 'plain': the usual modern spelling, shadda + fatha, no dagger alif
+ *    («اللَّهِ»);
+ *  - 'shadda': shadda only, no vowels on the Name («اللّه»);
+ *  - 'bare': no marks on the word at all, so the engine says it the way it
+ *    learned it;
+ *  - 'asis': unchanged.
+ * Which one sounds right on Salma is decided by ear (see docs/voice-salma.md).
+ */
+export type JalalaStyle = 'mushaf' | 'plain' | 'shadda' | 'bare' | 'asis'
+
+const MARKS_RE = /[\u064B-\u0652\u0670\u0640]/g
+const JALALA_RE = /^([وف]?)([بت]?)(الله|لله)(م?)$/
+
+export function fixJalala(text: string, style: JalalaStyle = 'mushaf'): string {
+  if (style === 'asis') return text
+  return text.replace(/[\u0621-\u064A\u064B-\u0652\u0670\u0640]+/g, (word) => {
+    const bare = word.replace(MARKS_RE, '')
+    const m = JALALA_RE.exec(bare)
+    if (!m) return word
+    const [, conj, prep, core, mim] = m
+    if (style === 'bare') return bare
+    // The case vowel the writer put on the ha, if any.
+    const tail = word.slice(word.lastIndexOf('ه') + 1)
+    let vowel = [FATHA, DAMMA, KASRA].find((v) => tail.includes(v)) ?? ''
+    if (prep || core === 'لله') vowel = KASRA // after بِ / تَ / لِ the Name is genitive
+    let out = conj ? conj + FATHA : ''
+    if (prep) out += prep + (prep === 'ب' ? KASRA : FATHA)
+    out += core === 'لله' ? 'ل' + KASRA : 'ال'
+    if (style === 'shadda') out += 'ل' + SHADDA + 'ه' + (mim ? 'م' + SHADDA : '')
+    else {
+      out += 'ل' + SHADDA + FATHA + (style === 'mushaf' ? SUPERSCRIPT_ALIF : '') + 'ه'
+      out += mim ? DAMMA + 'م' + SHADDA + FATHA : vowel
+    }
+    return out.normalize('NFC') // canonical mark order, as typed text usually is
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Uthmani (Mushaf) script → the standard script the voice was trained on
+// ---------------------------------------------------------------------------
+
+/**
+ * Mushaf text uses marks a modern-text voice does not know: alif wasla (ٱ),
+ * the round sukun (ۡ), the small waw / ya of sila (ۥ ۦ), the small meem of
+ * iqlab (ۢ ۭ), the dagger alif for a long "aa" (مَٰلِكِ). For the voice only,
+ * rewrite them in standard script: the letters and vowels stay the same, the
+ * long vowels become real letters so they are held. The displayed text is
+ * never changed by this.
+ */
+const UTHMANI_MARKS = /[\u0671\u06D6-\u06ED]/
+
+export function uthmaniToReading(text: string): string {
+  return text
+    .replace(/\u0671/g, 'ا')                  // alif wasla
+    .replace(/\u06E1/g, SUKUN)                // round sukun → sukun
+    .replace(/[\u06E5\u06E6]/g, '')           // small waw / ya (sila)
+    .replace(/[\u06E2\u06ED]/g, '')           // small meem (iqlab)
+    .replace(/[\u06D6-\u06DC\u06DE-\u06E0\u06E3\u06E4\u06E7-\u06ED]/g, '') // waqf signs and other small marks
+    .replace(/\u0640(?=\u0670)/g, '')         // tatweel before a dagger alif
+    // Dagger alif after a fatha is a long "aa": write the alif. The word of
+    // Majesty keeps its own spelling (fixJalala).
+    .replace(/([\u064B-\u0652]*)\u0670/g, (_, marks: string) => marks.replace(/\u064E/g, '') + FATHA + 'ا')
+    .replace(/\u0640/g, '')
+    .normalize('NFC')
+}
+
 /** Split a script into spoken phrases, apply waqf to each, and set the pauses. */
-export function planSpeech(script: string): Segment[] {
+export function planSpeech(script: string, opts: { jalala?: JalalaStyle } = {}): Segment[] {
   const out: Segment[] = []
-  const text = script.replace(/\r/g, '').replace(/[«»"“”()\[\]]/g, '')
+  let clean = script.replace(/\r/g, '').replace(/[«»"“”()\[\]﴾﴿]/g, '')
+  // A quoted ayah in Mushaf script is read in standard script (the owner's
+  // text is never changed, only what Salma is given).
+  if (UTHMANI_MARKS.test(clean)) clean = uthmaniToReading(clean)
+  const text = fixJalala(clean, opts.jalala ?? DEFAULT_VOICE.jalala)
   let buf = ''
   const flush = (punct: string) => {
     const phrase = buf.replace(/\s+/g, ' ').trim()
@@ -116,12 +197,15 @@ export interface VoiceOptions {
   rate?: string
   /** Prosody pitch, e.g. "-2Hz". */
   pitch?: string
+  /** How the word of Majesty is written for the voice (fixJalala). */
+  jalala?: JalalaStyle
 }
 
 export const DEFAULT_VOICE: Required<VoiceOptions> = {
   voice: 'ar-EG-SalmaNeural',
   rate: '-8%',
   pitch: '-2Hz',
+  jalala: 'mushaf',
 }
 
 /** The SSML the Edge service accepts: speak, voice and prosody only. */
@@ -235,7 +319,7 @@ function ffmpeg(args: string[]): void {
 
 /** Synthesize a script phrase by phrase, join with waqf pauses, and master it. */
 export async function render(script: string, opts: RenderOptions): Promise<RenderResult> {
-  const segments = planSpeech(script)
+  const segments = planSpeech(script, { jalala: opts.jalala })
   if (!segments.length) throw new Error('the script has no words')
   const synth = opts.synth ?? edgeSynth
   const name = opts.name ?? 'khataba'
@@ -270,6 +354,35 @@ export async function render(script: string, opts: RenderOptions): Promise<Rende
   } finally {
     fs.rmSync(work, { recursive: true, force: true })
   }
+}
+
+// ---------------------------------------------------------------------------
+// Reply voice settings (config.json "voice")
+// ---------------------------------------------------------------------------
+
+export interface ReplyVoiceConfig {
+  provider?: 'edge' | 'elevenlabs'
+  /** Edge voice name; default Salma. */
+  voice?: string
+  rate?: string
+  pitch?: string
+  filter?: 'broadcast' | 'clean'
+}
+
+const RATE_RE = /^[+-]?\d{1,2}%$/
+const PITCH_RE = /^[+-]?\d{1,2}Hz$/
+const VOICE_RE = /^[a-z]{2}-[A-Z]{2}-[A-Za-z]+Neural$/
+
+/** Render options for a reply from config, with anything odd dropped (defaults win). */
+export function replyVoiceOptions(cfg: ReplyVoiceConfig | undefined, jalala?: JalalaStyle): Omit<RenderOptions, 'outDir'> {
+  const c = cfg ?? {}
+  const o: Omit<RenderOptions, 'outDir'> = { synth: c.provider === 'elevenlabs' ? elevenLabsSynth : edgeSynth }
+  if (c.voice && VOICE_RE.test(c.voice)) o.voice = c.voice
+  if (c.rate && RATE_RE.test(c.rate)) o.rate = c.rate
+  if (c.pitch && PITCH_RE.test(c.pitch)) o.pitch = c.pitch
+  if (c.filter === 'clean' || c.filter === 'broadcast') o.filter = c.filter
+  if (jalala) o.jalala = jalala
+  return o
 }
 
 // ---------------------------------------------------------------------------
