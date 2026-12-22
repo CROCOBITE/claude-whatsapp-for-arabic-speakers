@@ -79,6 +79,21 @@ function dayKey(tsMs: number, tz?: string): string {
 // Keep the phone's screen on (CR-08), the way a video player does: a 2-second
 // black 16x16 H.264 clip, muted and looped. Works on plain http, where the
 // Wake Lock API is not offered (it needs https).
+/** A soft two-note chime (0.45 s, 22.05 kHz mono WAV), played on the first
+ *  tap so the owner hears that sound works, and so iOS unlocks the element. */
+export const TEST_TONE_WAV = (() => {
+  const rate = 22050, n = Math.round(rate * 0.45), data = Buffer.alloc(n * 2)
+  for (let i = 0; i < n; i++) {
+    const t = i / rate, f = t < 0.2 ? 660 : 880, local = t < 0.2 ? t : t - 0.2, len = t < 0.2 ? 0.2 : 0.25
+    const env = Math.min(1, local / 0.01) * Math.max(0, 1 - local / len)
+    data.writeInt16LE(Math.round(Math.sin(2 * Math.PI * f * t) * env * 0.35 * 32767), i * 2)
+  }
+  const h = Buffer.alloc(44)
+  h.write('RIFF', 0); h.writeUInt32LE(36 + data.length, 4); h.write('WAVE', 8); h.write('fmt ', 12)
+  h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(rate, 24)
+  h.writeUInt32LE(rate * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(data.length, 40)
+  return Buffer.concat([h, data])
+})()
 const KEEP_AWAKE_MP4 = Buffer.from('AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMrbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAB9AAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAlV0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAB9AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAAAAAAABAAAAAAHNbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAgABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABeG1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAThzdGJsAAAAuHN0c2QAAAAAAAAAAQAAAKhhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2MC4zMS4xMDIgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAALmF2Y0MBQsAK/+EAFmdCwArZHsBEAAADAAQAAAMACDxImSABAAVoy4PLIAAAABBwYXNwAAAAAQAAAAEAAAAUYnRydAAAAAAAAApAAAAKQAAAABhzdHRzAAAAAAAAAAEAAAACAABAAAAAABRzdHNzAAAAAAAAAAEAAAABAAAAHHN0c2MAAAAAAAAAAQAAAAEAAAACAAAAAQAAABxzdHN6AAAAAAAAAAAAAAACAAAChgAAAAoAAAAUc3RjbwAAAAAAAAABAAADWwAAAGJ1ZHRhAAAAWm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAG1kaXJhcHBsAAAAAAAAAAAAAAAALWlsc3QAAAAlqXRvbwAAAB1kYXRhAAAAAQAAAABMYXZmNjAuMTYuMTAwAAAACGZyZWUAAAKYbWRhdAAAAnAGBf//bNxF6b3m2Ui3lizYINkj7u94MjY0IC0gY29yZSAxNjQgcjMxMDggMzFlMTlmOSAtIEguMjY0L01QRUctNCBBVkMgY29kZWMgLSBDb3B5bGVmdCAyMDAzLTIwMjMgLSBodHRwOi8vd3d3LnZpZGVvbGFuLm9yZy94MjY0Lmh0bWwgLSBvcHRpb25zOiBjYWJhYz0wIHJlZj0zIGRlYmxvY2s9MTowOjAgYW5hbHlzZT0weDE6MHgxMTEgbWU9aGV4IHN1Ym1lPTcgcHN5PTEgcHN5X3JkPTEuMDA6MC4wMCBtaXhlZF9yZWY9MSBtZV9yYW5nZT0xNiBjaHJvbWFfbWU9MSB0cmVsbGlzPTEgOHg4ZGN0PTAgY3FtPTAgZGVhZHpvbmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9LTIgdGhyZWFkcz0xIGxvb2thaGVhZF90aHJlYWRzPTEgc2xpY2VkX3RocmVhZHM9MCBucj0wIGRlY2ltYXRlPTEgaW50ZXJsYWNlZD0wIGJsdXJheV9jb21wYXQ9MCBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MCB3ZWlnaHRwPTAga2V5aW50PTI1MCBrZXlpbnRfbWluPTEgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD00MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAAOZYiEBb///w9FAAFPf4AAAAAGQZo4CvqA', 'base64')
 
 // ---------------------------------------------------------------------------
@@ -385,8 +400,11 @@ footer{margin-top:28px;padding:16px 28px;border-radius:20px}
 #ur{font-size:30px;color:#fbbf24}
 #uf{font-size:26px;color:#94a3b8;margin-top:24px}
 #rot{position:fixed;top:0;left:0;right:0;padding:10px;text-align:center;background:#fbbf24;color:#06080c;font:700 18px Cairo,Tahoma,sans-serif;z-index:9;display:none}
-#snd{position:absolute;bottom:130px;left:50%;transform:translateX(-50%);font-size:30px;padding:14px 28px;border-radius:999px;background:rgba(212,175,55,.92);color:#06080c;font-weight:700;display:none;z-index:5}
-#lost{position:absolute;bottom:16px;left:56px;font-size:22px;color:#fb7185;display:none}
+#snd{position:fixed;left:0;right:0;bottom:0;min-height:64px;margin:0;padding:14px 16px;padding-bottom:calc(14px + env(safe-area-inset-bottom));border:0;background:#fbbf24;color:#06080c;font:700 22px Cairo,Tahoma,sans-serif;text-align:center;display:none;z-index:20;-webkit-appearance:none;cursor:pointer}
+#sw{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:12px;min-height:48px;min-width:48px;padding:8px 16px;border-radius:999px;border:2px solid #d4af37;background:rgba(6,8,12,.88);color:#f1f5f9;font:700 18px Cairo,Tahoma,sans-serif;display:none;z-index:20;-webkit-appearance:none;cursor:pointer}
+#sw.off{border-color:#94a3b8;color:#94a3b8}
+#lost{position:fixed;left:0;right:0;top:0;padding:12px 16px;background:#7f1d1d;color:#fff;font:700 18px Cairo,Tahoma,sans-serif;text-align:center;display:none;z-index:21}
+#lost button{margin-right:12px;min-height:48px;padding:8px 20px;border-radius:999px;border:0;background:#fbbf24;color:#06080c;font:700 18px Cairo,Tahoma,sans-serif;-webkit-appearance:none;cursor:pointer}
 ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;max-height:82px;white-space:nowrap;text-overflow:ellipsis}#dtext{font-size:48px;line-height:1.7}#rt{font-size:28px}` : ''}
 @media (prefers-reduced-motion: reduce){#wave span{animation:none}}
 .phone,.phone body{height:auto;overflow:auto}
@@ -395,7 +413,7 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
 .phone h1{font-size:26px;margin-left:10px}.phone #clock{font-size:26px}.phone .pill{font-size:14px;padding:3px 12px;margin-left:0}
 .phone nav{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:14px}
 .phone nav button{flex:none;font-size:16px;min-height:44px;padding:6px 14px;margin-left:8px;border-radius:12px}.phone nav b{margin-right:6px}
-.phone main{flex-direction:column}.phone #inbox{width:auto;padding:14px;order:2}.phone #center{margin:0 0 14px;order:1}.phone aside{width:auto;order:3;margin-top:14px}
+.phone #rot{display:none!important}.phone #stage{padding-bottom:84px}.phone main{flex-direction:column}.phone #inbox{width:auto;padding:14px;order:2}.phone #center{margin:0 0 14px;order:1}.phone aside{width:auto;order:3;margin-top:14px}
 .phone .scr{overflow:visible;padding-left:0}.phone .pane{padding:14px}.phone h2,.phone #sent h2{font-size:19px!important;margin-bottom:10px}
 .phone .msg{padding:10px 12px;margin-bottom:8px;border-radius:12px}.phone .dot{width:10px;height:10px;margin:9px 0 0 10px}
 .phone .mn{font-size:17px;word-wrap:break-word;min-width:0}.phone .mt{font-size:14px;margin-right:10px}.phone .mx,.phone .st{font-size:16px;white-space:normal;word-wrap:break-word}.phone .ms,.phone .sw{font-size:14px}
@@ -404,8 +422,8 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
 .phone .stats{margin:-4px -4px 10px}.phone .stat{width:auto;flex:1 0 40%;margin:4px;padding:10px 14px}.phone .sv{font-size:28px}.phone .sl{font-size:14px}
 .phone #sent{padding:14px}.phone footer{display:none}.phone .none{font-size:17px}
 .phone #urgent{position:fixed;padding:20px}.phone #urgent svg{width:64px;height:64px}.phone #ut{font-size:22px;margin:10px 0}.phone #un{font-size:26px}.phone #ux{font-size:24px;padding:16px;margin:16px 0;max-width:100%;box-sizing:border-box;word-wrap:break-word}.phone #ur,.phone #uf{font-size:16px}
-.phone #lost{position:static;font-size:15px}
-.phone #rot{position:static;padding:6px;font-size:14px;font-weight:600;background:none;color:#94a3b8}.phone #snd{position:fixed;bottom:16px;top:auto;left:14px;right:14px;transform:none;-webkit-transform:none;font-size:16px;padding:12px 16px;border-radius:16px;text-align:center}
+.phone #rot{position:static;padding:6px;font-size:14px;font-weight:600;background:none;color:#94a3b8}
+.land main{flex-direction:row;flex-wrap:wrap;align-items:flex-start}.land #center{order:1;width:58%;flex:none;margin:0 0 14px 2%}.land #inbox{order:2;width:40%;flex:none}.land aside{order:3;width:100%;flex-direction:row;flex-wrap:wrap}.land aside>*{flex:1 1 300px}.land #current .quote,.land #dtext{font-size:20px}
 .phone #map{padding:14px}.tree{margin:0 0 16px;border-right:3px solid;padding-right:14px}.tree b{display:block;font-size:18px}.tree span{display:block;font-size:16px;color:#f1f5f9;padding:4px 0;word-wrap:break-word}
 </style>
 </head>
@@ -469,9 +487,10 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     <div id="ur"></div>
     <div id="uf">تَعُودُ الشَّاشَةُ إِلَى وَضْعِهَا بَعْدَ دَقِيقَةٍ — لَا يُرْسَلُ شَيْءٌ إِلَّا بِإِذْنِكَ.</div>
   </div>
-  <div id="snd">🔊 اضْغَطْ «OK» أَوِ المِسِ الشَّاشَةَ مَرَّةً: يَعْمَلُ صَوْتُ سَلْمَى وَتَبْقَى الشَّاشَةُ مُضَاءَةً</div>
-  <div id="lost">انْقَطَعَ الِاتِّصَالُ بِالمُسَاعِدِ — نُحَاوِلُ مِنْ جَدِيدٍ…</div>
 </div>
+<button id="snd" type="button">🔊 اِضْغَطْ هُنَا لِتَشْغِيلِ الصَّوْتِ</button>
+<button id="sw" type="button" aria-pressed="true">🔊 الصَّوْتُ: يَعْمَلُ</button>
+<div id="lost" role="alert">انْقَطَعَ الِاتِّصَالُ بِالمُسَاعِدِ <button id="retry" type="button">أَعِدِ المُحَاوَلَةَ</button></div>
 <script>
 (function () {
   var STATUS = { 'new': 'جَدِيدَةٌ', draft: 'رَدٌّ مُقْتَرَحٌ يَنْتَظِرُكَ', answered: 'أُجِيبَتْ', no_reply: 'لَا تَحْتَاجُ رَدًّا', spam_suspect: 'مُزْعِجَةٌ؟ تَنْتَظِرُ أَمْرَكَ' };
@@ -484,9 +503,14 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
   function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
   var phone = false;
   function fit() {
-    $('rot').style.display = window.innerHeight > window.innerWidth * 1.1 ? 'block' : 'none';
-    phone = window.innerWidth < 900 && window.innerHeight > window.innerWidth;
-    document.documentElement.className = phone ? 'phone' : '';
+    // Phones and small tablets get a flowing layout in both orientations:
+    // one column standing up, two columns lying down. TVs and computers keep
+    // the 1920×1080 board, scaled to fit.
+    var w = window.innerWidth, h = window.innerHeight;
+    var land = w > h;
+    phone = Math.min(w, h) < 600 || (w < 900 && !land);
+    document.documentElement.className = phone ? (land ? 'phone land' : 'phone') : '';
+    $('rot').style.display = 'none';
     if (phone) { $('stage').style.transform = $('stage').style.webkitTransform = 'none'; return; }
     var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
     var st = $('stage'), x = (window.innerWidth - 1920 * s) / 2, y = (window.innerHeight - 1080 * s) / 2;
@@ -506,14 +530,17 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
   for (var i = 0; i < hs.length; i++) { var b = el('span'); b.style.height = hs[i] + 'px'; wave.appendChild(b); }
   // Spoken notices: play each new clip once, in order. TV browsers need one
   // key press before they allow sound, hence the banner.
-  var said = null, sayQ = [], playing = false, soundOn = false, au = document.createElement('audio');
+  // unlocked: the browser has allowed sound (one tap or key press);
+  // muted: the owner switched Salma's voice off with the 🔊 button.
+  var said = null, sayQ = [], playing = false, soundOn = false, unlocked = false, muted = false, au = document.createElement('audio');
+  try { muted = localStorage.getItem('salma-muted') === '1'; } catch (e) {}
   document.body.appendChild(au);
   function sayNext() {
     if (playing || !soundOn || !sayQ.length) return;
     playing = true;
     au.src = 'say/' + sayQ.shift() + '.mp3?k=' + encodeURIComponent(key);
     var p = au.play();
-    if (p && p.then) p.then(null, function () { playing = false; soundOn = false; $('snd').style.display = 'block'; });
+    if (p && p.then) p.then(null, function () { playing = false; soundOn = false; unlocked = false; showSound(); });
   }
   au.onended = au.onerror = function () { playing = false; sayNext(); };
   // Keep the screen on: Wake Lock where offered (https), else a muted looping
@@ -534,18 +561,49 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     awake = true;
   }
   document.addEventListener('visibilitychange', function () { if (awake && !document.hidden) keepAwake(); }, false);
-  function enableSound() { keepAwake(); if (soundOn) return; soundOn = true; $('snd').style.display = 'none'; sayNext(); }
+  var speakOn = true;
+  function showSound() {
+    $('snd').style.display = speakOn && !unlocked ? 'block' : 'none';
+    var sw = $('sw');
+    sw.style.display = speakOn && unlocked ? 'block' : 'none';
+    sw.className = muted ? 'off' : '';
+    sw.setAttribute('aria-pressed', muted ? 'false' : 'true');
+    sw.textContent = muted ? '🔇 الصَّوْتُ: مُطْفَأٌ' : '🔊 الصَّوْتُ: يَعْمَلُ';
+  }
+  // The first tap plays a short test tone on the same audio element. iOS
+  // Safari only lets an element play later if it first played inside a tap.
+  function enableSound() {
+    keepAwake();
+    if (unlocked) return;
+    unlocked = true; soundOn = !muted;
+    if (!muted && !playing) {
+      playing = true;
+      au.src = 'beep.wav?k=' + encodeURIComponent(key);
+      var p = au.play();
+      if (p && p.then) p.then(null, function () { playing = false; });
+    }
+    showSound(); sayNext();
+  }
   document.addEventListener('keydown', enableSound, false);
   document.addEventListener('click', enableSound, false);
   document.addEventListener('touchend', enableSound, false);
-  $('snd').style.display = 'block';
+  function toggleSound(e) {
+    if (e) { if (e.stopPropagation) e.stopPropagation(); if (e.preventDefault) e.preventDefault(); }
+    muted = !muted; soundOn = unlocked && !muted;
+    try { localStorage.setItem('salma-muted', muted ? '1' : '0'); } catch (x) {}
+    if (muted) { sayQ = []; try { au.pause(); } catch (x) {} playing = false; }
+    showSound();
+  }
+  $('sw').addEventListener('click', toggleSound, false);
+  $('sw').addEventListener('touchend', toggleSound, false);
+  showSound();
   function hear(s) {
+    speakOn = !!s.speak; showSound();
     if (!s.speak) { sayQ = []; return; }
-    if (!soundOn) $('snd').style.display = 'block';
     var ids = s.say || [], i, from = 0;
     if (said === null) { said = ids.length ? ids[ids.length - 1] : ''; return; } // do not replay old clips on load
     for (i = 0; i < ids.length; i++) if (ids[i] === said) from = i + 1;
-    for (i = from; i < ids.length; i++) sayQ.push(ids[i]);
+    if (!muted) for (i = from; i < ids.length; i++) sayQ.push(ids[i]);
     if (ids.length) said = ids[ids.length - 1];
     sayNext();
   }
@@ -690,8 +748,9 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
       $('ur').textContent = u.reasons.length ? 'سَبَبُ العَجَلَةِ: ' + u.reasons.join('، ') : '';
     }
   }
-  var fails = 0;
+  var fails = 0, pollTimer = null;
   function poll() {
+    if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
     var x = new XMLHttpRequest();
     x.open('GET', 'state?k=' + encodeURIComponent(key) + '&t=' + Date.now(), true);
     x.timeout = 8000;
@@ -704,11 +763,14 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
         fails++;
         if (fails > 2) { $('lost').style.display = 'block'; $('conn').className = 'pill off'; $('conn').textContent = '○ غَيْرُ مُتَّصِلٍ'; }
       }
-      setTimeout(poll, fails ? 6000 : 3000);
+      pollTimer = setTimeout(poll, fails ? 6000 : 3000);
     };
     x.send();
   }
+  function retry(e) { if (e && e.stopPropagation) e.stopPropagation(); $('retry').textContent = 'نُحَاوِلُ…'; poll(); setTimeout(function () { $('retry').textContent = 'أَعِدِ المُحَاوَلَةَ'; }, 3000); }
+  $('retry').addEventListener('click', retry, false);
   window.onresize = function () { fit(); if (view === 'map' && last) drawMap(last); };
+  window.addEventListener('orientationchange', function () { setTimeout(window.onresize, 250); }, false);
   show('now'); fit(); tick(); setInterval(tick, 15000); poll();
 })();
 </script>
@@ -847,6 +909,10 @@ export function tvHandler(opts: Omit<TvServerOptions, 'port' | 'host'>): http.Re
       if (url.pathname === '/tv') { res.writeHead(302, { ...SECURITY_HEADERS, Location: `/tv/${url.search}` }); res.end(); return }
       res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'text/html; charset=utf-8' })
       res.end(req.method === 'HEAD' ? undefined : tvPage({ big: url.searchParams.get('big') === '1' })); return
+    }
+    if (url.pathname === '/tv/beep.wav') {
+      res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'audio/wav', 'Content-Length': String(TEST_TONE_WAV.length), 'Cache-Control': 'max-age=86400' })
+      res.end(req.method === 'HEAD' ? undefined : TEST_TONE_WAV); return
     }
     if (url.pathname === '/tv/keepawake.mp4') {
       res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'video/mp4', 'Content-Length': String(KEEP_AWAKE_MP4.length) })

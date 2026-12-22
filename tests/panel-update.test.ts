@@ -1,0 +1,86 @@
+// CR-10 easy update and CR-11 phone QR (windows/app.mjs, windows/panel.html).
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { updateHostOk, updateAvailable, sha256Hex, RELEASE_BASE } from '../windows/app.mjs'
+
+const ROOT = path.resolve(import.meta.dirname, '..')
+const C1 = 'a'.repeat(40), C2 = 'b'.repeat(40), SHA = 'c'.repeat(64)
+
+test('update: downloads come only from this repository on GitHub', () => {
+  assert.ok(RELEASE_BASE.startsWith('https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/releases/download/windows-preview/') || process.env.SALMA_UPDATE_BASE)
+  assert.equal(updateHostOk('https://github.com/x'), true)
+  assert.equal(updateHostOk('https://objects.githubusercontent.com/x'), true)
+  assert.equal(updateHostOk('https://release-assets.githubusercontent.com/x'), true)
+  assert.equal(updateHostOk('http://github.com/x'), false, 'https only')
+  assert.equal(updateHostOk('https://github.com.evil.example/x'), false)
+  assert.equal(updateHostOk('https://evil.example/github.com'), false)
+  assert.equal(updateHostOk('not a url'), false)
+})
+
+test('update: offered only for a different, well-formed release build', () => {
+  const build = { version: '1.23.0', commit: C1 }
+  assert.equal(updateAvailable(build, { commit: C2, sha256: SHA }), true)
+  assert.equal(updateAvailable(build, { commit: C1, sha256: SHA }), false, 'same build')
+  assert.equal(updateAvailable(null, { commit: C2, sha256: SHA }), false, 'a development copy is never updated')
+  assert.equal(updateAvailable(build, null), false, 'no release yet')
+  assert.equal(updateAvailable(build, { commit: C2 }), false, 'no checksum, no update')
+  assert.equal(updateAvailable(build, { commit: 'zz', sha256: SHA }), false)
+  assert.equal(updateAvailable(build, { commit: C2, sha256: 'short' }), false)
+})
+
+test('update: SHA-256 of the downloaded file', () => {
+  assert.equal(sha256Hex(Buffer.from('abc')), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')
+})
+
+test('installer: closes the running assistant and starts the new one after a panel update', () => {
+  const iss = fs.readFileSync(path.join(ROOT, 'windows', 'installer.iss'), 'utf8')
+  assert.match(iss, /^CloseApplications=yes$/m)
+  assert.match(iss, /^CloseApplicationsFilter=\*\.exe,\*\.dll,\*\.node$/m)
+  assert.match(iss, /Check: WizardSilent/)
+  const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'windows-installer.yml'), 'utf8')
+  assert.match(wf, /build\.json/)
+  assert.match(wf, /latest\.json/)
+  assert.match(wf, /Get-FileHash \$exe -Algorithm SHA256/)
+  assert.match(wf, /default: false/, 'nothing is published unless the owner asks')
+})
+
+test('panel page: QR, copy button, version and a two-step update', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'windows', 'panel.html'), 'utf8')
+  assert.match(html, /<img class="tvqr" id="tvqr"/)
+  assert.match(html, /\/tv-qr\.png/)
+  assert.match(html, /id="copy"/)
+  assert.match(html, /id="ver"/)
+  assert.match(html, /id="upd1"[^>]*>حَدِّثِ الآنَ/)
+  assert.match(html, /id="upd2"[^>]*>نَعَمْ، حَدِّثْ/)
+})
+
+test('panel server: QR made locally from the screen link; update check without a build', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'panel-'))
+  const ch = path.join(dir, '.whatsapp')
+  fs.mkdirSync(ch, { recursive: true })
+  fs.writeFileSync(path.join(ch, 'tv-token'), 'd'.repeat(32))
+  const port = 18000 + Math.floor(Math.random() * 1000)
+  const p = spawn(process.execPath, [path.join(ROOT, 'windows', 'app.mjs'), '--no-browser', '--dir', dir], {
+    env: { ...process.env, SALMA_PANEL_PORT: String(port), SALMA_UPDATE_BASE: 'http://127.0.0.1:1/' }, stdio: 'ignore',
+  })
+  try {
+    const base = `http://127.0.0.1:${port}`
+    let up = false
+    for (let i = 0; i < 50 && !up; i++) { try { await fetch(base + '/api/state'); up = true } catch { await new Promise((r) => setTimeout(r, 100)) } }
+    assert.ok(up, 'panel started')
+    const qr = await fetch(base + '/tv-qr.png')
+    assert.equal(qr.status, 200)
+    assert.equal(qr.headers.get('content-type'), 'image/png')
+    const png = Buffer.from(await qr.arrayBuffer())
+    assert.equal(png.subarray(1, 4).toString('ascii'), 'PNG')
+    const u = await (await fetch(base + '/api/update')).json()
+    assert.equal(u.installed, null, 'no build.json in a development copy')
+    assert.equal(u.available, false)
+    const post = await fetch(base + '/api/update', { method: 'POST' })
+    assert.equal(post.status, 403, 'needs the panel header')
+  } finally { p.kill() }
+})

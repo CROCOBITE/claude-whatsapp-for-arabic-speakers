@@ -14,6 +14,7 @@ import path from 'path'
 import { spawn } from 'child_process'
 import { fileURLToPath } from 'url'
 import { createRequire } from 'module'
+import crypto from 'crypto'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..')
@@ -138,6 +139,60 @@ function state() {
   }
 }
 
+// ---- updates (CR-10): from this repository's windows-preview release only ----
+// The build writes build.json next to the app; the release carries latest.json
+// with the same commit and the installer's SHA-256. Nothing installs unless the
+// owner presses the button, and the installer then shows its progress window.
+// SALMA_UPDATE_BASE exists for tests; downloads must still come from GitHub (updateHostOk).
+export const RELEASE_BASE = process.env.SALMA_UPDATE_BASE || 'https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/releases/download/windows-preview/'
+const BUILD = readJson(path.join(ROOT, 'build.json'), null)
+/** Only GitHub itself and its release download hosts. */
+export function updateHostOk(u) {
+  try {
+    const x = new URL(u)
+    return x.protocol === 'https:' && (x.hostname === 'github.com' || x.hostname === 'objects.githubusercontent.com' || x.hostname === 'release-assets.githubusercontent.com')
+  } catch { return false }
+}
+/** True when the release holds a different, well-formed build than the one installed. */
+export function updateAvailable(build, latest) {
+  if (!build || !build.commit || !latest) return false
+  if (!/^[0-9a-f]{40}$/.test(String(latest.commit || '')) || !/^[0-9a-f]{64}$/.test(String(latest.sha256 || ''))) return false
+  return latest.commit !== build.commit
+}
+export const sha256Hex = (buf) => crypto.createHash('sha256').update(buf).digest('hex')
+async function getFromRelease(name, max) {
+  const r = await fetch(RELEASE_BASE + name, { redirect: 'follow', signal: AbortSignal.timeout(120000) })
+  if (!updateHostOk(r.url)) throw new Error('unexpected host')
+  if (!r.ok) throw new Error('HTTP ' + r.status)
+  const buf = Buffer.from(await r.arrayBuffer())
+  if (buf.length > max) throw new Error('too large')
+  return buf
+}
+let latestCache = null, latestAt = 0, updating = false
+async function checkUpdate(force) {
+  if (force || !latestCache || Date.now() - latestAt > 10 * 60_000) {
+    try { latestCache = JSON.parse((await getFromRelease('latest.json', 65536)).toString('utf8')) } catch { latestCache = null }
+    latestAt = Date.now()
+  }
+  return {
+    installed: BUILD ? { version: BUILD.version || '', commit: String(BUILD.commit || '').slice(0, 7), built: BUILD.built || '' } : null,
+    latest: latestCache ? { version: latestCache.version || '', commit: String(latestCache.commit || '').slice(0, 7), built: latestCache.built || '' } : null,
+    available: updateAvailable(BUILD, latestCache),
+    updating,
+    windows: process.platform === 'win32',
+  }
+}
+async function installUpdate() {
+  const info = await checkUpdate(true)
+  if (!info.available) throw new Error('no update')
+  if (process.platform !== 'win32') throw new Error('windows only')
+  const exe = await getFromRelease('Salma-Assistant-Setup.exe', 400 * 1024 * 1024)
+  if (sha256Hex(exe) !== latestCache.sha256) throw new Error('checksum')
+  const file = path.join(os.tmpdir(), `Salma-Assistant-Setup-${latestCache.commit.slice(0, 7)}.exe`)
+  fs.writeFileSync(file, exe)
+  return file
+}
+
 // ---- web panel ----
 const page = fs.readFileSync(path.join(HERE, 'panel.html'), 'utf8')
 const archivePage = fs.readFileSync(path.join(HERE, 'archive.html'), 'utf8')
@@ -236,6 +291,34 @@ const server = http.createServer(async (req, res) => {
     } catch (e) {
       return send(res, 500, 'application/json', JSON.stringify({ error: String(e.message || e) }))
     } finally { try { db?.close() } catch {} }
+  }
+  if (req.method === 'GET' && u.pathname === '/tv-qr.png') {
+    // CR-11: the screen link as a QR for the phone camera, made on this PC.
+    const link = state().tvUrl
+    if (!link) return send(res, 404, 'text/plain', 'no screen')
+    try {
+      const png = await require_('qrcode').toBuffer(link, { margin: 2, width: 320, errorCorrectionLevel: 'M' })
+      return send(res, 200, 'image/png', png)
+    } catch { return send(res, 500, 'text/plain', 'qr failed') }
+  }
+  if (req.method === 'GET' && u.pathname === '/api/update') {
+    return send(res, 200, 'application/json', JSON.stringify(await checkUpdate(u.searchParams.get('force') === '1')))
+  }
+  if (req.method === 'POST' && u.pathname === '/api/update') {
+    if (updating) return send(res, 409, 'application/json', JSON.stringify({ error: 'busy' }))
+    updating = true
+    try {
+      const file = await installUpdate()
+      send(res, 200, 'application/json', JSON.stringify({ ok: true }))
+      // /SILENT shows the progress window without questions; the installer
+      // closes this panel's files and starts the new version when done.
+      spawn(file, ['/SILENT', '/SP-', '/NOCANCEL', '/CLOSEAPPLICATIONS', '/NORESTART'], { detached: true, stdio: 'ignore' }).unref()
+      setTimeout(async () => { stopping = true; await stopDaemon(); process.exit(0) }, 1500)
+    } catch (e) {
+      updating = false
+      return send(res, 500, 'application/json', JSON.stringify({ error: String(e.message || e) }))
+    }
+    return
   }
   if (req.method === 'GET' && u.pathname === '/qr.png') {
     try { return send(res, 200, 'image/png', fs.readFileSync(path.join(CH, 'qr.png'))) } catch { return send(res, 404, 'text/plain', 'no qr') }
