@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### B5 sign-in gate for whatsupsalma.crocobite.com (CR-13, WBS 5.4)
+
+- New `gateway/` package, which runs on the VPS behind Caddy and stores no messages:
+  - **Face ID passkey** sign-in (WebAuthn via `@simplewebauthn/server` 14.1.0, MIT, user verification required).
+  - A fallback that needs the **password and** a one-time **recovery code**.
+  - scrypt password hashes; 5 failures per 15 minutes lock sign-in; 12-hour `__Host-` sessions.
+  - A one-time setup link (`npm run init`, valid 30 minutes); a `forward_auth` check for Caddy; a sign-in log.
+- Arabic pages with no inline script, written in ES5 for older iPhones.
+- 14 tests, including a software passkey for the full flow.
+- The Windows installer leaves `gateway/` out.
+
 ### Message archive and wider brain context (CR-04, CR-05)
 
 - **The screen on a phone (CR-08):** the TV page works on a phone too and keeps the screen on after one tap (muted looping clip, plus Wake Lock where offered); a hint asks to turn the phone sideways.
