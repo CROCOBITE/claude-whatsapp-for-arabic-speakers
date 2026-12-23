@@ -135,6 +135,7 @@ function state() {
     tvUrl,
     tvShort,
     tvPin,
+    hasArchivePin: fs.existsSync(path.join(CH, 'archive-pin')),
     folder: CH,
   }
 }
@@ -291,6 +292,12 @@ const server = http.createServer(async (req, res) => {
     } catch (e) {
       return send(res, 500, 'application/json', JSON.stringify({ error: String(e.message || e) }))
     } finally { try { db?.close() } catch {} }
+  }
+  if (req.method === 'POST' && u.pathname === '/api/archive-pin') {
+    // CR-14: shown only when asked (POST from this PC's own page), for 30 seconds.
+    let pin = null
+    try { pin = fs.readFileSync(path.join(CH, 'archive-pin'), 'utf8').trim() } catch {}
+    return send(res, 200, 'application/json', JSON.stringify({ pin: /^\d{6}$/.test(pin || '') ? pin : null }))
   }
   if (req.method === 'GET' && u.pathname === '/tv-qr.png') {
     // CR-11: the screen link as a QR for the phone camera, made on this PC.

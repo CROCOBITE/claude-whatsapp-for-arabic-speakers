@@ -107,5 +107,21 @@ The buttons at the top switch between **الآن** (now), **المجموعات**
 
 - Groups and status posts are for reading only. They never raise an urgent alert, reach the model or produce a draft.
 - Status posts are kept in memory only, not in the archive.
-- The lists hold the newest 100 entries since the assistant started. Older messages are in the archive page of the control panel.
+- The lists hold up to 100 entries. After a restart they refill from the archive with the last 7 days, so the screen does not start empty. Older messages are in the archive page of the control panel.
 - The mind map shows today's people, groups, status posters, waiting drafts and recent replies, with counts. Red means urgent.
+
+## The archive tab (CR-14) · تَبْوِيبُ الأَرْشِيفِ
+
+**🔒 الأَرْشِيفُ** shows the chats of the last 7 days, newest first. You can read one chat, or search Arabic or English text across all of them; Arabic search ignores tashkeel. It is for reading only: it cannot send, delete or approve anything.
+
+- **Archive PIN:** six digits, different from the TV-link PIN, kept in `archive-pin` in the data folder (mode 600). On Windows, the control panel shows it for 30 seconds when you press «اعْرِضْهُ ٣٠ ثَانِيَةً». To get a new one, delete the file and restart the assistant.
+- You type the archive PIN to open the tab, **and again for every conversation**. «رُجُوعٌ وَإِقْفَالُ المُحَادَثَةِ» clears the conversation from the screen.
+- **The archive locks itself:**
+  - after 2 minutes without a touch;
+  - when you leave the tab;
+  - when privacy mode is switched on.
+- 5 wrong PINs in 15 minutes lock it for 15 minutes.
+- Chat IDs never reach the screen, and phone numbers are masked.
+- **Face ID:** browsers allow Face ID (passkeys) only over HTTPS on a real domain, so on `http://192.168.x.x` the PIN is used. Once B5 is live, `whatsupsalma.crocobite.com` will ask for Face ID first, then the PIN for each conversation.
+
+يَفْتَحُ التَّبْوِيبَ رَقْمٌ سِرِّيٌّ خَاصٌّ بِالأَرْشِيفِ، ثُمَّ يُطْلَبُ مَرَّةً أُخْرَى لِكُلِّ مُحَادَثَةٍ، وَيُقْفَلُ وَحْدَهُ بَعْدَ دَقِيقَتَيْنِ.

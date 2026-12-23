@@ -8,6 +8,7 @@
 
 import http from 'node:http'
 import crypto from 'node:crypto'
+import type { ArchiveView, ArchiveLock, ArchiveChat } from './tv-archive.ts'
 
 export type TvLevel = 1 | 2 | 3
 export type TvStatus = 'new' | 'draft' | 'answered' | 'no_reply' | 'spam_suspect'
@@ -66,6 +67,15 @@ function hhmm(tsMs: number, tz?: string): string {
     const d = new Date(tsMs)
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
   }
+}
+
+const AR_DAYS = ['الأَحَدَ', 'الاثْنَيْنِ', 'الثُّلَاثَاءَ', 'الأَرْبِعَاءَ', 'الخَمِيسَ', 'الجُمُعَةَ', 'السَّبْتَ']
+/** "14:05" today, "الأَحَدَ 14:05" on an older day (refilled rows, the archive). */
+export function whenLabel(tsMs: number, nowMs: number, tz?: string): string {
+  if (dayKey(tsMs, tz) === dayKey(nowMs, tz)) return hhmm(tsMs, tz)
+  let wd = new Date(tsMs).getDay()
+  try { wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: tz }).format(tsMs)) } catch {}
+  return `${AR_DAYS[wd] ?? ''} ${hhmm(tsMs, tz)}`.trim()
 }
 
 function dayKey(tsMs: number, tz?: string): string {
@@ -245,6 +255,30 @@ export class TvFeed {
 
   setPrivacy(on: boolean): void { this.privacy = on; this.bump() }
 
+  /**
+   * CR-14: after a restart, refill the inbox and the groups list from the
+   * archive (last 7 days, ts in seconds, newest first). Only into empty
+   * lists, never spoken, and today's counts come back with it.
+   */
+  seed(r: { inbox: Array<{ chatId: string; name: string; text: string; ts: number; answered: boolean }>; groups: Array<{ chatId: string; name: string; who: string; text: string; ts: number }> }): void {
+    this.bump()
+    const today = this.counts.day
+    if (!this.inbox.length) {
+      for (const m of r.inbox.slice(0, 100)) {
+        const ts = m.ts * 1000
+        this.inbox.push({ chatId: m.chatId, name: this.clip(m.name), text: this.clip(m.text), level: 1, ts, status: m.answered ? 'answered' : 'new' })
+        if (dayKey(ts, this.opts.tz) === today) { this.counts.today++; this.count('people', m.chatId, m.name) }
+      }
+    }
+    if (!this.groupList.length) {
+      for (const g of r.groups.slice(0, 100)) {
+        const ts = g.ts * 1000
+        this.groupList.push({ name: this.clip(g.name), who: this.clip(g.who), text: this.clip(g.text), ts })
+        if (dayKey(ts, this.opts.tz) === today) this.count('groups', g.chatId, g.name)
+      }
+    }
+  }
+
   /** isPending: the draft store's word on whether a code still waits (expired, rejected or sent drafts drop off). */
   snapshot(isPending: (code: string) => boolean = () => true): TvSnapshot {
     const t = this.now()
@@ -262,11 +296,11 @@ export class TvFeed {
     const r = this.readingNow && this.readingNow.until > t ? this.readingNow : null
     return {
       privacy: p,
-      inbox: this.inbox.map((m) => ({ name: name(m.name), text: text(m.text), level: m.level, status: m.status, time: hhmm(m.ts, tz) })),
+      inbox: this.inbox.map((m) => ({ name: name(m.name), text: text(m.text), level: m.level, status: m.status, time: whenLabel(m.ts, t, tz) })),
       draft: d ? { code: d.code, name: name(d.name), text: text(d.text), inbound: text(d.inbound), time: hhmm(d.ts, tz) } : null,
       pendingDrafts: pending.length,
       sent: this.sentList.map((s) => ({ name: name(s.name), how: s.how, text: text(s.text), time: hhmm(s.ts, tz) })),
-      groups: this.groupList.map((g) => ({ name: name(g.name), who: name(g.who), text: text(g.text), time: hhmm(g.ts, tz) })),
+      groups: this.groupList.map((g) => ({ name: name(g.name), who: name(g.who), text: text(g.text), time: whenLabel(g.ts, t, tz) })),
       statuses: this.statusList.map((x) => ({ name: name(x.name), text: text(x.text), time: hhmm(x.ts, tz) })),
       totals: { groups: sum(this.tally.groups), statuses: sum(this.tally.statuses) },
       map: { people: leaves(this.tally.people), groups: leaves(this.tally.groups), statuses: leaves(this.tally.statuses) },
@@ -351,6 +385,21 @@ nav b{font-weight:700;margin-right:10px}
 .pane{flex:1;min-height:0;padding:28px;box-sizing:border-box;display:none;flex-direction:column}
 .pane .mx{white-space:normal;word-wrap:break-word}
 .none{font-size:28px;color:#94a3b8;padding:24px 0}
+[hidden]{display:none!important}
+#arch .lockbox{max-width:620px;margin:20px auto;text-align:center}
+#arch input{font:600 30px Cairo,Tahoma,sans-serif;background:#0d1117;color:#f1f5f9;border:1px solid rgba(212,175,55,0.4);border-radius:14px;padding:10px 16px;box-sizing:border-box;min-height:60px}
+#arch input.pin{direction:ltr;text-align:center;letter-spacing:12px;width:280px}
+#arch button.big,#arch .chat{font:600 26px Cairo,Tahoma,sans-serif;border-radius:14px;cursor:pointer;min-height:60px}
+#arch button.big{background:#d4af37;color:#06080c;border:0;padding:8px 30px;margin:12px}
+#arch button.ghost{background:transparent;color:#f1f5f9;border:1px solid rgba(212,175,55,0.35)}
+#arch button:focus,#arch input:focus{outline:3px solid #5eead4}
+#arch .chat{display:block;width:100%;text-align:right;background:rgba(255,255,255,0.03);color:#f1f5f9;border:1px solid rgba(212,175,55,0.2);padding:12px 18px;margin:0 0 10px}
+#arch .chat small{display:block;font:400 22px Cairo,Tahoma,sans-serif;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#arch .bar{display:flex;align-items:center;margin-bottom:14px}#arch .bar input{flex:1}
+#arch .err{color:#fb7185;font-size:24px;min-height:34px}
+#arch .bub{max-width:80%;margin:0 0 10px;padding:10px 16px;border-radius:16px;background:rgba(255,255,255,0.05);font-size:26px;white-space:pre-wrap;word-wrap:break-word;unicode-bidi:plaintext}
+#arch .bub.o{margin-right:auto;background:rgba(212,175,55,0.16)}#arch .bub i{display:block;font-style:normal;font-size:20px;color:#94a3b8}
+.phone #arch input,.phone #arch button.big,.phone #arch .chat{font-size:18px;min-height:50px}.phone #arch .bub{font-size:17px}.phone #arch .chat small,.phone #arch .bub i{font-size:14px}.phone #arch input.pin{width:220px;letter-spacing:8px}.phone #arch .bar{flex-wrap:wrap}.phone #arch .bar input{flex:1 1 100%;margin-bottom:8px}.phone #arch .bar button.big{margin:0 0 0 8px;padding:6px 18px}
 #map{position:relative;padding:0;overflow:hidden}
 #map svg{position:absolute;top:0;left:0}
 .node{position:absolute;box-sizing:border-box;text-align:center;border-radius:18px;border:2px solid;background:#0d1118;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -444,10 +493,28 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     <button type="button" data-v="groups">المَجْمُوعَاتُ<b id="ng"></b></button>
     <button type="button" data-v="status">الحَالَاتُ<b id="ns"></b></button>
     <button type="button" data-v="map">الخَرِيطَةُ الذِّهْنِيَّةُ</button>
+    <button type="button" data-v="arch">🔒 الأَرْشِيفُ</button>
   </nav>
   <section id="groups" class="pane glass" aria-label="رسائل المجموعات"><h2>رَسَائِلُ المَجْمُوعَاتِ — لِلاطِّلَاعِ فَقَطْ</h2><div id="glist" class="scr" tabindex="0"></div></section>
   <section id="status" class="pane glass" aria-label="الحالات"><h2>الحَالَاتُ — لِلاطِّلَاعِ فَقَطْ</h2><div id="stlist" class="scr" tabindex="0"></div></section>
   <section id="map" class="pane glass" aria-label="خريطة ذهنية لما يحدث اليوم"></section>
+  <section id="arch" class="pane glass" aria-label="الأرشيف">
+    <h2 id="ah">الأَرْشِيفُ — آخِرُ ٧ أَيَّامٍ، لِلاطِّلَاعِ فَقَطْ</h2>
+    <div id="alock" class="lockbox">
+      <p id="aask" style="font-size:26px">اكْتُبِ الرَّقْمَ السِّرِّيَّ لِلْأَرْشِيفِ</p>
+      <input id="apin" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="الرقم السري">
+      <div><button type="button" id="ago" class="big">افْتَحْ</button><button type="button" id="ano" class="big ghost" hidden>رُجُوعٌ</button></div>
+      <p id="aerr" class="err" role="alert"></p>
+    </div>
+    <div id="alist" hidden>
+      <div class="bar"><input id="aq" type="search" placeholder="ابْحَثْ فِي آخِرِ ٧ أَيَّامٍ" aria-label="بحث"><button type="button" id="asearch" class="big">ابْحَثْ</button><button type="button" id="aclose" class="big ghost">🔒 أَقْفِلْ</button></div>
+      <div id="achats" class="scr" tabindex="0"></div>
+    </div>
+    <div id="aconv" hidden>
+      <div class="bar"><b id="aname" style="flex:1;font-size:28px"></b><button type="button" id="aback" class="big ghost">رُجُوعٌ وَإِقْفَالُ المُحَادَثَةِ</button></div>
+      <div id="amsgs" class="scr" tabindex="0"></div>
+    </div>
+  </section>
   <main id="now">
     <section id="inbox" class="glass" aria-label="الرسائل الواردة"><h2>الرَّسَائِلُ الوَارِدَةُ</h2><div id="ilist" class="scr" tabindex="0"></div></section>
     <section id="center">
@@ -623,8 +690,9 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     body.appendChild(el('div', 'mx', m.text));
     row.appendChild(body); box.appendChild(row);
   }
-  var VIEWS = ['now', 'groups', 'status', 'map'], view = 'now', last = null, seen = -1;
+  var VIEWS = ['now', 'groups', 'status', 'map', 'arch'], view = 'now', last = null, seen = -1;
   function show(v) {
+    if (view === 'arch' && v !== 'arch') archLock('');
     view = v;
     for (var i = 0; i < VIEWS.length; i++) $(VIEWS[i]).style.display = VIEWS[i] === v ? 'flex' : 'none';
     var bs = $('nav').getElementsByTagName('button');
@@ -634,7 +702,9 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
   // Remote control and keyboard: left/right change the section, up/down scroll.
   function mainList() { return view === 'groups' ? $('glist') : view === 'status' ? $('stlist') : view === 'now' ? $('ilist') : null; }
   document.onkeydown = function (e) {
-    var k = e.keyCode, at = 0;
+    var k = e.keyCode, at = 0, f = document.activeElement;
+    if (f && f.tagName === 'INPUT') { if (k === 13) { if (f.id === 'aq') $('asearch').onclick(); else $('ago').onclick(); return false; } archTouch(); return true; }
+    if (view === 'arch') archTouch();
     for (var i = 0; i < VIEWS.length; i++) if (VIEWS[i] === view) at = i;
     if (k === 37) { show(VIEWS[(at + 1) % VIEWS.length]); return false; }
     if (k === 39) { show(VIEWS[(at + VIEWS.length - 1) % VIEWS.length]); return false; }
@@ -647,6 +717,78 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     var bs = $('nav').getElementsByTagName('button');
     for (var i = 0; i < bs.length; i++) bs[i].onclick = function () { show(this.getAttribute('data-v')); };
   })();
+  // ---- CR-14 archive: PIN to open, PIN again for each conversation, locks after 2 idle minutes.
+  var aT = '', aWant = -1, aIdle = null, aNames = [];
+  function aget(path, done) {
+    var x = new XMLHttpRequest();
+    x.open('GET', 'archive/' + path + (path.indexOf('?') < 0 ? '?' : '&') + 'k=' + encodeURIComponent(key) + '&_=' + Date.now(), true);
+    x.onreadystatechange = function () { if (x.readyState !== 4) return; var j = {}; try { j = JSON.parse(x.responseText || '{}'); } catch (e) {} done(x.status, j); };
+    x.send();
+  }
+  function aShow(part) { $('alock').hidden = part !== 'lock'; $('alist').hidden = part !== 'list'; $('aconv').hidden = part !== 'conv'; }
+  function aErr(st, j) {
+    if (st === 429) return 'مُحَاوَلَاتٌ خَاطِئَةٌ كَثِيرَةٌ. انْتَظِرْ ' + (j.minutes || 15) + ' دَقِيقَةً.';
+    if (st === 403) return 'وَضْعُ الخُصُوصِيَّةِ مُشْتَغِلٌ: الأَرْشِيفُ مُقْفَلٌ.';
+    if (j.error === 'pin') return 'الرَّقْمُ السِّرِّيُّ غَيْرُ صَحِيحٍ.';
+    if (j.error === 'expired') return 'أُقْفِلَ الأَرْشِيفُ. افْتَحْهُ مِنْ جَدِيدٍ.';
+    return 'تَعَذَّرَ الوُصُولُ إِلَى الأَرْشِيفِ.';
+  }
+  function archTouch() { if (!aT) return; clearTimeout(aIdle); aIdle = setTimeout(function () { archLock('أُقْفِلَ الأَرْشِيفُ بَعْدَ دَقِيقَتَيْنِ بِلَا لَمْسٍ.'); }, 120000); }
+  function archLock(msg) {
+    if (aT) aget('close?t=' + encodeURIComponent(aT), function () {});
+    aT = ''; aWant = -1; aNames = []; clearTimeout(aIdle);
+    clear($('achats')); clear($('amsgs')); $('aname').textContent = ''; $('aq').value = '';
+    $('aask').textContent = 'اكْتُبِ الرَّقْمَ السِّرِّيَّ لِلْأَرْشِيفِ'; $('ano').hidden = true;
+    $('apin').value = ''; $('aerr').textContent = msg || ''; aShow('lock');
+  }
+  function chatRow(box, c, i, title, sub) {
+    var b = el('button', 'chat'); b.type = 'button';
+    b.appendChild(el('span', '', title)); b.appendChild(el('small', '', sub));
+    b.onclick = function () { aWant = i; aNames[i] = c; $('aask').textContent = 'اكْتُبِ الرَّقْمَ السِّرِّيَّ لِفَتْحِ مُحَادَثَةِ ' + c; $('ano').hidden = false; $('apin').value = ''; $('aerr').textContent = ''; aShow('lock'); $('apin').focus(); archTouch(); };
+    box.appendChild(b);
+  }
+  function aChats(list) {
+    var box = $('achats'); clear(box);
+    if (!list.length) box.appendChild(el('div', 'none', 'لَا مُحَادَثَاتِ فِي آخِرِ ٧ أَيَّامٍ'));
+    for (var i = 0; i < list.length; i++) { var c = list[i]; chatRow(box, c.name, c.i, (c.group ? '👥 ' : '') + c.name + ' · ' + c.when, (c.out ? 'أَنْتَ: ' : '') + (c.text || '—')); }
+  }
+  $('ago').onclick = function () {
+    var p = $('apin').value; $('apin').value = '';
+    if (!/^[0-9]{6}$/.test(p)) { $('aerr').textContent = 'اكْتُبْ سِتَّةَ أَرْقَامٍ.'; return; }
+    $('aerr').textContent = '';
+    if (aWant < 0) {
+      aget('open?p=' + p, function (st, j) {
+        if (st !== 200) { $('aerr').textContent = aErr(st, j); return; }
+        aT = j.t; aChats(j.chats); aShow('list'); archTouch();
+      });
+    } else {
+      aget('chat?t=' + encodeURIComponent(aT) + '&i=' + aWant + '&p=' + p, function (st, j) {
+        if (st !== 200) { if (j.error === 'expired') archLock(aErr(st, j)); else $('aerr').textContent = aErr(st, j); return; }
+        $('aname').textContent = j.name || aNames[aWant] || '';
+        var box = $('amsgs'); clear(box);
+        for (var i = 0; i < j.msgs.length; i++) { var m = j.msgs[i], d = el('div', 'bub' + (m.out ? ' o' : '')); d.appendChild(el('i', '', m.who + ' · ' + m.when)); d.appendChild(document.createTextNode(m.text)); box.appendChild(d); }
+        if (!j.msgs.length) box.appendChild(el('div', 'none', 'لَا رَسَائِلَ مَقْرُوءَةً'));
+        aShow('conv'); box.scrollTop = box.scrollHeight; archTouch();
+      });
+    }
+  };
+  $('ano').onclick = function () { aWant = -1; $('ano').hidden = true; aShow('list'); archTouch(); };
+  // Closing a conversation clears it: the next one needs the PIN again.
+  $('aback').onclick = function () {
+    clear($('amsgs')); $('aname').textContent = ''; aWant = -1;
+    aget('list?t=' + encodeURIComponent(aT), function (st, j) { if (st !== 200) return archLock(aErr(st, j)); aChats(j.chats); aShow('list'); archTouch(); });
+  };
+  $('aclose').onclick = function () { archLock(''); };
+  $('asearch').onclick = function () {
+    var q = $('aq').value.replace(/^\s+|\s+$/g, ''); archTouch();
+    if (!q) { $('aback').onclick(); return; }
+    aget('search?t=' + encodeURIComponent(aT) + '&q=' + encodeURIComponent(q), function (st, j) {
+      if (st !== 200) return archLock(aErr(st, j));
+      var box = $('achats'); clear(box);
+      if (!j.results.length) box.appendChild(el('div', 'none', 'لَا نَتَائِجَ فِي آخِرِ ٧ أَيَّامٍ'));
+      for (var i = 0; i < j.results.length; i++) { var r = j.results[i]; chatRow(box, r.chat, r.i, r.chat + ' · ' + r.when, (r.out ? 'أَنْتَ: ' : r.who + ': ') + r.text); }
+    });
+  };
   var NS = 'http:' + '//www.w3.org/2000/svg';
   function drawMap(s) {
     var box = $('map'), W = box.clientWidth, H = box.clientHeight; clear(box);
@@ -739,6 +881,7 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     $('s3').textContent = s.stats.answered; $('s4').textContent = s.stats.today;
     if (s.reading) { $('rl').textContent = 'سَلْمَى تَقْرَأُ الآنَ'; $('rt').textContent = s.reading.text; wave.style.visibility = 'visible'; }
     else { $('rl').textContent = 'آخِرُ رِسَالَةٍ'; $('rt').textContent = s.inbox.length ? s.inbox[0].name + ': ' + s.inbox[0].text : ''; wave.style.visibility = 'hidden'; }
+    if (s.privacy && aT) archLock('وَضْعُ الخُصُوصِيَّةِ مُشْتَغِلٌ: الأَرْشِيفُ مُقْفَلٌ.');
     $('priv').textContent = 'وَضْعُ الخُصُوصِيَّةِ: ' + (s.privacy ? 'مُشْتَغِلٌ' : 'مُطْفَأٌ');
     $('priv').className = 'pill ' + (s.privacy ? '' : 'off');
     var u = s.urgent;
@@ -852,6 +995,8 @@ export interface TvServerOptions {
   /** Spoken-notice clips by id (TvFeed.speech.get). */
   audio?: (id: string) => Buffer | null
   log?: (s: string) => void
+  /** CR-14: the archive tab (last 7 days), behind the archive PIN. */
+  archive?: { view: ArchiveView; lock: ArchiveLock; privacy: () => boolean; tz?: string }
 }
 
 const SECURITY_HEADERS = {
@@ -925,6 +1070,7 @@ export function tvHandler(opts: Omit<TvServerOptions, 'port' | 'host'>): http.Re
       res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'audio/mpeg', 'Content-Length': String(mp3.length) })
       res.end(req.method === 'HEAD' ? undefined : mp3); return
     }
+    if (url.pathname.startsWith('/tv/archive/')) return archiveRoute(opts, url, res)
     if (url.pathname === '/tv/state') {
       let body: string
       try { body = JSON.stringify(opts.snapshot()) } catch (err) {
@@ -936,6 +1082,56 @@ export function tvHandler(opts: Omit<TvServerOptions, 'port' | 'host'>): http.Re
     }
     res.writeHead(404, SECURITY_HEADERS); res.end()
   }
+}
+
+const clipText = (s: string, n: number) => { const t = String(s ?? '').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t }
+
+function archiveRoute(opts: Omit<TvServerOptions, 'port' | 'host'>, url: URL, res: http.ServerResponse): void {
+  const send = (code: number, v: unknown) => { res.writeHead(code, { ...SECURITY_HEADERS, 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(v)) }
+  const a = opts.archive
+  if (!a) return send(404, { error: 'off' })
+  if (a.privacy()) { a.lock.closeAll(); return send(403, { error: 'privacy' }) }
+  const q = url.searchParams
+  const now = Date.now()
+  const when = (ts: number) => whenLabel(ts * 1000, now, a.tz)
+  const fail = (r: { error: string; minutes?: number }) => send(r.error === 'locked' ? 429 : 401, { error: r.error, minutes: r.minutes })
+  const list = (chats: ArchiveChat[]) => chats.map((c, i) => ({ i, name: maskLabel(c.name), group: c.kind === 'group', text: clipText(c.lastText, 90), out: c.lastOut, when: when(c.lastTs), count: c.count }))
+  switch (url.pathname) {
+    case '/tv/archive/open': {
+      const chats = a.view.chats()
+      const r = a.lock.open(q.get('p'), chats.map((c) => c.chatId))
+      if (!r.ok) { opts.log?.(`tv: archive PIN refused (${r.error})`); return fail(r) }
+      opts.log?.('tv: archive opened')
+      return send(200, { t: r.value, days: 7, chats: list(chats) })
+    }
+    case '/tv/archive/list': {
+      const chats = a.view.chats()
+      if (!a.lock.touch(q.get('t'), chats.map((c) => c.chatId))) return fail({ error: 'expired' })
+      return send(200, { chats: list(chats) })
+    }
+    case '/tv/archive/chat': {
+      const r = a.lock.chat(q.get('t'), q.get('i'), q.get('p'))
+      if (!r.ok) { opts.log?.(`tv: archive chat refused (${r.error})`); return fail(r) }
+      const msgs = a.view.messages(r.value)
+      const name = a.view.chats().find((c) => c.chatId === r.value)?.name ?? ''
+      return send(200, { name: maskLabel(name), msgs: msgs.map((m) => ({ out: m.out, who: maskLabel(m.who), text: clipText(m.text, 1500), when: when(m.ts) })) })
+    }
+    case '/tv/archive/search': {
+      const chats = a.lock.touch(q.get('t'))
+      if (!chats) return fail({ error: 'expired' })
+      const hits = a.view.search(clipText(q.get('q') ?? '', 80))
+      const ids = chats.slice()
+      const out = hits.map((h) => {
+        let i = ids.indexOf(h.chatId); if (i < 0) { ids.push(h.chatId); i = ids.length - 1 }
+        return { i, chat: maskLabel(h.chat), who: maskLabel(h.who), out: h.out, text: clipText(h.text, 200), when: when(h.ts) }
+      })
+      a.lock.touch(q.get('t'), ids)
+      return send(200, { results: out })
+    }
+    case '/tv/archive/close':
+      a.lock.close(q.get('t')); return send(200, { ok: true })
+  }
+  return send(404, { error: 'not found' })
 }
 
 export function startTvServer(opts: TvServerOptions): Promise<http.Server> {
