@@ -46,7 +46,7 @@ Home PC — Salma panel, screen and archive (127.0.0.1 and the tunnel only)
 | WBS | Work package | Est. days | Dates (parallel) |
 |---|---|---|---|
 | 5.0 | Charter and approval (CR-13), gate G0 | — | ✅ 23 Dec |
-| 5.1 | LDC quote and purchase (Ubuntu 24.04 LTS, 1 vCPU, 1–2 GB RAM, public IPv4); DNS A record at Hostinger | 7 (vendor wait) | 24–30 Dec |
+| 5.1 | ⏳ quote requested by the owner 23 Dec · LDC quote and purchase (Ubuntu 24.04 LTS, 1 vCPU, 1–2 GB RAM, public IPv4); DNS A record at Hostinger | 7 (vendor wait) | 24–30 Dec |
 | 5.4 | ✅ code and tests 23 Dec ([gateway/](../../gateway/README.md)) · Sign-in: WebAuthn passkey (Face ID), password (scrypt, built into Node: no native addon on the VPS; OWASP-accepted), 10 recovery codes, 12-hour sessions, lockout after 5 failures. Built and tested without the server | 10 (float) | 24 Dec – 2 Jan |
 | 5.2 | Harden: SSH keys only, no root login, firewall (443 and WireGuard only), automatic security updates, fail2ban | 2 | 31 Dec – 1 Jan |
 | 5.3 | WireGuard tunnel PC → VPS; Caddy with automatic HTTPS; HSTS | 4 | 2–5 Jan |
