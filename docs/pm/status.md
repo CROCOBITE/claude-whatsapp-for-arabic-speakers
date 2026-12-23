@@ -11,6 +11,9 @@
 | B2 | Meta apps (Instagram…) | تَطْبِيقَاتُ «مِيتَا» | Not started · لَمْ يَبْدَأْ |
 | B3 | Google apps (Gmail, Chat…) | تَطْبِيقَاتُ «جُوجِل» | Not started · لَمْ يَبْدَأْ |
 | B4 | Any channel via API or MCP | أَيُّ قَنَاةٍ بِوَاجِهَةٍ أَوْ مُوَصِّلٍ | Not started · لَمْ يَبْدَأْ |
+| B5 | Salma on `whatsupsalma.crocobite.com`: secure access from anywhere, data stays on the PC (CR-13, [plan](b5-web-plan.md)) | سَلْمَى عَلَى النِّطَاقِ الفَرْعِيِّ، وَالبَيَانَاتُ عَلَى الحَاسُوبِ | **Proposed 23 Dec, waiting for approval** · مُقْتَرَحٌ يَنْتَظِرُ الاعْتِمَادَ |
+
+Schedule and critical path: [critical-path.md](critical-path.md) · المَسَارُ الحَرِجُ.
 
 ## Baseline 0 work packages · حُزَمُ الخَطِّ «صِفْر»
 
