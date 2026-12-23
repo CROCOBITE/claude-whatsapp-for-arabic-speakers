@@ -13,5 +13,5 @@ Built with the PMI method (*PMBOK Guide* 8th edition). The Arabic pages are the 
 The `.ar.html` pages open in a browser (or on the project site). On github.com they show as source; use the site link in the main README to read them.
 
 Licence: MIT, offered as a waqf for the sake of Allah · وَقْفٌ لِلَّهِ تَعَالَى.
-- [critical-path.md](critical-path.md) · the critical path from the first day to B0 sign-off and the proposed B5 (opens on any phone)
-- [b5-web-plan.md](b5-web-plan.md) · B5 plan: Salma on whatsupsalma.crocobite.com, data stays on the PC (proposed, CR-13)
+- [critical-path.md](critical-path.md) · the critical path from the first day to B0 sign-off and B5 (opens on any phone)
+- [b5-web-plan.md](b5-web-plan.md) · B5 plan: Salma on whatsupsalma.crocobite.com, data stays on the PC (approved 23 Dec, CR-13)

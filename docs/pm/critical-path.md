@@ -1,6 +1,6 @@
 # Critical path · المَسَارُ الحَرِجُ
 
-*Status date: 23 Dec 2026. Done and in-progress bars are actual; later bars are the proposed plan, pending the owner's decision on B5 (after B0).*
+*Status date: 23 Dec 2026. Done and in-progress bars are actual; later bars are the proposed plan, B5 was approved on 23 Dec to run in parallel with B0.*
 
 ```mermaid
 gantt
@@ -21,15 +21,15 @@ gantt
   Owner acceptance :crit, P9, 2027-01-11, 4d
   B0 sign-off :crit, milestone, M2, 2027-01-15, 0d
   section B5 · whatsupsalma.crocobite.com
-  B5 charter and approval (CR-13) :crit, Q0, 2027-01-16, 2d
-  Buy the Egyptian VPS; point the subdomain :crit, Q1, 2027-01-18, 2d
-  Harden the server :crit, Q2, 2027-01-20, 2d
-  Encrypted tunnel PC ↔ server, HTTPS certificate :crit, Q3, 2027-01-22, 4d
-  Sign-in - Face ID passkey, password, recovery codes :crit, Q4, 2027-01-26, 7d
-  Screen and archive through the tunnel (read-only first) :crit, Q5, 2027-02-02, 4d
-  Security tests :crit, Q6, 2027-02-06, 4d
-  Owner acceptance outside the house :crit, Q7, 2027-02-10, 2d
-  B5 go-live :crit, milestone, M3, 2027-02-12, 0d
+  B5 charter approved (CR-13), in parallel with B0 :done, crit, Q0, 2026-12-23, 1d
+  LDC quote, buy the Egyptian VPS, point the subdomain :crit, Q1, 2026-12-24, 7d
+  Sign-in - Face ID passkey, password, recovery codes (no server needed) :Q4, 2026-12-24, 10d
+  Harden the server :crit, Q2, 2026-12-31, 2d
+  Encrypted tunnel PC ↔ server, HTTPS certificate :crit, Q3, 2027-01-02, 4d
+  Screen and archive through the tunnel (read-only first) :crit, Q5, 2027-01-06, 4d
+  Security tests (gate G1) :crit, Q6, 2027-01-10, 4d
+  Owner acceptance outside the house (after B0 sign-off) :crit, Q7, 2027-01-16, 2d
+  B5 go-live :crit, milestone, M3, 2027-01-18, 0d
 ```
 
 | # | Task | المُهِمَّةُ | Dates | State | Critical |
@@ -46,16 +46,16 @@ gantt
 | P8 | Fixes from the tests; free brain options review (28 Dec) | الإِصْلَاحَاتُ | 02 Jan – 10 Jan | ⏳ planned | ● |
 | P9 | Owner acceptance | قَبُولُ المَالِكِ | 11 Jan – 14 Jan | ⏳ planned | ● |
 | M2 | B0 sign-off | إِقْفَالُ الخَطِّ صِفْر | 15 Jan | ⏳ planned | ● |
-| Q0 | B5 charter and approval (CR-13) | مِيثَاقُ الخَطِّ ٥ وَاعْتِمَادُهُ | 16 Jan – 17 Jan | ⏳ planned | ● |
-| Q1 | Buy the Egyptian VPS; point the subdomain | شِرَاءُ الخَادِمِ المِصْرِيِّ وَالنِّطَاقِ | 18 Jan – 19 Jan | ⏳ planned | ● |
-| Q2 | Harden the server | تَحْصِينُ الخَادِمِ | 20 Jan – 21 Jan | ⏳ planned | ● |
-| Q3 | Encrypted tunnel PC ↔ server, HTTPS certificate | النَّفَقُ المُشَفَّرُ وَشَهَادَةُ HTTPS | 22 Jan – 25 Jan | ⏳ planned | ● |
-| Q4 | Sign-in: Face ID passkey, password, recovery codes | الدُّخُولُ بِبَصْمَةِ الوَجْهِ | 26 Jan – 01 Feb | ⏳ planned | ● |
-| Q5 | Screen and archive through the tunnel (read-only first) | الشَّاشَةُ وَالأَرْشِيفُ عَبْرَ النَّفَقِ | 02 Feb – 05 Feb | ⏳ planned | ● |
-| Q6 | Security tests | اخْتِبَارَاتُ الأَمَانِ | 06 Feb – 09 Feb | ⏳ planned | ● |
-| Q7 | Owner acceptance outside the house | قَبُولُ المَالِكِ خَارِجَ البَيْتِ | 10 Feb – 11 Feb | ⏳ planned | ● |
-| M3 | B5 go-live | تَشْغِيلُ الخَطِّ ٥ | 12 Feb | ⏳ planned | ● |
+| Q0 | B5 charter approved (CR-13), in parallel with B0 | اعْتِمَادُ مِيثَاقِ الخَطِّ ٥ | 23 Dec | ✅ done | ● |
+| Q1 | LDC quote, buy the Egyptian VPS, point the subdomain | عَرْضُ السِّعْرِ وَشِرَاءُ الخَادِمِ وَالنِّطَاقُ | 24 Dec – 30 Dec | ⏳ planned | ● |
+| Q4 | Sign-in: Face ID passkey, password, recovery codes (no server needed) | الدُّخُولُ بِبَصْمَةِ الوَجْهِ | 24 Dec – 02 Jan | ⏳ planned |  |
+| Q2 | Harden the server | تَحْصِينُ الخَادِمِ | 31 Dec – 01 Jan | ⏳ planned | ● |
+| Q3 | Encrypted tunnel PC ↔ server, HTTPS certificate | النَّفَقُ المُشَفَّرُ وَشَهَادَةُ HTTPS | 02 Jan – 05 Jan | ⏳ planned | ● |
+| Q5 | Screen and archive through the tunnel (read-only first) | الشَّاشَةُ وَالأَرْشِيفُ عَبْرَ النَّفَقِ | 06 Jan – 09 Jan | ⏳ planned | ● |
+| Q6 | Security tests (gate G1) | اخْتِبَارَاتُ الأَمَانِ | 10 Jan – 13 Jan | ⏳ planned | ● |
+| Q7 | Owner acceptance outside the house (after B0 sign-off) | قَبُولُ المَالِكِ خَارِجَ البَيْتِ | 16 Jan – 17 Jan | ⏳ planned | ● |
+| M3 | B5 go-live | تَشْغِيلُ الخَطِّ ٥ | 18 Jan | ⏳ planned | ● |
 
-**Why this is the critical path:** every B0 task after the first device test waits for the one before it, and the 15 Jan sign-off waits for owner acceptance on the real TV and iPhone. B5 starts only after B0 sign-off (recommended), so any B0 delay moves B5 go-live day for day. The only task with float is P3, which ran beside the installer work.
+**Why this is the critical path:** every B0 task after the first device test waits for the one before it, and the 15 Jan sign-off waits for owner acceptance on the real TV and iPhone. B5 runs in parallel (owner's decision, 23 Dec). Its own critical path is the server: quote and purchase → hardening → tunnel → screen through the tunnel → security tests. The sign-in work (Q4) needs no server and has float. Owner acceptance of B5 is placed after B0 sign-off, so the two acceptance tests do not compete for the owner's time.
 
-**لِمَاذَا هَذَا هُوَ المَسَارُ الحَرِجُ:** كُلُّ مُهِمَّةٍ بَعْدَ أَوَّلِ تَجْرِبَةٍ تَنْتَظِرُ الَّتِي قَبْلَهَا، وَإِقْفَالُ الخَطِّ «صِفْر» فِي ١٥ يَنَايِرَ يَنْتَظِرُ قَبُولَكَ عَلَى التِّلْفَازِ وَالآيْفُونِ. وَالخَطُّ ٥ يَبْدَأُ بَعْدَهُ، فَكُلُّ تَأْخِيرٍ فِي «صِفْر» يُؤَخِّرُهُ بِقَدْرِهِ.
+**لِمَاذَا هَذَا هُوَ المَسَارُ الحَرِجُ:** كُلُّ مُهِمَّةٍ بَعْدَ أَوَّلِ تَجْرِبَةٍ تَنْتَظِرُ الَّتِي قَبْلَهَا، وَإِقْفَالُ الخَطِّ «صِفْر» فِي ١٥ يَنَايِرَ يَنْتَظِرُ قَبُولَكَ عَلَى التِّلْفَازِ وَالآيْفُونِ. وَالخَطُّ ٥ يَسِيرُ مُوَازِيًا، وَمَسَارُهُ الحَرِجُ هُوَ الخَادِمُ: الشِّرَاءُ ثُمَّ التَّحْصِينُ ثُمَّ النَّفَقُ ثُمَّ الاخْتِبَارُ؛ وَقَبُولُكَ لَهُ بَعْدَ إِقْفَالِ «صِفْر».

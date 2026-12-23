@@ -1,7 +1,7 @@
 # B5 · Salma on whatsupsalma.crocobite.com — plan before code
 # الخَطُّ ٥ · سَلْمَى عَلَى النِّطَاقِ الفَرْعِيِّ — خُطَّةٌ قَبْلَ الكُودِ
 
-*Proposed 23 Dec 2026. Status: **waiting for the owner's approval** (CR-13). Method: PMBOK 8: Governance (charter, integrated change control, phase gates) and Risk (one iterative analysis, responses, monitoring). No code is written before approval.*
+*Proposed and **approved by the owner on 23 Dec 2026** (CR-13), to run **in parallel with B0**. Method: PMBOK 8: Governance (charter, integrated change control, phase gates) and Risk (one iterative analysis, responses, monitoring). Gate G0 is open.*
 
 ## 1. The decision in one line · القَرَارُ فِي سَطْرٍ
 
@@ -16,7 +16,7 @@ Reach Salma's screen and archive from anywhere at `https://whatsupsalma.crocobit
 | Where the data lives | **The home PC keeps all data.** The server is a doorway only. |
 | Server location | **Egypt**: a VPS at Link Datacenter (LDC, Cairo), not Hostinger, so traffic ends on an Egyptian server. The domain can stay at Hostinger; only its DNS record points to the Egyptian server. |
 | Sign-in | **Face ID passkey**, with a password and printed recovery codes as the fallback. |
-| Timing against B0 | Shown on the [critical path](critical-path.md); the recommendation is **after B0 sign-off (15 Jan)**. Still to be confirmed. |
+| Timing against B0 | **In parallel with B0** (owner's choice). Owner acceptance of B5 waits until after B0 sign-off, so the two acceptance tests do not compete. See the [critical path](critical-path.md). |
 
 ## 3. Architecture · البِنَاءُ
 
@@ -43,17 +43,19 @@ Home PC — Salma panel, screen and archive (127.0.0.1 and the tunnel only)
 
 ## 5. WBS and milestones · هَيْكَلُ العَمَلِ وَالمَعَالِمُ
 
-| WBS | Work package | Est. days | Ends (if after B0) |
+| WBS | Work package | Est. days | Dates (parallel) |
 |---|---|---|---|
-| 5.0 | Charter and approval (CR-13), gate G0 | 2 | 17 Jan |
-| 5.1 | Buy the LDC VPS (Ubuntu 24.04 LTS, 1 vCPU, 1–2 GB RAM, public IPv4); DNS A record at Hostinger | 2 | 19 Jan |
-| 5.2 | Harden: SSH keys only, no root login, firewall (443 and WireGuard only), automatic security updates, fail2ban | 2 | 21 Jan |
-| 5.3 | WireGuard tunnel PC → VPS; Caddy with automatic HTTPS; HSTS | 4 | 25 Jan |
-| 5.4 | Sign-in: WebAuthn passkey (Face ID), password (Argon2), 10 recovery codes, 12-hour sessions, lockout after 5 failures | 7 | 1 Feb |
-| 5.5 | Screen and archive through the tunnel, read-only; "PC is off" page | 4 | 5 Feb |
-| 5.6 | Security tests: OWASP ASVS L2 checklist, TLS scan (A+), port scan, CodeQL, a short manual penetration test | 4 | 9 Feb, gate G1 |
-| 5.7 | Owner acceptance on the iPhone outside the house | 2 | 11 Feb |
-| M | **B5 go-live** | — | **12 Feb 2027** |
+| 5.0 | Charter and approval (CR-13), gate G0 | — | ✅ 23 Dec |
+| 5.1 | LDC quote and purchase (Ubuntu 24.04 LTS, 1 vCPU, 1–2 GB RAM, public IPv4); DNS A record at Hostinger | 7 (vendor wait) | 24–30 Dec |
+| 5.4 | Sign-in: WebAuthn passkey (Face ID), password (Argon2), 10 recovery codes, 12-hour sessions, lockout after 5 failures. Built and tested without the server | 10 (float) | 24 Dec – 2 Jan |
+| 5.2 | Harden: SSH keys only, no root login, firewall (443 and WireGuard only), automatic security updates, fail2ban | 2 | 31 Dec – 1 Jan |
+| 5.3 | WireGuard tunnel PC → VPS; Caddy with automatic HTTPS; HSTS | 4 | 2–5 Jan |
+| 5.5 | Screen and archive through the tunnel, read-only; "PC is off" page | 4 | 6–9 Jan |
+| 5.6 | Security tests: OWASP ASVS L2 checklist, TLS scan (A+), port scan, CodeQL, a short manual penetration test | 4 | 10–13 Jan, gate G1 |
+| 5.7 | Owner acceptance on the iPhone outside the house (after B0 sign-off) | 2 | 16–17 Jan |
+| M | **B5 go-live** | — | **18 Jan 2027** |
+
+Critical path of B5: 5.1 → 5.2 → 5.3 → 5.5 → 5.6 → 5.7. The vendor (LDC) is the first constraint.
 
 ## 6. Risks · المَخَاطِرُ
 
@@ -62,7 +64,7 @@ Home PC — Salma panel, screen and archive (127.0.0.1 and the tunnel only)
 | R1 | Someone outside reaches the archive | L | Very high | **Mitigate:** passkey and second check on the PC, read-only, sign-in log, alerts in WhatsApp on each new sign-in |
 | R2 | The VPS is hacked | L | High | **Mitigate:** it stores no messages; hardening; updates; tunnel keys can be revoked from the PC in one step |
 | R3 | The iPhone's iOS is too old for passkeys (iOS 16+ is needed) | M | Medium | **Accept with fallback:** password plus recovery codes; check the iOS version in 5.0 |
-| R4 | B5 work delays B0 (15 Jan) | M | High | **Avoid:** start after B0 sign-off |
+| R4 | B5 work delays B0 (15 Jan) | M | High | **Mitigate** (owner chose parallel): B0 tasks come first on any clash; B5 needs the owner only for the purchase and the final acceptance, which is set after 15 Jan |
 | R5 | LDC plan, price or support does not fit | M | Low | **Accept / switch:** any Egyptian VPS with Ubuntu and a public IPv4 works; the design does not depend on LDC |
 | R6 | The home internet or PC is down | M | Low | **Accept:** the site shows "PC is off"; nothing is lost |
 | O1 | The same tunnel can later carry B1–B4 channels | M | Positive | **Exploit:** keep the tunnel generic |
@@ -85,7 +87,6 @@ Risk appetite (owner): **no message ever stored outside the PC**. That is the th
 
 ## 9. What the owner decides next · المَطْلُوبُ مِنْكَ
 
-1. Approve CR-13 (this plan) or ask for changes.
-2. Confirm **after B0** for the start date, or choose in parallel.
-3. Ask LDC for a quote: Linux VPS, Ubuntu 24.04, 1 vCPU, 1–2 GB RAM, 20 GB disk, one public IPv4, in Egypt.
-4. Check the iPhone: Settings → General → About → iOS version (16 or newer for Face ID passkeys).
+1. ✅ CR-13 approved, in parallel (23 Dec).
+2. Ask LDC for a quote: Linux VPS, Ubuntu 24.04, 1 vCPU, 1–2 GB RAM, 20 GB disk, one public IPv4, in Egypt.
+3. Check the iPhone: Settings → General → About → iOS version (16 or newer for Face ID passkeys).
