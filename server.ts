@@ -99,9 +99,9 @@ import {
   isNotAChat,
 } from './assistant.js'
 import { resolveBrain, makeComplete, decide, relatedQuery, type BrainConfig, type CompleteFn } from './brain.js'
-import { TvFeed, startTvServer, newTvToken, newTvPin, speechScript } from './tv.js'
+import { TvFeed, startTvServer, newTvToken, newTvPin, speechScript, type ExtFeed } from './tv.js'
 import { ArchiveView, ArchiveLock } from './tv-archive.js'
-import { type TasksConfig, type BurstMeta, TaskStore, Bursts, taskSystemPrompt, taskUserPrompt, parseTaskDecision, formatCard, mayAutoSend, autoBlocker, parseTasksCommand, TEMPLATE_MESSAGE, TRAINING_DAYS, localPart, groupTaskMessage, ackText, dailySummary, newPersonQuestion, localHour } from './tasks.js'
+import { type TasksConfig, type BurstMeta, TaskStore, FIELD_AR, CARD_FIELDS, replyOverlap, OWNER_SENT_MATCH, Bursts, taskSystemPrompt, taskUserPrompt, parseTaskDecision, formatCard, mayAutoSend, autoBlocker, parseTasksCommand, TEMPLATE_MESSAGE, TRAINING_DAYS, localPart, groupTaskMessage, ackText, dailySummary, newPersonQuestion, localHour } from './tasks.js'
 import { render as renderKhataba, replyVoiceOptions, type ReplyVoiceConfig } from './voice-khataba.js'
 import { writeRequestEnvelope } from './envelope.js'
 import { buildChannelMeta } from './channel-meta.js'
@@ -3007,6 +3007,35 @@ async function startTv(): Promise<void> {
     name: (chatId, pushName) => getChatName(chatId) || (pushName ? sanitizeDisplayName(pushName) : '') || chatId.split('@')[0],
   })
   const archive = { view: archiveView, lock: new ArchiveLock({ pin: () => archivePin }), privacy: () => tvFeed.privacy, tz: cfg.timeZone }
+  // B6: what the Chrome extension shows at work. Read-only: it never approves
+  // or sends; the owner presses Send in WhatsApp Web himself.
+  const extTasks = (): ExtFeed | null => {
+    if (!loadConfig().tasks?.contacts?.length) return null
+    const store = requireTaskStore()
+    const drafts = requireDraftStore()
+    const nowS = Math.floor(Date.now() / 1000)
+    const pending = (code: string) => { const d = drafts.get(code); return !!d && d.status === 'pending' && d.expires_at > nowS }
+    const chat = (chatId: string) => {
+      const names = [getChatName(chatId), recipientLabel(chatId).replace(/\s*\([^)]*\)\s*$/, '')].filter((x): x is string => !!x && !/^\d+$/.test(x))
+      return { names: [...new Set(names)], group: chatId.endsWith('@g.us') }
+    }
+    const tasks = store.openAll().map((t) => {
+      const d = store.latestDraft(t.id)
+      const p = store.person(t.contact)
+      return {
+        id: t.id, chat: chat(t.chat_id), from: p?.name ?? '', title: t.card.title,
+        fields: CARD_FIELDS.filter((f) => t.card[f]).map((f) => ({ label: FIELD_AR[f], value: t.card[f]! })),
+        missing: t.missing.map((f) => FIELD_AR[f]), status: t.status as 'asking' | 'confirming',
+        reply: d && pending(d.code) ? { code: d.code, text: finalText(drafts.get(d.code)!), step: d.step } : null,
+      }
+    })
+    const acks: ExtFeed['acks'] = []
+    try {
+      const rows = (getDbHandle() as any).prepare(`SELECT code, chat_id FROM drafts WHERE status = 'pending' AND expires_at > ? AND note LIKE '⚡%' ORDER BY created_at DESC LIMIT 10`).all(nowS) as any[]
+      for (const r of rows) if (isTaskChat(r.chat_id)) acks.push({ code: r.code, text: finalText(drafts.get(r.code)!), chat: chat(r.chat_id) })
+    } catch {}
+    return { tasks, acks, privacy: tvFeed.privacy, at: new Date().toISOString() }
+  }
   // After a restart the screen starts from the last 7 days, not from nothing.
   try { tvFeed.seed(archiveView.recent()) } catch (err) { syslog(`tv: could not refill from the archive: ${err}`) }
   const isPending = (code: string): boolean => {
@@ -3015,7 +3044,7 @@ async function startTv(): Promise<void> {
   }
   try {
     tvFeed.speakOn = cfg.speak !== 'off'
-    const tvOpts = { host: cfg.host, token, pin, archive, snapshot: () => tvFeed.snapshot(isPending), audio: (id: string) => tvFeed.speech.get(id), log: syslog }
+    const tvOpts = { host: cfg.host, token, pin, archive, extTasks, snapshot: () => tvFeed.snapshot(isPending), audio: (id: string) => tvFeed.speech.get(id), log: syslog }
     await startTvServer({ port, ...tvOpts })
     // Also the plain address (port 80) when the computer allows it, so the TV
     // needs only «http://192.168.1.5». Optional: 8787 keeps working.
@@ -3891,12 +3920,42 @@ function archiveOwnMessage(msg: any): void {
 }
 
 /**
+ * B6: the owner pressed Send in WhatsApp Web (the extension filled the box).
+ * The matching pending draft is closed as sent by him, and what he really
+ * sent becomes a training example. Nothing is sent from here.
+ */
+function ownerSentTaskReply(msg: any): void {
+  const chatId = msg.key?.remoteJid
+  if (!chatId || !isTaskChat(chatId) || assistantIds.has(msg.key?.id)) return
+  const text = passiveText(msg)
+  if (!text || !getDbHandle()) return
+  const nowS = Math.floor(Date.now() / 1000)
+  const rows = (getDbHandle() as any).prepare(`SELECT code FROM drafts WHERE chat_id = ? AND status = 'pending' AND expires_at > ? ORDER BY created_at DESC LIMIT 5`).all(chatId, nowS) as any[]
+  const drafts = requireDraftStore()
+  let best: { code: string; score: number } | null = null
+  for (const r of rows) {
+    const d = drafts.get(r.code); if (!d) continue
+    const score = replyOverlap(finalText(d), text)
+    if (!best || score > best.score) best = { code: r.code, score }
+  }
+  if (!best || best.score < OWNER_SENT_MATCH) return
+  const res = drafts.decide(best.code, 'approve', 'owner (WhatsApp Web)', text)
+  if (!res.ok) return
+  drafts.claimForSend(best.code)
+  drafts.markSent(best.code, msg.key.id)
+  tvFeed.draftClosed(best.code)
+  if (taskStore?.isTaskDraft(best.code)) taskStore.sent(best.code, text)
+  syslog(`tasks: ${best.code} sent by the owner himself (match ${best.score.toFixed(2)})`)
+}
+
+/**
  * A fromMe message: decide whether the owner wrote it in his self-chat, and if
  * so whether it decides a draft. Every other fromMe message is dropped as
  * before — the owner's own chats never reach the agent.
  */
 async function handleFromMe(msg: any): Promise<void> {
   archiveOwnMessage(msg)
+  try { ownerSentTaskReply(msg) } catch (err) { syslog(`tasks: own reply: ${err}`) }
   const verdict = classifySelfChat({
     fromMe: true,
     remoteJid: msg.key?.remoteJid,

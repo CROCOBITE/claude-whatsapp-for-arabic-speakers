@@ -15,6 +15,7 @@ The sign-in gate for `https://whatsupsalma.crocobite.com`. It runs on the Egypti
 - **Fallback:** password **and** one recovery code from the paper sheet. A password alone never works, and each code works once.
 - 5 failed attempts in 15 minutes lock every sign-in path for 15 minutes.
 - A session lasts 12 hours, in a `__Host-` cookie (`Secure`, `HttpOnly`, `SameSite=Strict`). Restarting the gateway signs everyone out.
+- **Chrome extension (B6):** «ارْبِطْ إِضَافَةَ كُرُومْ» on the account page makes a device key (`slm_…`, 90 days, at most 5, stored as hashes). With `Authorization: Bearer`, `/auth/check` lets it through to `/tv/ext/*` only. It never reaches the archive or the account page. «افْصِلْ كُلَّ الإِضَافَاتِ» revokes them all.
 - The account page can add a passkey, issue new recovery codes (the old ones stop working), sign out, and sign out every device.
 
 ## On the VPS (after WBS 5.1–5.2)
@@ -39,8 +40,12 @@ whatsupsalma.crocobite.com {
 		forward_auth 127.0.0.1:9080 {
 			uri /auth/check
 		}
-		# WBS 5.5: the home PC through the WireGuard tunnel
-		reverse_proxy 10.66.0.2:8787
+		# WBS 5.5: the home PC through the WireGuard tunnel. The screen key
+		# is added here, after sign-in; the extension's key is not passed on.
+		reverse_proxy 10.66.0.2:8787 {
+			header_up X-Salma-Tv-Key {env.SALMA_TV_KEY}
+			header_up -Authorization
+		}
 	}
 }
 ```

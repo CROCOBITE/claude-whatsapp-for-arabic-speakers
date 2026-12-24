@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سلمى</title>
+<link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+<header>
+  <h1>سَلْمَى</h1>
+  <span id="state" class="pill">…</span>
+  <button id="gear" type="button" class="icon" aria-label="الإعدادات" title="الإعدادات">⚙</button>
+</header>
+<p id="msg" role="status"></p>
+
+<section id="setup" class="card" hidden>
+  <h2>رَبْطُ الإِضَافَةِ بِسَلْمَى فِي البَيْتِ</h2>
+  <ol>
+    <li>افْتَحْ <b dir="ltr">whatsupsalma.crocobite.com</b> وَادْخُلْ بِبَصْمَةِ الوَجْهِ.</li>
+    <li>فِي «حِسَابُكَ» اضْغَطْ «ارْبِطْ إِضَافَةَ كُرُومْ»، وَانْسَخِ المِفْتَاحَ.</li>
+    <li>الْصِقْهُ هُنَا وَاحْفَظْ.</li>
+  </ol>
+  <label for="server">العُنْوَانُ</label>
+  <input id="server" dir="ltr" autocomplete="off" spellcheck="false">
+  <label for="key">المِفْتَاحُ</label>
+  <input id="key" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="slm_…">
+  <div class="row"><button id="save" type="button">احْفَظْ</button><button id="forget" type="button" class="ghost">انْسَ المِفْتَاحَ</button></div>
+</section>
+
+<section id="list"></section>
+
+<footer>
+  <p>لَا تُرْسِلُ الإِضَافَةُ شَيْئًا: تَضَعُ الرَّدَّ فِي صُنْدُوقِ الرِّسَالَةِ، وَأَنْتَ تَضْغَطُ «إِرْسَالٌ».</p>
+</footer>
+<script src="lib.js"></script>
+<script src="sidepanel.js"></script>
+</body>
+</html>

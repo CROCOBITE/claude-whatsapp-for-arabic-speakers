@@ -253,8 +253,36 @@ test('gateway: cross-site posts and other methods are refused; headers are stric
   } finally { h.server.close() }
 })
 
+test('gateway: revoking every extension key closes them at once', async () => {
+  const h = await harness()
+  try {
+    await setUp(h)
+    const d = await h.call('POST', '/account/device', {})
+    assert.equal((await h.call('POST', '/account/device/revoke', { id: '*' })).j.left, 0)
+    h.clear()
+    assert.equal((await h.call('GET', '/auth/check', undefined, { Authorization: `Bearer ${d.j.key}`, 'X-Forwarded-Uri': '/tv/ext/tasks' })).status, 401)
+  } finally { h.server.close() }
+})
+
 test('client script is plain ES5 (no arrows, let/const, template literals or classes)', () => {
   const code = CLIENT_JS.replace(/'(?:[^'\\]|\\.)*'/g, "''")
   assert.ok(!/=>/.test(code)); assert.ok(!/\b(let|const|class)\s/.test(code)); assert.ok(!/`/.test(code))
   assert.doesNotThrow(() => new Function(CLIENT_JS))
+})
+
+test('gateway: extension device key opens only the read-only feed, can be revoked (B6)', async () => {
+  const h = await harness()
+  try {
+    await setUp(h)
+    const d = await h.call('POST', '/account/device', { label: 'Work Chrome' })
+    assert.equal(d.status, 200); assert.match(d.j.key, /^slm_[A-Za-z0-9_-]{43}$/)
+    const store = loadStore(path.join(h.dir, 'auth.json'))
+    assert.ok(!JSON.stringify(store).includes(d.j.key), 'only the hash is stored')
+    h.clear()
+    const bearer = { Authorization: `Bearer ${d.j.key}` }
+    assert.equal((await h.call('GET', '/auth/check', undefined, { ...bearer, 'X-Forwarded-Uri': '/tv/ext/tasks' })).status, 204)
+    assert.equal((await h.call('GET', '/auth/check', undefined, { ...bearer, 'X-Forwarded-Uri': '/tv/archive/open' })).status, 401, 'never the archive')
+    assert.equal((await h.call('GET', '/auth/check', undefined, { Authorization: 'Bearer slm_' + 'x'.repeat(43), 'X-Forwarded-Uri': '/tv/ext/tasks' })).status, 401)
+    assert.equal((await h.call('GET', '/account')).status, 302, 'a device key is not a session')
+  } finally { h.server.close() }
 })

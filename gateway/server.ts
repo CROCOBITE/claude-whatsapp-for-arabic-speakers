@@ -17,7 +17,7 @@ import {
 } from '@simplewebauthn/server'
 import {
   type AuthStore, loadStore, saveStore, isSetUp, hashPassword, verifyPassword, passwordProblem,
-  newRecoveryCodes, useRecoveryCode, setupTokenOk, Lockout, Sessions, sessionCookie,
+  newRecoveryCodes, useRecoveryCode, setupTokenOk, Lockout, Sessions, sessionCookie, newDeviceKey, deviceFor,
 } from './auth.ts'
 import { loginPage, setupPage, homePage, CLIENT_JS } from './pages.ts'
 
@@ -115,7 +115,22 @@ export function gatewayHandler(o: GatewayOptions): http.RequestListener {
       if (p === '/static/client.js') return send(res, 200, 'text/javascript; charset=utf-8', CLIENT_JS, { 'Cache-Control': 'max-age=3600' })
 
       // Caddy forward_auth: 204 with a valid session, 401 otherwise.
-      if (p === '/auth/check') return full(req) ? send(res, 204, 'text/plain', '') : send(res, 401, 'text/plain', '')
+      if (p === '/auth/check') {
+        if (full(req)) return send(res, 204, 'text/plain', '')
+        // B6: the Chrome extension signs in with a device key, read-only feed only.
+        const auth = req.headers.authorization
+        if (auth) {
+          if (lock.locked()) return send(res, 429, 'text/plain', '')
+          const d = deviceFor(store, auth, now())
+          const uri = String(req.headers['x-forwarded-uri'] ?? '')
+          if (d && (uri === '' || uri.startsWith('/tv/ext/'))) {
+            if (!d.lastUsed || now() - d.lastUsed > 3600_000) { d.lastUsed = now(); save() }
+            return send(res, 204, 'text/plain', '')
+          }
+          lock.fail(); audit('device key refused')
+        }
+        return send(res, 401, 'text/plain', '')
+      }
 
       // ---- first setup, with the token printed by `npm run init` ----
       if (p === '/setup' && req.method === 'GET') {
@@ -200,7 +215,7 @@ export function gatewayHandler(o: GatewayOptions): http.RequestListener {
       // ---- signed in: account page and passkey management ----
       if (p === '/account' && req.method === 'GET') {
         if (!full(req)) return send(res, 302, 'text/plain', '', { Location: '/login' })
-        return send(res, 200, 'text/html; charset=utf-8', homePage({ passkeys: store.passkeys.length, codesLeft: store.recovery.filter((r) => !r.used).length }))
+        return send(res, 200, 'text/html; charset=utf-8', homePage({ passkeys: store.passkeys.length, codesLeft: store.recovery.filter((r) => !r.used).length, devices: (store.devices ?? []).filter((d) => d.expires > now()).length }))
       }
       if (p.startsWith('/account/') && req.method === 'POST') {
         if (!full(req)) return json(res, 401, { error: 'sign in' })
@@ -210,6 +225,16 @@ export function gatewayHandler(o: GatewayOptions): http.RequestListener {
         if (p === '/account/recovery') {
           const r = newRecoveryCodes(); store.recovery = r.stored; save(); audit('new recovery codes')
           return json(res, 200, { codes: r.codes })
+        }
+        if (p === '/account/device') {
+          const { key, device } = newDeviceKey(store, b?.label, now()); save(); audit(`device key made (${device.label})`)
+          return json(res, 200, { key, id: device.id, days: 90 })
+        }
+        if (p === '/account/device/revoke') {
+          const before = (store.devices ?? []).length
+          store.devices = (store.devices ?? []).filter((d) => b?.id === '*' ? false : d.id !== b?.id); save()
+          audit(`device key revoked (${before - store.devices.length})`)
+          return json(res, 200, { ok: true, left: store.devices.length })
         }
         if (p === '/account/signout-all') {
           sessions.endAll(); audit('all sessions ended')

@@ -15,6 +15,26 @@ export type AuthStore = {
   passkeys: Passkey[]
   recovery: { hash: string; used: boolean }[]
   setup?: { hash: string; expires: number }
+  /** B6: browser-extension keys (hashes only), made on the account page, revocable. */
+  devices?: Device[]
+}
+export type Device = { id: string; hash: string; label: string; created: number; lastUsed: number | null; expires: number }
+
+// ---- device keys for the Chrome extension (B6): "slm_" + 256 random bits, 90 days.
+export const MAX_DEVICES = 5
+export const DEVICE_DAYS = 90
+export function newDeviceKey(store: AuthStore, label: string, now = Date.now()): { key: string; device: Device } {
+  const key = 'slm_' + b64u(crypto.randomBytes(32))
+  const device: Device = { id: b64u(crypto.randomBytes(6)), hash: sha256(key), label: String(label || 'Chrome').slice(0, 40), created: now, lastUsed: null, expires: now + DEVICE_DAYS * 86_400_000 }
+  store.devices = [...(store.devices ?? []).filter((d) => d.expires > now), device].slice(-MAX_DEVICES)
+  return { key, device }
+}
+/** Authorization: Bearer slm_… → the device, or null. */
+export function deviceFor(store: AuthStore, header: string | undefined, now = Date.now()): Device | null {
+  const m = /^Bearer\s+(slm_[A-Za-z0-9_-]{40,})\s*$/.exec(header || '')
+  if (!m) return null
+  const h = Buffer.from(sha256(m[1]))
+  return (store.devices ?? []).find((d) => d.expires > now && crypto.timingSafeEqual(Buffer.from(d.hash), h)) ?? null
 }
 
 const b64u = (b: Buffer) => b.toString('base64url')

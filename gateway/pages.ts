@@ -76,7 +76,7 @@ export function setupPage(o: { step: 'password' | 'bad' }): string {
 </div>`)
 }
 
-export function homePage(o: { passkeys: number; codesLeft: number }): string {
+export function homePage(o: { passkeys: number; codesLeft: number; devices?: number }): string {
   return shell('حِسَابُكَ · سَلْمَى', 'account', `
 <p class="ok">دَخَلْتَ ✓</p>
 <p class="err" id="msg" role="alert" hidden></p>
@@ -86,6 +86,10 @@ export function homePage(o: { passkeys: number; codesLeft: number }): string {
   <button id="pk" type="button" class="ghost">أَضِفْ بَصْمَةَ وَجْهٍ</button>
   <button id="rc" type="button" class="ghost">رُمُوزُ اسْتِرْدَادٍ جَدِيدَةٌ</button>
   <div class="codes" id="codes" hidden></div>
+  <p>إِضَافَاتُ كُرُومْ المَرْبُوطَةُ: <b>${o.devices ?? 0}</b></p>
+  <button id="dev" type="button" class="ghost">ارْبِطْ إِضَافَةَ كُرُومْ (مِفْتَاحٌ ٩٠ يَوْمًا)</button>
+  <p id="devkey" class="codes" style="grid-template-columns:1fr;font-size:14px;word-break:break-all" hidden></p>
+  <button id="devoff" type="button" class="ghost">افْصِلْ كُلَّ الإِضَافَاتِ</button>
   <button id="out" type="button" class="ghost">اخْرُجْ</button>
   <button id="outall" type="button" class="ghost">أَخْرِجْ كُلَّ الأَجْهِزَةِ</button>
 </div>`)
@@ -192,6 +196,8 @@ export const CLIENT_JS = `(function () {
     $('pk').onclick = function () { register('/account/passkey', function (ok) { if (ok) location.reload(); else msg('لَمْ تُحْفَظِ البَصْمَةُ.'); }); };
     if (!canPk) $('pk').hidden = true;
     $('rc').onclick = function () { post('/account/recovery', {}, function (st, j) { if (st === 200) { showCodes(j.codes); msg('الرُّمُوزُ القَدِيمَةُ لَمْ تَعُدْ تَعْمَلُ. اكْتُبِ الجَدِيدَةَ.', true); } }); };
+    $('dev').onclick = function () { post('/account/device', { label: 'Chrome' }, function (st, j) { if (st !== 200) return msg('تَعَذَّرَ إِنْشَاءُ المِفْتَاحِ.'); var k = $('devkey'); k.hidden = false; k.textContent = j.key; msg('انْسَخْ هَذَا المِفْتَاحَ إِلَى الإِضَافَةِ الآنَ؛ لَنْ يَظْهَرَ مَرَّةً أُخْرَى.', true); }); };
+    $('devoff').onclick = function () { post('/account/device/revoke', { id: '*' }, function () { location.reload(); }); };
     $('out').onclick = function () { post('/auth/logout', {}, function () { location.href = '/login'; }); };
     $('outall').onclick = function () { post('/account/signout-all', {}, function () { location.href = '/login'; }); };
   }

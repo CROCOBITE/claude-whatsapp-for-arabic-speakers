@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+### Salma for Chrome, at work (B6, CR-16)
+
+- **`extension/` (Manifest V3):** an Arabic side panel that shows the open tasks, their cards and the replies Salma prepared at home, read through the B5 doorway with a device key.
+  - «ضَعْهُ فِي صُنْدُوقِ الرِّسَالَةِ» puts a reply into WhatsApp Web's box, but only if the open chat matches; otherwise it asks first. It never presses Send.
+  - A copy button is the fallback.
+- **Permissions:** `sidePanel` and `storage`, plus two hosts: `web.whatsapp.com` and `whatsupsalma.crocobite.com`.
+- **Gateway:** extension device keys (`slm_…`, 90 days, at most 5, stored as hashes, revocable). They pass `/auth/check` for `/tv/ext/*` only.
+- **Home Salma:**
+  - `/tv/ext/tasks`, a read-only feed of open tasks and pending replies, which follows privacy mode.
+  - Caddy adds the screen key header after sign-in.
+  - When the owner sends a reply himself, the matching draft is closed and his text becomes a training example.
+- **Publishing:** a "Chrome extension zip" workflow, a privacy policy (`docs/extension-privacy.md`), and Web Store steps in `extension/README.md`.
+- 5 new tests, plus an end-to-end Playwright run of the real extension against mocks.
+
 ### Task clarifier for the head of department's chat (CR-15)
 
 - New `tasks.ts`. One watched chat (`tasks.contacts`) is collected until the sender has been quiet for 10 minutes, then turned into a **task card**: what, why, deliverable, format, deadline, priority, inputs, whom to ask, when it is done.
