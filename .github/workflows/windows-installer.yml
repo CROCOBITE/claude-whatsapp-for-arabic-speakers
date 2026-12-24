@@ -39,7 +39,7 @@ jobs:
         run: |
           $b = "$env:RUNNER_TEMP\build"
           New-Item -ItemType Directory -Force "$b\app", "$b\node" | Out-Null
-          $skip = @('.git', '.github', 'tests', 'docs', 'voice-samples', 'node_modules')
+          $skip = @('.git', '.github', 'tests', 'docs', 'voice-samples', 'node_modules', 'gateway')
           Get-ChildItem -Force | Where-Object { $skip -notcontains $_.Name } | Copy-Item -Destination "$b\app" -Recurse -Force
           Copy-Item (Get-Command node).Source "$b\node\node.exe"
           "BUILD=$b" | Out-File -Append $env:GITHUB_ENV
