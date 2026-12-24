@@ -100,6 +100,7 @@ import {
 } from './assistant.js'
 import { resolveBrain, makeComplete, decide, relatedQuery, type BrainConfig, type CompleteFn } from './brain.js'
 import { TvFeed, startTvServer, newTvToken, newTvPin, speechScript } from './tv.js'
+import { ArchiveView, ArchiveLock } from './tv-archive.js'
 import { render as renderKhataba, replyVoiceOptions, type ReplyVoiceConfig } from './voice-khataba.js'
 import { writeRequestEnvelope } from './envelope.js'
 import { buildChannelMeta } from './channel-meta.js'
@@ -2988,13 +2989,29 @@ async function startTv(): Promise<void> {
     pin = newTvPin()
     fs.writeFileSync(pinFile, pin + '\n', { mode: 0o600 })
   }
+  // CR-14: the archive tab has its own PIN, never the TV-link PIN (someone
+  // who linked the TV need not read the archive).
+  const archivePinFile = path.join(CHANNEL_DIR, 'archive-pin')
+  let archivePin = ''
+  try { archivePin = fs.readFileSync(archivePinFile, 'utf8').trim() } catch {}
+  if (!/^\d{6}$/.test(archivePin) || archivePin === pin) {
+    do { archivePin = newTvPin() } while (archivePin === pin)
+    fs.writeFileSync(archivePinFile, archivePin + '\n', { mode: 0o600 })
+  }
+  const archiveView = new ArchiveView({
+    db: () => getDbHandle() as any,
+    name: (chatId, pushName) => getChatName(chatId) || (pushName ? sanitizeDisplayName(pushName) : '') || chatId.split('@')[0],
+  })
+  const archive = { view: archiveView, lock: new ArchiveLock({ pin: () => archivePin }), privacy: () => tvFeed.privacy, tz: cfg.timeZone }
+  // After a restart the screen starts from the last 7 days, not from nothing.
+  try { tvFeed.seed(archiveView.recent()) } catch (err) { syslog(`tv: could not refill from the archive: ${err}`) }
   const isPending = (code: string): boolean => {
     const d = draftStore?.get(code)
     return !!d && d.status === 'pending' && d.expires_at > Math.floor(Date.now() / 1000)
   }
   try {
     tvFeed.speakOn = cfg.speak !== 'off'
-    const tvOpts = { host: cfg.host, token, pin, snapshot: () => tvFeed.snapshot(isPending), audio: (id: string) => tvFeed.speech.get(id), log: syslog }
+    const tvOpts = { host: cfg.host, token, pin, archive, snapshot: () => tvFeed.snapshot(isPending), audio: (id: string) => tvFeed.speech.get(id), log: syslog }
     await startTvServer({ port, ...tvOpts })
     // Also the plain address (port 80) when the computer allows it, so the TV
     // needs only «http://192.168.1.5». Optional: 8787 keeps working.

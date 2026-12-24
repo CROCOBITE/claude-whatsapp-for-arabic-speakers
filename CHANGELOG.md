@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### The screen's archive and a refilled inbox (CR-14)
+
+- **The inbox refills after a restart.** When the screen starts, it fills «الرَّسَائِلُ الوَارِدَةُ» and the groups list from the archive: the last 7 days, up to 100 each. A message you have answered is marked as answered, and today's counts come back with them. Older rows show the day name, for example «الاثْنَيْنِ 15:41». Status posts and the `[message received]` stand-in are left out.
+- **New «🔒 الأَرْشِيفُ» tab.** It lists the chats of the last 7 days, newest first, and lets you read one chat and search Arabic or English text across all of them. It is read-only.
+- **PIN locks:**
+  - The tab opens only with an **archive PIN**, which is a different number from the TV-link PIN. You then type it **again for every conversation**.
+  - The archive locks itself after 2 minutes without a touch, and also when you leave the tab or privacy mode is switched on.
+  - 5 wrong PINs lock it for 15 minutes.
+- **Privacy on the screen:** chat IDs never reach the screen, which asks for "chat 3" instead, and phone numbers are masked. Neither the PIN nor any message text is written to the log.
+- **Where to find the archive PIN:** on the Windows panel under the screen section. It stays hidden until you press «اعْرِضْهُ ٣٠ ثَانِيَةً», which shows it for 30 seconds.
+- **Face ID** will replace the first PIN when the screen is reached through `whatsupsalma.crocobite.com` (B5). Browsers do not allow it on a plain `http://192.168.x.x` address.
+
 ### Easy update, phone QR, phone controls (CR-10, CR-11, CR-12)
 
 - **Update from the panel (CR-10):** the panel shows the installed version and commit (from `build.json`, written by the build) and, when the `windows-preview` release holds a different build, an **Update available** card. Two clicks download the installer from this repository's release only (GitHub hosts, https), check its SHA-256 against the release's `latest.json`, and run it with a progress window (`/SILENT`, never hidden). The panel then stops the assistant and exits; the installer closes anything still holding its files (`CloseApplicationsFilter` now includes `.node` addons) and starts the new version. A development copy (no `build.json`) is never updated. The workflow now publishes `latest.json` and a `.sha256` beside the installer, still only when run with **publish**.

@@ -79,6 +79,11 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--hi);outline-offset:
       <div class="code" id="tvshort" style="font-size:2rem;letter-spacing:.05em;overflow-wrap:anywhere"></div>
       <p id="tvpinrow">ثُمَّ أَدْخِلْ هَذَا الرَّمْزَ بِأَزْرَارِ الأَرْقَامِ فِي الرِّيمُوتِ (مَرَّةً وَاحِدَةً، يَتَذَكَّرُهُ التِّلْفَازُ بَعْدَهَا):</p>
       <div class="code" id="tvpin"></div>
+      <div id="arow" hidden>
+        <p>الرَّقْمُ السِّرِّيُّ لِتَبْوِيبِ «الأَرْشِيفِ» عَلَى الشَّاشَةِ (يُطْلَبُ لِفَتْحِهِ، ثُمَّ لِكُلِّ مُحَادَثَةٍ). لَا تُعْطِهِ أَحَدًا:</p>
+        <button type="button" id="ashow">اعْرِضْهُ ٣٠ ثَانِيَةً</button>
+        <div class="code" id="apin" hidden></div>
+      </div>
       <details><summary class="muted">الرَّابِطُ الكَامِلُ (لِلنَّسْخِ)</summary><p class="ltr" id="tvurl"></p></details>
     </div>
     <a class="ghost" href="/archive">أَرْشِيفُ الرَّسَائِلِ</a>
@@ -105,7 +110,7 @@ function show(s){
   var c=s.pairingCode||"";$("code").textContent=c.length===8?c.slice(0,4)+"-"+c.slice(4):(c||"—");
   if(s.hasQr) $("qr").src="/qr.png?t="+Date.now();
   if(s.tvUrl&&s.tvUrl!==lastTv){lastTv=s.tvUrl;$("tvqr").src="/tv-qr.png?t="+Date.now()}
-  $("tv").hidden=!s.tvUrl; $("tvurl").textContent=s.tvUrl||""; $("tvshort").textContent=s.tvShort||""; $("tvpin").textContent=s.tvPin?s.tvPin.slice(0,3)+" "+s.tvPin.slice(3):""; $("tvpinrow").hidden=$("tvpin").hidden=!s.tvPin;
+  $("tv").hidden=!s.tvUrl; $("tvurl").textContent=s.tvUrl||""; $("tvshort").textContent=s.tvShort||""; $("tvpin").textContent=s.tvPin?s.tvPin.slice(0,3)+" "+s.tvPin.slice(3):""; $("tvpinrow").hidden=$("tvpin").hidden=!s.tvPin; $("arow").hidden=!s.hasArchivePin;
 }
 function tick(){fetch("/api/state").then(function(r){return r.json()}).then(function(s){
   if(goneSince){location.reload();return}
@@ -147,6 +152,7 @@ $("folder").onclick=function(){post("/api/folder")};
 $("change").onclick=function(){forceSetup=true;tick()};
 tick(); setInterval(tick,2000); checkUpd(false); setInterval(function(){checkUpd(false)},30*60000);
 })();
+$("ashow").onclick=async()=>{const r=await fetch("/api/archive-pin",{method:"POST",headers:{"X-Salma":"1"}});const j=await r.json().catch(()=>({}));if(!j.pin)return;$("apin").textContent=j.pin.slice(0,3)+" "+j.pin.slice(3);$("apin").hidden=false;setTimeout(()=>{$("apin").hidden=true;$("apin").textContent=""},30000)};
 </script>
 </body>
 </html>
