@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Salma · سلمى — task replies for WhatsApp Web",
   "short_name": "Salma",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Shows the tasks and prepared replies from your own Salma assistant at home, and fills WhatsApp Web's message box. You press Send.",
   "minimum_chrome_version": "116",
   "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },

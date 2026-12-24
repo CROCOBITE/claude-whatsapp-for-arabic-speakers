@@ -1,5 +1,8 @@
 <h1 align="center">💬 WhatsApp for Claude Code</h1>
 
+> 📘 **The full handbook (Arabic + English), with the status update:** [docs/handbook.md](docs/handbook.md) · الدَّلِيلُ الكَامِلُ
+
+
 <p align="center">
   <strong>Your WhatsApp number, powered by Claude Code.</strong>
 </p>

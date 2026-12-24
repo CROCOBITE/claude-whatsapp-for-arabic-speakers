@@ -1,6 +1,6 @@
 # Baselines and status · الخُطُوطُ المَرْجِعِيَّةُ وَالحَالَةُ
 
-*Status date / تَارِيخُ الحَالَةِ: 20 Dec 2026 · ٢٠ دِيسَمْبِرَ ٢٠٢٦*
+*Status date / تَارِيخُ الحَالَةِ: 24 Dec 2026 · ٢٤ دِيسَمْبِرَ ٢٠٢٦ · full status and guide: [../handbook.md](../handbook.md)*
 
 ## Baselines · الخُطُوطُ المَرْجِعِيَّةُ
 
@@ -12,7 +12,7 @@
 | B3 | Google apps (Gmail, Chat…) | تَطْبِيقَاتُ «جُوجِل» | Not started · لَمْ يَبْدَأْ |
 | B4 | Any channel via API or MCP | أَيُّ قَنَاةٍ بِوَاجِهَةٍ أَوْ مُوَصِّلٍ | Not started · لَمْ يَبْدَأْ |
 | B6 | Salma for Chrome at work (CR-17) | **Approved 24 Dec, in parallel; go-live 18 Jan 2027** · إِضَافَةُ كُرُومْ |
-| B5 | Salma on `whatsupsalma.crocobite.com`: secure access from anywhere, data stays on the PC (CR-13, [plan](b5-web-plan.md)) | سَلْمَى عَلَى النِّطَاقِ الفَرْعِيِّ، وَالبَيَانَاتُ عَلَى الحَاسُوبِ | **Approved 23 Dec, in parallel with B0; go-live 18 Jan 2027** · اعْتُمِدَ مُوَازِيًا لِـ«صِفْر» |
+| B5 | Salma on `whatsupsalma.crocobite.com`: secure access from anywhere, data stays on the PC (CR-13, [plan](b5-web-plan.md)) | سَلْمَى عَلَى النِّطَاقِ الفَرْعِيِّ، وَالبَيَانَاتُ عَلَى الحَاسُوبِ | **Approved 23 Dec, in parallel; VPS bought 24 Dec, deploy Sun 27 Dec; go-live 18 Jan 2027** · اعْتُمِدَ مُوَازِيًا لِـ«صِفْر» |
 
 Schedule and critical path: [critical-path.md](critical-path.md) · المَسَارُ الحَرِجُ.
 

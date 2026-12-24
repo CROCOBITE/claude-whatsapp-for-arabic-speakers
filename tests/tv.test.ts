@@ -342,3 +342,14 @@ test('test tone: a short valid WAV, served only with the key', async () => {
   const r = await call(`/tv/beep.wav?k=${token}`)
   assert.equal(r.status, 200); assert.equal(r.type, 'audio/wav')
 })
+
+test('feed: a group name that arrives later fixes the rows already shown (device test item 5)', () => {
+  const f = new TvFeed({ tz: 'UTC' })
+  f.group({ id: '120363000@g.us', name: '120363000', who: 'Ali', text: 'hi' })
+  const v = f.snapshot().version
+  f.renameGroup('120363000@g.us', 'العائلة')
+  const s = f.snapshot()
+  assert.equal(s.groups[0].name, 'العائلة'); assert.ok(s.version > v)
+  assert.equal(s.map.groups[0].name, 'العائلة')
+  f.renameGroup('other@g.us', 'x'); assert.equal(f.snapshot().groups[0].name, 'العائلة')
+})

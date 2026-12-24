@@ -81,6 +81,11 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--hi);outline-offset:
     <div id="tv" hidden>
       <p><b>عَلَى الهَاتِفِ:</b> وَجِّهْ كَامِيرَا الآيْفُونِ إِلَى هَذَا الرَّمْزِ، ثُمَّ المِسِ الرَّابِطَ الَّذِي يَظْهَرُ. لَا كِتَابَةَ.</p>
       <img class="tvqr" id="tvqr" alt="رَمْزُ QR لِشَاشَةِ سَلْمَى">
+      <div id="fw" hidden>
+        <p id="fwtext"></p>
+        <button type="button" id="fwfix" hidden>اسْمَحْ لِلتِّلْفَازِ وَالهَاتِفِ فِي البَيْتِ</button>
+        <button type="button" id="fwcheck">افْحَصِ الشَّبَكَةَ</button>
+      </div>
       <p class="muted" style="text-align:center">الهَاتِفُ عَلَى «وَاي فَاي» البَيْتِ نَفْسِهِ. <button class="ghost" id="copy" type="button" style="margin-top:6px">انْسَخِ الرَّابِطَ</button> <span id="copied" hidden>نُسِخَ ✓</span></p>
       <p>شَاشَةُ التِّلْفَازِ: اكْتُبْ هَذَا العُنْوَانَ فِي مُتَصَفِّحِ التِّلْفَازِ عَلَى شَبَكَةِ البَيْتِ نَفْسِهَا:</p>
       <div class="code" id="tvshort" style="font-size:2rem;letter-spacing:.05em;overflow-wrap:anywhere"></div>
@@ -163,6 +168,10 @@ $("change").onclick=function(){forceSetup=true;tick()};
 tick(); setInterval(tick,2000); checkUpd(false); setInterval(function(){checkUpd(false)},30*60000);
 })();
 $("ashow").onclick=async()=>{const r=await fetch("/api/archive-pin",{method:"POST",headers:{"X-Salma":"1"}});const j=await r.json().catch(()=>({}));if(!j.pin)return;$("apin").textContent=j.pin.slice(0,3)+" "+j.pin.slice(3);$("apin").hidden=false;setTimeout(()=>{$("apin").hidden=true;$("apin").textContent=""},30000)};
+async function fwCheck(){try{const j=await (await fetch("/api/firewall")).json();if(!j.supported)return;$("fw").hidden=false;$("fwtext").textContent=j.text;$("fwfix").hidden=j.level!=="norule"&&!(j.level==="public"&&!j.rule)}catch{}}
+$("fwcheck").onclick=fwCheck;
+$("fwfix").onclick=async()=>{await fetch("/api/firewall",{method:"POST",headers:{"X-Salma":"1"}});$("fwtext").textContent="اضْغَطْ «نَعَمْ» فِي نَافِذَةِ وِينْدُوز، ثُمَّ «افْحَصِ الشَّبَكَةَ».";setTimeout(fwCheck,8000)};
+fwCheck();
 </script>
 </body>
 </html>

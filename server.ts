@@ -2167,8 +2167,22 @@ function showStatus(msg: any): void {
 }
 
 /** A group message nobody answers: archived and shown on the TV. */
+// Device test 22 Dec: groups joined after connecting showed numbers. Ask
+// WhatsApp for an unknown group's name once (at most one lookup a minute).
+const groupNameTried = new Set<string>()
+let groupNameLast = 0
+function learnGroupName(chatId: string): void {
+  if (!sock || getChatName(chatId) || groupNameTried.has(chatId) || Date.now() - groupNameLast < 60_000) return
+  groupNameTried.add(chatId); groupNameLast = Date.now()
+  if (groupNameTried.size > 2000) groupNameTried.clear()
+  Promise.resolve((sock as any).groupMetadata?.(chatId))
+    .then((md: any) => { if (md?.subject) { setChatName(chatId, md.subject); tvFeed.renameGroup(chatId, md.subject) } })
+    .catch((err: any) => syslog(`group name not read for ${chatId}: ${err?.message ?? err}`))
+}
+
 function keepGroupMessage(msg: any): void {
   const chatId = msg.key.remoteJid
+  learnGroupName(chatId)
   const senderId = msg.key.participant || chatId
   if (assistantStore?.isSpam(senderId, chatId)) return
   const text = passiveText(msg)
@@ -2628,7 +2642,14 @@ async function holdInbound(msg: proto.IWebMessageInfo, chatId: string, senderId:
   const media = findMediaNode(msg.message)
   const meta: Record<string, string> = { held: 'true', held_reason: 'unknown_sender' }
   if (media) meta.attachment_kind = media.type
-  const text = raw || (media ? `[${media.type} message received — not downloaded from an unknown sender]` : '[message received]')
+  // Device test 22 Dec: reactions, receipts and other protocol-only messages
+  // became «[message received]» rows. Keep only what has content.
+  let text = raw || (media ? `[${media.type} message received — not downloaded from an unknown sender]` : '')
+  if (!text) {
+    const other = passiveText(msg)
+    if (other === null) return
+    text = other
+  }
   indexMessage({
     id: messageId,
     chat_id: chatId,

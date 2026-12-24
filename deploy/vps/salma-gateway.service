@@ -1,0 +1,33 @@
+[Unit]
+Description=Salma sign-in gate (B5)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=salma-gw
+Group=salma-gw
+Environment=SALMA_GW_DIR=/var/lib/salma-gateway
+Environment=SALMA_GW_PORT=9080
+WorkingDirectory=/opt/salma/gateway
+ExecStart=/usr/bin/node --experimental-strip-types server.ts
+Restart=on-failure
+RestartSec=3
+# Hardening: it needs its own folder and the loopback port, nothing else.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/salma-gateway
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=false
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target
