@@ -203,6 +203,7 @@ Every option: [configuration.md](configuration.md). Everyday running: [operation
 - Baselines, CRs and work packages: [pm/status.md](pm/status.md)
 - Critical path (Gantt): [pm/critical-path.md](pm/critical-path.md)
 - B5 plan: [pm/b5-web-plan.md](pm/b5-web-plan.md)
+- Chart generator: [pm/tools/critical-path-gen.py](pm/tools/critical-path-gen.py). Cowork handoffs: [handoffs/](handoffs/README.md). PC diagnostic: [../windows/tools/salma-check.ps1](../windows/tools/salma-check.ps1). TV and iPhone guide: [setup-tv-iphone.html](setup-tv-iphone.html) · [PDF](setup-tv-iphone.pdf)
 - **Standing rule:** every new user gives one anonymized use case. Its patterns become user stories and invented tests; the case itself is never committed.
 
 ---
