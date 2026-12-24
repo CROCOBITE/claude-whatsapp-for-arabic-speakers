@@ -145,3 +145,12 @@ test('screen page: archive tab, PIN box, no form posts', () => {
   assert.doesNotThrow(() => new Function(js))
   assert.ok(!/=>|`|\blet\s|\bconst\s/.test(js.replace(/'(?:[^'\\]|\\.)*'/g, "''")), 'ES5 for old TVs and iPhones')
 })
+
+test('screen page: a tasks tab that reads the extension feed and only copies (B6 without the Web Store)', () => {
+  const html = tvPage({})
+  assert.match(html, /data-v="tasks"/); assert.match(html, /id="tlist"/)
+  assert.match(html, /'ext\/tasks\?k='/)
+  const js = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'))
+  assert.doesNotThrow(() => new Function(js))
+  assert.ok(!/=>|`|\blet\s|\bconst\s/.test(js.replace(/'(?:[^'\\]|\\.)*'/g, "''")), 'still ES5')
+})
