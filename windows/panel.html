@@ -99,6 +99,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--hi);outline-offset:
       <details><summary class="muted">الرَّابِطُ الكَامِلُ (لِلنَّسْخِ)</summary><p class="ltr" id="tvurl"></p></details>
     </div>
     <a class="ghost" href="/archive">أَرْشِيفُ الرَّسَائِلِ</a>
+    <button class="ghost" id="runstop" type="button">أَوْقِفِ المُسَاعِدَ</button>
     <button class="ghost" id="restart" type="button">أَعِدِ التَّشْغِيلَ</button>
     <button class="ghost" id="folder" type="button">افْتَحْ مَجْلِدَ البَيَانَاتِ</button>
     <button class="ghost" id="change" type="button">غَيِّرِ الرَّقْمَ</button>
@@ -124,7 +125,7 @@ function show(s){
   var c=s.pairingCode||"";$("code").textContent=c.length===8?c.slice(0,4)+"-"+c.slice(4):(c||"—");
   if(s.hasQr) $("qr").src="/qr.png?t="+Date.now();
   if(s.tvUrl&&s.tvUrl!==lastTv){lastTv=s.tvUrl;$("tvqr").src="/tv-qr.png?t="+Date.now()}
-  $("tv").hidden=!s.tvUrl; $("tvurl").textContent=s.tvUrl||""; $("tvshort").textContent=s.tvShort||""; $("tvpin").textContent=s.tvPin?s.tvPin.slice(0,3)+" "+s.tvPin.slice(3):""; $("tvpinrow").hidden=$("tvpin").hidden=!s.tvPin; $("arow").hidden=!s.hasArchivePin;
+  $("runstop").setAttribute("data-on",s.running?"1":"0");$("runstop").textContent=s.running?"أَوْقِفِ المُسَاعِدَ":"شَغِّلِ المُسَاعِدَ";$("tv").hidden=!s.tvUrl; $("tvurl").textContent=s.tvUrl||""; $("tvshort").textContent=s.tvShort||""; $("tvpin").textContent=s.tvPin?s.tvPin.slice(0,3)+" "+s.tvPin.slice(3):""; $("tvpinrow").hidden=$("tvpin").hidden=!s.tvPin; $("arow").hidden=!s.hasArchivePin;
 }
 function tick(){fetch("/api/state").then(function(r){return r.json()}).then(function(s){
   if(goneSince){location.reload();return}
@@ -162,6 +163,7 @@ $("save").onclick=function(){
   });
 };
 $("restart").onclick=function(){post("/api/restart").then(tick)};
+$("runstop").onclick=function(){var on=this.getAttribute("data-on")==="1";if(on&&!confirm("أَأُوقِفُ المُسَاعِدَ؟ لَنْ تَصِلَكَ رَسَائِلُ حَتَّى تُشَغِّلَهُ."))return;post(on?"/api/stop":"/api/start").then(tick)};
 $("clockset").onclick=function(){post("/api/clock-settings")};
 $("folder").onclick=function(){post("/api/folder")};
 $("change").onclick=function(){forceSetup=true;tick()};

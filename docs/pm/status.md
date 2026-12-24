@@ -115,3 +115,5 @@ Run these in order. Use the **second number** first (ban risk), then your own nu
 | T9 | Brain with a real key (`brain.provider`) | العَقْلُ بِمِفْتَاحٍ حَقِيقِيٍّ | Importance reason shown; reply fully diacritised |
 
 Record results in the PR or a GitHub issue; a failed line becomes a fix before 1 Jan.
+
+**24 Dec 2026 decisions:** in a team group, Salma's approved replies go to the group (item 4 of the CR-15 setup report). Windows 1.24.0 published as `windows-preview` (commit 95ac5b1). B5 deploy stays on Sun 27 Dec.

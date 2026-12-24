@@ -102,7 +102,7 @@ import {
 import { resolveBrain, makeComplete, decide, relatedQuery, type BrainConfig, type CompleteFn } from './brain.js'
 import { TvFeed, startTvServer, newTvToken, newTvPin, speechScript, type ExtFeed } from './tv.js'
 import { ArchiveView, ArchiveLock } from './tv-archive.js'
-import { type TasksConfig, type BurstMeta, TaskStore, FIELD_AR, CARD_FIELDS, replyOverlap, OWNER_SENT_MATCH, Bursts, taskSystemPrompt, taskUserPrompt, parseTaskDecision, formatCard, mayAutoSend, autoBlocker, parseTasksCommand, TEMPLATE_MESSAGE, TRAINING_DAYS, localPart, groupTaskMessage, ackText, dailySummary, newPersonQuestion, localHour } from './tasks.js'
+import { type TasksConfig, type BurstMeta, ACK_TTL_SEC, TaskStore, FIELD_AR, CARD_FIELDS, replyOverlap, OWNER_SENT_MATCH, Bursts, taskSystemPrompt, taskUserPrompt, parseTaskDecision, formatCard, mayAutoSend, autoBlocker, parseTasksCommand, TEMPLATE_MESSAGE, TRAINING_DAYS, localPart, groupTaskMessage, ackText, dailySummary, newPersonQuestion, localHour } from './tasks.js'
 import { render as renderKhataba, replyVoiceOptions, type ReplyVoiceConfig } from './voice-khataba.js'
 import { writeRequestEnvelope } from './envelope.js'
 import { buildChannelMeta } from './channel-meta.js'
@@ -3151,12 +3151,12 @@ function recipientLabel(chatId: string): string {
 const voiceChats = new Map<string, number>()
 
 /** Create a draft and send the approval prompt to the owner. */
-async function proposeDraft(input: { chat_id: string; text: string; reply_to?: string; note?: string }): Promise<{ draft: Draft; prompts: number }> {
+async function proposeDraft(input: { chat_id: string; text: string; reply_to?: string; note?: string; ttlSec?: number }): Promise<{ draft: Draft; prompts: number }> {
   if (!sock) throw new Error('WhatsApp is not connected')
   const store = requireDraftStore()
   const targets = draftPromptTargets()
   if (!targets.length) throw new Error('No one can approve: the bot identity is not known yet and no owner number is set.')
-  const draft = store.create({ chat_id: input.chat_id, text: input.text, reply_to: input.reply_to, note: input.note, ttlSec: draftTtlSec() })
+  const draft = store.create({ chat_id: input.chat_id, text: input.text, reply_to: input.reply_to, note: input.note, ttlSec: input.ttlSec ?? draftTtlSec() })
   const vAt = voiceChats.get(input.chat_id)
   const res = assistantStore?.resolveMode(input.chat_id) ?? { mode: 'ask' as const, source: 'default' as const }
   let prompt = formatDraftPrompt(draft, recipientLabel(input.chat_id), {
@@ -3673,26 +3673,31 @@ function routeGroupTask(msg: any, text: string): boolean {
 }
 
 /** Send now (auto allowed) or propose a draft. Returns the draft code. */
-async function taskSend(chatId: string, contact: string, text: string, note: string): Promise<{ code: string; auto: boolean }> {
+async function taskSend(chatId: string, contact: string, text: string, note: string, ttlSec = draftTtlSec()): Promise<{ code: string; auto: boolean }> {
   const cfg = loadConfig()
   const now = Math.floor(Date.now() / 1000)
   if (mayAutoSend(requireTaskStore().autoState(contact, now), cfg.tasks ?? {}, now, cfg.tv?.timeZone)) {
-    const draft = requireDraftStore().create({ chat_id: chatId, text, note: 'CR-15 auto', ttlSec: draftTtlSec() })
+    const draft = requireDraftStore().create({ chat_id: chatId, text, note: 'CR-15 auto', ttlSec })
     if (requireDraftStore().decide(draft.code, 'approve', 'salma-auto (CR-15)').ok) {
       await sendApprovedDraft(draft.code)
       await notifyOwners(`🤖 أَرْسَلَتْ سَلْمَى تِلْقَائِيًّا:\n${text}\n\n${note}\n\nلِلْإِيقَافِ: «مهام توقف»`)
     }
     return { code: draft.code, auto: true }
   }
-  const { draft } = await proposeDraft({ chat_id: chatId, text, note })
+  const { draft } = await proposeDraft({ chat_id: chatId, text, note, ttlSec })
   return { code: draft.code, auto: false }
 }
 
 /** The instant "on it" reply, so he does not have to ask «؟؟؟؟». */
 async function taskAck(meta: BurstMeta): Promise<void> {
   if (loadConfig().tasks?.ack === false) return
+  // Device test 24 Dec: at most one pending instant reply per chat.
+  try {
+    const n = (getDbHandle() as any).prepare(`SELECT COUNT(*) AS n FROM drafts WHERE chat_id = ? AND status = 'pending' AND expires_at > ? AND note LIKE '⚡%'`).get(meta.chatId, Math.floor(Date.now() / 1000)).n
+    if (n > 0) return
+  } catch {}
   const p = requireTaskStore().person(meta.contact)
-  await taskSend(meta.chatId, meta.contact, ackText(p?.title), '⚡ مُوَضِّحُ المَهَامِّ: رَدٌّ فَوْرِيٌّ قَصِيرٌ، وَالأَسْئِلَةُ تَأْتِي بَعْدَ أَنْ يَفْرُغَ مِنَ الكِتَابَةِ.')
+  await taskSend(meta.chatId, meta.contact, ackText(p?.title), '⚡ مُوَضِّحُ المَهَامِّ: رَدٌّ فَوْرِيٌّ قَصِيرٌ، وَالأَسْئِلَةُ تَأْتِي بَعْدَ أَنْ يَفْرُغَ مِنَ الكِتَابَةِ. يَنْتَهِي بَعْدَ ١٠ دَقَائِقَ.', ACK_TTL_SEC)
 }
 
 async function runTask(meta: TaskMeta, msgs: string[]): Promise<void> {

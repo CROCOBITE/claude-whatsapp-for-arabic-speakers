@@ -6,7 +6,7 @@ import Database from 'better-sqlite3'
 import {
   taskSystemPrompt, taskUserPrompt, parseTaskDecision, countQuestions, formatCard, Bursts,
   autoBlocker, mayAutoSend, inQuietHours, parseTasksCommand, TaskStore, TEMPLATE_MESSAGE, TRAINING_DAYS,
-  groupTaskMessage, ackText, dailySummary, newPersonQuestion, localPart,
+  groupTaskMessage, ackText, dailySummary, newPersonQuestion, localPart, ackWorthy, ACK_TTL_SEC,
 } from '../tasks.ts'
 
 // An invented morning from a head of department: short, scattered, no deadline.
@@ -162,4 +162,19 @@ test('end-of-day summary: open tasks, missing fields, no deadline', () => {
   s.save('team', parseTaskDecision(ASK), undefined, 'c1')
   const text = dailySummary(s.openAll())!
   assert.match(text, /مَفْتُوحَةٌ آخِرَ اليَوْمِ \(1\)/); assert.match(text, /يَنْقُصُ: المَوْعِدُ/); assert.match(text, /1 بِلَا مَوْعِدٍ/)
+})
+
+test('instant reply (device test 24 Dec): only for words, once per burst; expires in 10 minutes', async () => {
+  assert.equal(ackWorthy('https://teams.example/l/meeting?x=1'), false)
+  assert.equal(ackWorthy('.....'), false); assert.equal(ackWorthy('؟؟؟؟'), false); assert.equal(ackWorthy('@ME'), true)
+  assert.equal(ackWorthy('شوف اللينك ده https://x.example'), true)
+  assert.equal(ACK_TTL_SEC, 600)
+  const started: string[] = []
+  const b = new Bursts({ quietMs: () => 30, onStart: (m) => started.push(m.contact), onFlush: () => {} })
+  const m = { chatId: 'team@g.us', contact: 'hod', label: 'HOD' }
+  b.add(m, 'https://link.example'); b.add(m, '.....')
+  assert.deepEqual(started, [], 'a link and dots ask for no instant reply')
+  b.add(m, 'كمل على ده'); b.add(m, 'ضروري')
+  assert.deepEqual(started, ['hod'], 'one instant reply, at the first message with words')
+  await new Promise((r) => setTimeout(r, 60))
 })
