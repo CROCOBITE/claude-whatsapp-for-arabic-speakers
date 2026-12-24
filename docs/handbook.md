@@ -176,7 +176,8 @@ The detail of each request is in [pm/status.md](pm/status.md); the user stories 
 
 ## 6. Setting up · الإِعْدَادُ
 1. **Windows PC:** run the installer, then pair from the panel with the code or QR. → [windows.md](windows.md)
-2. **TV:** open the short address and type the PIN once with the remote. → [tv.md](tv.md)
+2. **The screen's archive:** see [open-archive.md](open-archive.md).
+3. **TV:** open the short address and type the PIN once with the remote. → [tv.md](tv.md)
 3. **iPhone at home:** scan the QR in the panel. iOS older than 26.2 works with GitHub pages and the screen, but not with claude.ai artifacts. → [tv.md](tv.md#on-a-phone-instead-of-the-tv)
 4. **Task clarifier:** add `tasks.contacts` (and `tasks.from`) to `config.json`. → [tasks.md](tasks.md)
 5. **B5 deploy day:** follow [../deploy/README.md](../deploy/README.md), then run `deploy/vps/check.sh`.
