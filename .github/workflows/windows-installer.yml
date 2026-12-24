@@ -39,9 +39,13 @@ jobs:
         run: |
           $b = "$env:RUNNER_TEMP\build"
           New-Item -ItemType Directory -Force "$b\app", "$b\node" | Out-Null
-          $skip = @('.git', '.github', 'tests', 'docs', 'voice-samples', 'node_modules')
+          $skip = @('.git', '.github', 'tests', 'docs', 'voice-samples', 'node_modules', 'gateway')
           Get-ChildItem -Force | Where-Object { $skip -notcontains $_.Name } | Copy-Item -Destination "$b\app" -Recurse -Force
           Copy-Item (Get-Command node).Source "$b\node\node.exe"
+          # build.json: the panel shows this version and compares it with the release.
+          $ver = (Get-Content package.json | ConvertFrom-Json).version
+          @{ version = $ver; commit = "$env:GITHUB_SHA"; run = "$env:GITHUB_RUN_ID"; built = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ') } |
+            ConvertTo-Json -Compress | Set-Content -Encoding utf8NoBOM "$b\app\build.json"
           "BUILD=$b" | Out-File -Append $env:GITHUB_ENV
 
       - name: Install production dependencies (Windows binaries)
@@ -73,7 +77,10 @@ jobs:
           $p = Start-Process "$env:BUILD\node\node.exe" -ArgumentList "windows\app.mjs", "--no-browser", "--dir", "$env:RUNNER_TEMP\agent" -PassThru
           Start-Sleep 5
           $s = Invoke-RestMethod http://127.0.0.1:8799/api/state
+          $u = Invoke-RestMethod http://127.0.0.1:8799/api/update
           Stop-Process $p.Id -Force
+          if (-not $u.installed.commit) { throw "build.json was not read" }
+          Write-Output "version $($u.installed.version) ($($u.installed.commit))"
           if ($s.configured -ne $false) { throw "panel did not answer as expected" }
           Write-Output "panel ok"
 
@@ -96,8 +103,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          $exe = "$env:BUILD\out\Salma-Assistant-Setup.exe"
+          $sha = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          "$sha  Salma-Assistant-Setup.exe" | Set-Content -Encoding ascii "$env:BUILD\out\Salma-Assistant-Setup.exe.sha256"
+          $ver = (Get-Content package.json | ConvertFrom-Json).version
+          # latest.json: what the panel's update button reads (commit + checksum).
+          @{ version = $ver; commit = "$env:GITHUB_SHA"; sha256 = $sha; built = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ') } |
+            ConvertTo-Json -Compress | Set-Content -Encoding utf8NoBOM "$env:BUILD\out\latest.json"
           gh release delete windows-preview --yes --cleanup-tag 2>$null
           $global:LASTEXITCODE = 0
-          gh release create windows-preview "$env:BUILD\out\Salma-Assistant-Setup.exe" --prerelease --target $env:GITHUB_SHA `
+          gh release create windows-preview $exe "$env:BUILD\out\Salma-Assistant-Setup.exe.sha256" "$env:BUILD\out\latest.json" --prerelease --target $env:GITHUB_SHA `
             --title "Salma Assistant for Windows (preview)" `
-            --notes "Built from $env:GITHUB_SHA. Windows shows a SmartScreen warning because the file is not signed: More info, then Run anyway. Guide: docs/windows.md"
+            --notes "Built from $env:GITHUB_SHA. SHA-256: $sha. Windows shows a SmartScreen warning because the file is not signed: More info, then Run anyway. Guide: docs/windows.md"

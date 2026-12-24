@@ -14,6 +14,7 @@ import path from 'path'
 import { spawn } from 'child_process'
 import { fileURLToPath } from 'url'
 import { createRequire } from 'module'
+import crypto from 'crypto'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..')
@@ -134,8 +135,95 @@ function state() {
     tvUrl,
     tvShort,
     tvPin,
+    hasArchivePin: fs.existsSync(path.join(CH, 'archive-pin')),
     folder: CH,
+    // Minutes the PC clock is behind (+) or ahead (−); 0 when right or unknown (clock.ts).
+    clockOffMin: child ? Math.round((Number(readJson(path.join(CH, 'clock.json'), {}).offsetMs) || 0) / 60_000) : 0,
   }
+}
+
+// ---- updates (CR-10): from this repository's windows-preview release only ----
+// The build writes build.json next to the app; the release carries latest.json
+// with the same commit and the installer's SHA-256. Nothing installs unless the
+// owner presses the button, and the installer then shows its progress window.
+// SALMA_UPDATE_BASE exists for tests; downloads must still come from GitHub (updateHostOk).
+export const RELEASE_BASE = process.env.SALMA_UPDATE_BASE || 'https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/releases/download/windows-preview/'
+const BUILD = readJson(path.join(ROOT, 'build.json'), null)
+/** Only GitHub itself and its release download hosts. */
+export function updateHostOk(u) {
+  try {
+    const x = new URL(u)
+    return x.protocol === 'https:' && (x.hostname === 'github.com' || x.hostname === 'objects.githubusercontent.com' || x.hostname === 'release-assets.githubusercontent.com')
+  } catch { return false }
+}
+/** True when the release holds a different, well-formed build than the one installed. */
+export function updateAvailable(build, latest) {
+  if (!build || !build.commit || !latest) return false
+  if (!/^[0-9a-f]{40}$/.test(String(latest.commit || '')) || !/^[0-9a-f]{64}$/.test(String(latest.sha256 || ''))) return false
+  return latest.commit !== build.commit
+}
+export const sha256Hex = (buf) => crypto.createHash('sha256').update(buf).digest('hex')
+
+// Device test 22 Dec, item 6: the TV and the phone could not reach the PC
+// until Windows' firewall allowed it. The panel checks, explains and, with
+// the owner's click and Windows' own "Yes" prompt, adds ONE narrow rule:
+// TCP 80 and 8787, from the home network (LocalSubnet) only, Private/Domain.
+export const FIREWALL_RULE = 'Salma screen (home network)'
+export function firewallFixScript(ports = [80, 8787]) {
+  const p = ports.filter((n) => Number.isInteger(n) && n > 0 && n < 65536).join(',')
+  return `Get-NetFirewallRule -DisplayName '${FIREWALL_RULE}' -ErrorAction SilentlyContinue | Remove-NetFirewallRule; ` +
+    `New-NetFirewallRule -DisplayName '${FIREWALL_RULE}' -Direction Inbound -Protocol TCP -LocalPort ${p} -RemoteAddress LocalSubnet -Profile Private,Domain -Action Allow | Out-Null`
+}
+export const FIREWALL_CHECK = `$p = @(Get-NetConnectionProfile | ForEach-Object { @{ name = $_.Name; category = [string]$_.NetworkCategory } }); ` +
+  `$r = [bool](Get-NetFirewallRule -DisplayName '${FIREWALL_RULE}' -ErrorAction SilentlyContinue); ` +
+  `@{ profiles = $p; rule = $r } | ConvertTo-Json -Compress -Depth 4`
+/** What the panel says, from the check's JSON. */
+export function firewallAdvice(state) {
+  if (!state || !Array.isArray(state.profiles)) return { level: 'unknown', text: 'تَعَذَّرَ فَحْصُ الشَّبَكَةِ.' }
+  const pub = state.profiles.filter((x) => /public/i.test(x.category))
+  if (pub.length) return { level: 'public', text: `شَبَكَتُكَ «${pub[0].name}» مَضْبُوطَةٌ «عَامَّةً»، فَيَمْنَعُ وِينْدُوز التِّلْفَازَ وَالهَاتِفَ. اجْعَلْهَا «خَاصَّةً»: الإِعْدَادَاتُ ← الشَّبَكَةُ وَالإِنْتَرْنِتُ ← Wi-Fi أَوْ Ethernet ← اسْمُ الشَّبَكَةِ ← نَوْعُ الشَّبَكَةِ: خَاصَّةٌ.`, rule: !!state.rule }
+  if (!state.rule) return { level: 'norule', text: 'الشَّبَكَةُ خَاصَّةٌ، لَكِنْ لَا قَاعِدَةَ تَسْمَحُ لِلتِّلْفَازِ وَالهَاتِفِ. اضْغَطِ الزِّرَّ، ثُمَّ «نَعَمْ» فِي نَافِذَةِ وِينْدُوز.', rule: false }
+  return { level: 'ok', text: 'الشَّبَكَةُ خَاصَّةٌ، وَالجِدَارُ يَسْمَحُ لِلتِّلْفَازِ وَالهَاتِفِ فِي البَيْتِ ✓', rule: true }
+}
+function powershell(args, timeoutMs = 10_000) {
+  return new Promise((ok) => {
+    const c = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', ...args], { windowsHide: true })
+    let out = ''
+    c.stdout.on('data', (d) => (out += d)); c.on('error', () => ok(null)); c.on('close', () => ok(out))
+    setTimeout(() => { try { c.kill() } catch {} ; ok(null) }, timeoutMs).unref()
+  })
+}
+async function getFromRelease(name, max) {
+  const r = await fetch(RELEASE_BASE + name, { redirect: 'follow', signal: AbortSignal.timeout(120000) })
+  if (!updateHostOk(r.url)) throw new Error('unexpected host')
+  if (!r.ok) throw new Error('HTTP ' + r.status)
+  const buf = Buffer.from(await r.arrayBuffer())
+  if (buf.length > max) throw new Error('too large')
+  return buf
+}
+let latestCache = null, latestAt = 0, updating = false
+async function checkUpdate(force) {
+  if (force || !latestCache || Date.now() - latestAt > 10 * 60_000) {
+    try { latestCache = JSON.parse((await getFromRelease('latest.json', 65536)).toString('utf8')) } catch { latestCache = null }
+    latestAt = Date.now()
+  }
+  return {
+    installed: BUILD ? { version: BUILD.version || '', commit: String(BUILD.commit || '').slice(0, 7), built: BUILD.built || '' } : null,
+    latest: latestCache ? { version: latestCache.version || '', commit: String(latestCache.commit || '').slice(0, 7), built: latestCache.built || '' } : null,
+    available: updateAvailable(BUILD, latestCache),
+    updating,
+    windows: process.platform === 'win32',
+  }
+}
+async function installUpdate() {
+  const info = await checkUpdate(true)
+  if (!info.available) throw new Error('no update')
+  if (process.platform !== 'win32') throw new Error('windows only')
+  const exe = await getFromRelease('Salma-Assistant-Setup.exe', 400 * 1024 * 1024)
+  if (sha256Hex(exe) !== latestCache.sha256) throw new Error('checksum')
+  const file = path.join(os.tmpdir(), `Salma-Assistant-Setup-${latestCache.commit.slice(0, 7)}.exe`)
+  fs.writeFileSync(file, exe)
+  return file
 }
 
 // ---- web panel ----
@@ -242,6 +330,54 @@ const server = http.createServer(async (req, res) => {
       return send(res, 500, 'application/json', JSON.stringify({ error: String(e.message || e) }))
     } finally { try { db?.close() } catch {} }
   }
+  if (req.method === 'POST' && u.pathname === '/api/archive-pin') {
+    // CR-14: shown only when asked (POST from this PC's own page), for 30 seconds.
+    let pin = null
+    try { pin = fs.readFileSync(path.join(CH, 'archive-pin'), 'utf8').trim() } catch {}
+    return send(res, 200, 'application/json', JSON.stringify({ pin: /^\d{6}$/.test(pin || '') ? pin : null }))
+  }
+  if (u.pathname === '/api/firewall' && req.method === 'GET') {
+    if (process.platform !== 'win32') return send(res, 200, 'application/json', JSON.stringify({ supported: false }))
+    const out = await powershell(['-Command', FIREWALL_CHECK])
+    let state = null; try { state = JSON.parse(String(out || '').trim()) } catch {}
+    if (state && state.profiles && !Array.isArray(state.profiles)) state.profiles = [state.profiles]
+    return send(res, 200, 'application/json', JSON.stringify({ supported: true, ...firewallAdvice(state) }))
+  }
+  if (u.pathname === '/api/firewall' && req.method === 'POST') {
+    if (process.platform !== 'win32') return send(res, 200, 'application/json', JSON.stringify({ started: false }))
+    // Windows shows its own "Yes/No" prompt; nothing changes without it.
+    const enc = Buffer.from(firewallFixScript([80, Number(readJson(configFile, {}).tv?.port) || 8787]), 'utf16le').toString('base64')
+    spawn('powershell.exe', ['-NoProfile', '-Command', `Start-Process powershell -Verb RunAs -WindowStyle Hidden -ArgumentList '-NoProfile','-EncodedCommand','${enc}'`], { windowsHide: true, detached: true, stdio: 'ignore' }).unref()
+    return send(res, 200, 'application/json', JSON.stringify({ started: true }))
+  }
+  if (req.method === 'GET' && u.pathname === '/tv-qr.png') {
+    // CR-11: the screen link as a QR for the phone camera, made on this PC.
+    const link = state().tvUrl
+    if (!link) return send(res, 404, 'text/plain', 'no screen')
+    try {
+      const png = await require_('qrcode').toBuffer(link, { margin: 2, width: 320, errorCorrectionLevel: 'M' })
+      return send(res, 200, 'image/png', png)
+    } catch { return send(res, 500, 'text/plain', 'qr failed') }
+  }
+  if (req.method === 'GET' && u.pathname === '/api/update') {
+    return send(res, 200, 'application/json', JSON.stringify(await checkUpdate(u.searchParams.get('force') === '1')))
+  }
+  if (req.method === 'POST' && u.pathname === '/api/update') {
+    if (updating) return send(res, 409, 'application/json', JSON.stringify({ error: 'busy' }))
+    updating = true
+    try {
+      const file = await installUpdate()
+      send(res, 200, 'application/json', JSON.stringify({ ok: true }))
+      // /SILENT shows the progress window without questions; the installer
+      // closes this panel's files and starts the new version when done.
+      spawn(file, ['/SILENT', '/SP-', '/NOCANCEL', '/CLOSEAPPLICATIONS', '/NORESTART'], { detached: true, stdio: 'ignore' }).unref()
+      setTimeout(async () => { stopping = true; await stopDaemon(); process.exit(0) }, 1500)
+    } catch (e) {
+      updating = false
+      return send(res, 500, 'application/json', JSON.stringify({ error: String(e.message || e) }))
+    }
+    return
+  }
   if (req.method === 'GET' && u.pathname === '/qr.png') {
     try { return send(res, 200, 'image/png', fs.readFileSync(path.join(CH, 'qr.png'))) } catch { return send(res, 404, 'text/plain', 'no qr') }
   }
@@ -258,6 +394,11 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'POST' && u.pathname === '/api/restart') {
     await stopDaemon(); startDaemon()
     return send(res, 200, 'application/json', JSON.stringify(state()))
+  }
+  if (req.method === 'POST' && u.pathname === '/api/clock-settings') {
+    // Opens Windows' own Date & time page; Salma never changes the PC clock.
+    if (process.platform === 'win32') spawn('explorer', ['ms-settings:dateandtime'], { detached: true, stdio: 'ignore' }).unref()
+    return send(res, 200, 'application/json', '{}')
   }
   if (req.method === 'POST' && u.pathname === '/api/folder') {
     const opener = process.platform === 'win32' ? 'explorer' : process.platform === 'darwin' ? 'open' : 'xdg-open'

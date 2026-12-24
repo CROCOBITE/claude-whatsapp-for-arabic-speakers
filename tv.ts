@@ -8,6 +8,7 @@
 
 import http from 'node:http'
 import crypto from 'node:crypto'
+import type { ArchiveView, ArchiveLock, ArchiveChat } from './tv-archive.ts'
 
 export type TvLevel = 1 | 2 | 3
 export type TvStatus = 'new' | 'draft' | 'answered' | 'no_reply' | 'spam_suspect'
@@ -16,12 +17,20 @@ export interface TvInbound { chatId: string; name: string; text: string; level: 
 export interface TvDraft { code: string; chatId: string; name: string; text: string; inbound: string; ts: number }
 export interface TvSent { name: string; how: 'draft' | 'voice' | 'qa' | 'clarify'; text: string; ts: number }
 
+/** One bubble of the mind map: who, how many today, highest importance. */
+export interface TvLeaf { name: string; count: number; level: TvLevel }
+interface Tally { name: string; count: number; level: TvLevel }
+
 export interface TvSnapshot {
   privacy: boolean
   inbox: Array<{ name: string; text: string; level: TvLevel; status: TvStatus; time: string }>
   draft: { code: string; name: string; text: string; inbound: string; time: string } | null
   pendingDrafts: number
   sent: Array<{ name: string; how: TvSent['how']; text: string; time: string }>
+  groups: Array<{ name: string; who: string; text: string; time: string }>
+  statuses: Array<{ name: string; text: string; time: string }>
+  totals: { groups: number; statuses: number }
+  map: { people: TvLeaf[]; groups: TvLeaf[]; statuses: TvLeaf[] }
   stats: { urgent: number; drafts: number; answered: number; today: number }
   urgent: { name: string; text: string; reasons: string[]; time: string } | null
   reading: { text: string } | null
@@ -60,6 +69,15 @@ function hhmm(tsMs: number, tz?: string): string {
   }
 }
 
+const AR_DAYS = ['الأَحَدَ', 'الاثْنَيْنِ', 'الثُّلَاثَاءَ', 'الأَرْبِعَاءَ', 'الخَمِيسَ', 'الجُمُعَةَ', 'السَّبْتَ']
+/** "14:05" today, "الأَحَدَ 14:05" on an older day (refilled rows, the archive). */
+export function whenLabel(tsMs: number, nowMs: number, tz?: string): string {
+  if (dayKey(tsMs, tz) === dayKey(nowMs, tz)) return hhmm(tsMs, tz)
+  let wd = new Date(tsMs).getDay()
+  try { wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: tz }).format(tsMs)) } catch {}
+  return `${AR_DAYS[wd] ?? ''} ${hhmm(tsMs, tz)}`.trim()
+}
+
 function dayKey(tsMs: number, tz?: string): string {
   try { return new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(tsMs) } catch { return new Date(tsMs).toDateString() }
 }
@@ -71,6 +89,21 @@ function dayKey(tsMs: number, tz?: string): string {
 // Keep the phone's screen on (CR-08), the way a video player does: a 2-second
 // black 16x16 H.264 clip, muted and looped. Works on plain http, where the
 // Wake Lock API is not offered (it needs https).
+/** A soft two-note chime (0.45 s, 22.05 kHz mono WAV), played on the first
+ *  tap so the owner hears that sound works, and so iOS unlocks the element. */
+export const TEST_TONE_WAV = (() => {
+  const rate = 22050, n = Math.round(rate * 0.45), data = Buffer.alloc(n * 2)
+  for (let i = 0; i < n; i++) {
+    const t = i / rate, f = t < 0.2 ? 660 : 880, local = t < 0.2 ? t : t - 0.2, len = t < 0.2 ? 0.2 : 0.25
+    const env = Math.min(1, local / 0.01) * Math.max(0, 1 - local / len)
+    data.writeInt16LE(Math.round(Math.sin(2 * Math.PI * f * t) * env * 0.35 * 32767), i * 2)
+  }
+  const h = Buffer.alloc(44)
+  h.write('RIFF', 0); h.writeUInt32LE(36 + data.length, 4); h.write('WAVE', 8); h.write('fmt ', 12)
+  h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(rate, 24)
+  h.writeUInt32LE(rate * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(data.length, 40)
+  return Buffer.concat([h, data])
+})()
 const KEEP_AWAKE_MP4 = Buffer.from('AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMrbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAB9AAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAlV0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAB9AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAAAAAAABAAAAAAHNbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAgABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABeG1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAThzdGJsAAAAuHN0c2QAAAAAAAAAAQAAAKhhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2MC4zMS4xMDIgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAALmF2Y0MBQsAK/+EAFmdCwArZHsBEAAADAAQAAAMACDxImSABAAVoy4PLIAAAABBwYXNwAAAAAQAAAAEAAAAUYnRydAAAAAAAAApAAAAKQAAAABhzdHRzAAAAAAAAAAEAAAACAABAAAAAABRzdHNzAAAAAAAAAAEAAAABAAAAHHN0c2MAAAAAAAAAAQAAAAEAAAACAAAAAQAAABxzdHN6AAAAAAAAAAAAAAACAAAChgAAAAoAAAAUc3RjbwAAAAAAAAABAAADWwAAAGJ1ZHRhAAAAWm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAG1kaXJhcHBsAAAAAAAAAAAAAAAALWlsc3QAAAAlqXRvbwAAAB1kYXRhAAAAAQAAAABMYXZmNjAuMTYuMTAwAAAACGZyZWUAAAKYbWRhdAAAAnAGBf//bNxF6b3m2Ui3lizYINkj7u94MjY0IC0gY29yZSAxNjQgcjMxMDggMzFlMTlmOSAtIEguMjY0L01QRUctNCBBVkMgY29kZWMgLSBDb3B5bGVmdCAyMDAzLTIwMjMgLSBodHRwOi8vd3d3LnZpZGVvbGFuLm9yZy94MjY0Lmh0bWwgLSBvcHRpb25zOiBjYWJhYz0wIHJlZj0zIGRlYmxvY2s9MTowOjAgYW5hbHlzZT0weDE6MHgxMTEgbWU9aGV4IHN1Ym1lPTcgcHN5PTEgcHN5X3JkPTEuMDA6MC4wMCBtaXhlZF9yZWY9MSBtZV9yYW5nZT0xNiBjaHJvbWFfbWU9MSB0cmVsbGlzPTEgOHg4ZGN0PTAgY3FtPTAgZGVhZHpvbmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9LTIgdGhyZWFkcz0xIGxvb2thaGVhZF90aHJlYWRzPTEgc2xpY2VkX3RocmVhZHM9MCBucj0wIGRlY2ltYXRlPTEgaW50ZXJsYWNlZD0wIGJsdXJheV9jb21wYXQ9MCBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MCB3ZWlnaHRwPTAga2V5aW50PTI1MCBrZXlpbnRfbWluPTEgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD00MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAAOZYiEBb///w9FAAFPf4AAAAAGQZo4CvqA', 'base64')
 
 // ---------------------------------------------------------------------------
@@ -123,6 +156,9 @@ export class TvFeed {
   private sentList: TvSent[] = []
   private urgentNow: { name: string; text: string; reasons: string[]; ts: number; until: number } | null = null
   private readingNow: { text: string; until: number } | null = null
+  private groupList: Array<{ id?: string; name: string; who: string; text: string; ts: number }> = []
+  private statusList: Array<{ name: string; text: string; ts: number }> = []
+  private tally = { people: new Map<string, Tally>(), groups: new Map<string, Tally>(), statuses: new Map<string, Tally>() }
   private counts = { day: '', urgent: 0, answered: 0, today: 0 }
   privacy = false
   version = 0
@@ -141,8 +177,34 @@ export class TvFeed {
   }
   private bump(): void {
     const day = dayKey(this.now(), this.opts.tz)
-    if (this.counts.day !== day) this.counts = { day, urgent: 0, answered: 0, today: 0 }
+    if (this.counts.day !== day) this.newDay(day)
     this.version++
+  }
+  private newDay(day: string): void {
+    this.counts = { day, urgent: 0, answered: 0, today: 0 }
+    this.tally = { people: new Map(), groups: new Map(), statuses: new Map() }
+  }
+  private count(kind: 'people' | 'groups' | 'statuses', id: string, name: string, level: TvLevel = 1): void {
+    const m = this.tally[kind]
+    const t = m.get(id)
+    m.set(id, { name: this.clip(name), count: (t?.count ?? 0) + 1, level: Math.max(level, t?.level ?? 1) as TvLevel })
+    if (m.size > 2000) m.delete(m.keys().next().value!)
+  }
+
+  /** A message in a group: shown under "groups", never answered. */
+  group(g: { id: string; name: string; who: string; text: string }): void {
+    this.bump()
+    this.count('groups', g.id, g.name)
+    this.groupList.unshift({ id: g.id, name: this.clip(g.name), who: this.clip(g.who), text: this.clip(g.text), ts: this.now() })
+    if (this.groupList.length > 100) this.groupList.length = 100
+  }
+
+  /** A status post: shown under "status", never urgent, never answered. */
+  status(s: { id: string; name: string; text: string }): void {
+    this.bump()
+    this.count('statuses', s.id, s.name)
+    this.statusList.unshift({ name: this.clip(s.name), text: this.clip(s.text), ts: this.now() })
+    if (this.statusList.length > 100) this.statusList.length = 100
   }
 
   inbound(i: { chatId: string; name: string; text: string; level: TvLevel }): void {
@@ -150,7 +212,8 @@ export class TvFeed {
     this.counts.today++
     if (i.level === 3) this.counts.urgent++
     this.inbox.unshift({ chatId: i.chatId, name: this.clip(i.name), text: this.clip(i.text), level: i.level, ts: this.now(), status: 'new' })
-    if (this.inbox.length > 30) this.inbox.length = 30
+    if (this.inbox.length > 100) this.inbox.length = 100
+    this.count('people', i.chatId, i.name, i.level)
   }
 
   /** Status of the newest message from a chat. */
@@ -181,7 +244,7 @@ export class TvFeed {
     this.bump()
     this.counts.answered++
     this.sentList.unshift({ name: this.clip(s.name), how: s.how, text: this.clip(s.text), ts: this.now() })
-    if (this.sentList.length > 20) this.sentList.length = 20
+    if (this.sentList.length > 50) this.sentList.length = 50
     this.mark(s.chatId, 'answered')
   }
 
@@ -192,25 +255,63 @@ export class TvFeed {
 
   setPrivacy(on: boolean): void { this.privacy = on; this.bump() }
 
+  /** A group's real name arrived later: fix the rows already on the screen. */
+  renameGroup(id: string, name: string): void {
+    const n = this.clip(name); let hit = false
+    for (const g of this.groupList) if (g.id === id && g.name !== n) { g.name = n; hit = true }
+    const t = this.tally.groups.get(id); if (t) { t.name = n; hit = true }
+    if (hit) this.bump()
+  }
+
+  /**
+   * CR-14: after a restart, refill the inbox and the groups list from the
+   * archive (last 7 days, ts in seconds, newest first). Only into empty
+   * lists, never spoken, and today's counts come back with it.
+   */
+  seed(r: { inbox: Array<{ chatId: string; name: string; text: string; ts: number; answered: boolean }>; groups: Array<{ chatId: string; name: string; who: string; text: string; ts: number }> }): void {
+    this.bump()
+    const today = this.counts.day
+    if (!this.inbox.length) {
+      for (const m of r.inbox.slice(0, 100)) {
+        const ts = m.ts * 1000
+        this.inbox.push({ chatId: m.chatId, name: this.clip(m.name), text: this.clip(m.text), level: 1, ts, status: m.answered ? 'answered' : 'new' })
+        if (dayKey(ts, this.opts.tz) === today) { this.counts.today++; this.count('people', m.chatId, m.name) }
+      }
+    }
+    if (!this.groupList.length) {
+      for (const g of r.groups.slice(0, 100)) {
+        const ts = g.ts * 1000
+        this.groupList.push({ id: g.chatId, name: this.clip(g.name), who: this.clip(g.who), text: this.clip(g.text), ts })
+        if (dayKey(ts, this.opts.tz) === today) this.count('groups', g.chatId, g.name)
+      }
+    }
+  }
+
   /** isPending: the draft store's word on whether a code still waits (expired, rejected or sent drafts drop off). */
   snapshot(isPending: (code: string) => boolean = () => true): TvSnapshot {
     const t = this.now()
     const tz = this.opts.tz
-    if (this.counts.day !== dayKey(t, tz)) this.counts = { day: dayKey(t, tz), urgent: 0, answered: 0, today: 0 }
+    if (this.counts.day !== dayKey(t, tz)) this.newDay(dayKey(t, tz))
     for (const code of [...this.drafts.keys()]) if (!isPending(code)) this.drafts.delete(code)
     const p = this.privacy
     const text = (s: string) => (p ? HIDDEN : s)
     const name = (s: string) => maskLabel(s)
+    const sum = (m: Map<string, Tally>) => { let n = 0; for (const x of m.values()) n += x.count; return n }
+    const leaves = (m: Map<string, Tally>): TvLeaf[] => [...m.values()].sort((a, b) => b.level - a.level || b.count - a.count).slice(0, 6).map((x) => ({ name: name(x.name), count: x.count, level: x.level }))
     const pending = [...this.drafts.values()].sort((a, b) => a.ts - b.ts)
     const d = pending[0]
     const u = this.urgentNow && this.urgentNow.until > t ? this.urgentNow : null
     const r = this.readingNow && this.readingNow.until > t ? this.readingNow : null
     return {
       privacy: p,
-      inbox: this.inbox.slice(0, 8).map((m) => ({ name: name(m.name), text: text(m.text), level: m.level, status: m.status, time: hhmm(m.ts, tz) })),
+      inbox: this.inbox.map((m) => ({ name: name(m.name), text: text(m.text), level: m.level, status: m.status, time: whenLabel(m.ts, t, tz) })),
       draft: d ? { code: d.code, name: name(d.name), text: text(d.text), inbound: text(d.inbound), time: hhmm(d.ts, tz) } : null,
       pendingDrafts: pending.length,
-      sent: this.sentList.slice(0, 5).map((s) => ({ name: name(s.name), how: s.how, text: text(s.text), time: hhmm(s.ts, tz) })),
+      sent: this.sentList.map((s) => ({ name: name(s.name), how: s.how, text: text(s.text), time: hhmm(s.ts, tz) })),
+      groups: this.groupList.map((g) => ({ name: name(g.name), who: name(g.who), text: text(g.text), time: whenLabel(g.ts, t, tz) })),
+      statuses: this.statusList.map((x) => ({ name: name(x.name), text: text(x.text), time: hhmm(x.ts, tz) })),
+      totals: { groups: sum(this.tally.groups), statuses: sum(this.tally.statuses) },
+      map: { people: leaves(this.tally.people), groups: leaves(this.tally.groups), statuses: leaves(this.tally.statuses) },
       stats: { urgent: this.counts.urgent, drafts: pending.length, answered: this.counts.answered, today: this.counts.today },
       urgent: u ? { name: name(u.name), text: text(u.text), reasons: u.reasons, time: hhmm(u.ts, tz) } : null,
       reading: r ? { text: text(r.text) } : null,
@@ -280,7 +381,39 @@ h1{margin:0 0 0 20px;font-family:Amiri,serif;font-size:52px;color:#d4af37;line-h
 #date{font-size:26px;color:#cbd5e1;margin-left:24px}
 #clock{font-size:72px;font-weight:700;direction:ltr;line-height:1}
 main{flex:1;min-height:0;display:flex}
-#inbox{width:520px;padding:28px;box-sizing:border-box;overflow:hidden}
+#inbox{width:520px;padding:28px;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column}
+.scr{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-left:12px}
+.scr:focus{outline:2px solid rgba(251,191,36,0.6);outline-offset:4px}
+.scr::-webkit-scrollbar{width:12px}.scr::-webkit-scrollbar-thumb{background:rgba(212,175,55,0.5);border-radius:6px}.scr::-webkit-scrollbar-track{background:rgba(255,255,255,0.05);border-radius:6px}
+nav{display:flex;margin-bottom:20px}
+nav button{font:600 26px Cairo,Tahoma,sans-serif;color:#cbd5e1;background:rgba(255,255,255,0.04);border:1px solid rgba(212,175,55,0.25);border-radius:16px;padding:8px 28px;margin-left:16px;cursor:pointer}
+nav button.on{background:#d4af37;color:#06080c}
+nav button:focus{outline:3px solid #5eead4}
+nav b{font-weight:700;margin-right:10px}
+.pane{flex:1;min-height:0;padding:28px;box-sizing:border-box;display:none;flex-direction:column}
+.pane .mx{white-space:normal;word-wrap:break-word}
+.none{font-size:28px;color:#94a3b8;padding:24px 0}
+[hidden]{display:none!important}
+#arch .lockbox{max-width:620px;margin:20px auto;text-align:center}
+#arch input{font:600 30px Cairo,Tahoma,sans-serif;background:#0d1117;color:#f1f5f9;border:1px solid rgba(212,175,55,0.4);border-radius:14px;padding:10px 16px;box-sizing:border-box;min-height:60px}
+#arch input.pin{direction:ltr;text-align:center;letter-spacing:12px;width:280px}
+#arch button.big,#arch .chat{font:600 26px Cairo,Tahoma,sans-serif;border-radius:14px;cursor:pointer;min-height:60px}
+#arch button.big{background:#d4af37;color:#06080c;border:0;padding:8px 30px;margin:12px}
+#arch button.ghost{background:transparent;color:#f1f5f9;border:1px solid rgba(212,175,55,0.35)}
+#arch button:focus,#arch input:focus{outline:3px solid #5eead4}
+#arch .chat{display:block;width:100%;text-align:right;background:rgba(255,255,255,0.03);color:#f1f5f9;border:1px solid rgba(212,175,55,0.2);padding:12px 18px;margin:0 0 10px}
+#arch .chat small{display:block;font:400 22px Cairo,Tahoma,sans-serif;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#arch .bar{display:flex;align-items:center;margin-bottom:14px}#arch .bar input{flex:1}
+#arch .err{color:#fb7185;font-size:24px;min-height:34px}
+#arch .bub{max-width:80%;margin:0 0 10px;padding:10px 16px;border-radius:16px;background:rgba(255,255,255,0.05);font-size:26px;white-space:pre-wrap;word-wrap:break-word;unicode-bidi:plaintext}
+#arch .bub.o{margin-right:auto;background:rgba(212,175,55,0.16)}#arch .bub i{display:block;font-style:normal;font-size:20px;color:#94a3b8}
+.phone #arch input,.phone #arch button.big,.phone #arch .chat{font-size:18px;min-height:50px}.phone #arch .bub{font-size:17px}.phone #arch .chat small,.phone #arch .bub i{font-size:14px}.phone #arch input.pin{width:220px;letter-spacing:8px}.phone #arch .bar{flex-wrap:wrap}.phone #arch .bar input{flex:1 1 100%;margin-bottom:8px}.phone #arch .bar button.big{margin:0 0 0 8px;padding:6px 18px}
+#map{position:relative;padding:0;overflow:hidden}
+#map svg{position:absolute;top:0;left:0}
+.node{position:absolute;box-sizing:border-box;text-align:center;border-radius:18px;border:2px solid;background:#0d1118;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hub{font-weight:700;font-size:28px;line-height:60px;height:64px;padding:0 16px}
+.leaf{unicode-bidi:plaintext;font-size:22px;line-height:44px;height:48px;padding:0 14px;border-width:1px;color:#f1f5f9}
+.core{font-family:Amiri,serif;font-size:36px;font-weight:700;line-height:96px;height:100px;border-radius:50px;background:#d4af37;color:#06080c;border-color:#d4af37}
 #center{flex:1;min-width:0;margin:0 28px;display:flex;flex-direction:column}
 aside{width:440px;display:flex;flex-direction:column}
 h2{margin:0 0 16px;font-size:32px;color:#d4af37}
@@ -309,7 +442,7 @@ h2{margin:0 0 16px;font-size:32px;color:#d4af37}
 .stats{display:flex;flex-wrap:wrap;margin:-8px -8px 16px}
 .stat{width:204px;box-sizing:border-box;margin:8px;padding:20px;border-radius:20px}
 .sv{font-size:52px;font-weight:700;line-height:1.1}.sl{font-size:22px;color:#cbd5e1}
-#sent{flex:1;min-height:0;padding:24px 28px;overflow:hidden}
+#sent{flex:1;min-height:0;padding:24px 28px;overflow:hidden;display:flex;flex-direction:column}
 .sr{padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid rgba(212,175,55,0.12)}
 .sw{font-size:22px}.sh{color:#94a3b8}
 .st{font-size:21px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -324,14 +457,35 @@ footer{margin-top:28px;padding:16px 28px;border-radius:20px}
 #ur{font-size:30px;color:#fbbf24}
 #uf{font-size:26px;color:#94a3b8;margin-top:24px}
 #rot{position:fixed;top:0;left:0;right:0;padding:10px;text-align:center;background:#fbbf24;color:#06080c;font:700 18px Cairo,Tahoma,sans-serif;z-index:9;display:none}
-#snd{position:absolute;top:120px;left:50%;transform:translateX(-50%);font-size:30px;padding:14px 28px;border-radius:999px;background:rgba(212,175,55,.92);color:#06080c;font-weight:700;display:none;z-index:5}
-#lost{position:absolute;bottom:16px;left:56px;font-size:22px;color:#fb7185;display:none}
+#snd{position:fixed;left:0;right:0;bottom:0;min-height:64px;margin:0;padding:14px 16px;padding-bottom:calc(14px + env(safe-area-inset-bottom));border:0;background:#fbbf24;color:#06080c;font:700 22px Cairo,Tahoma,sans-serif;text-align:center;display:none;z-index:20;-webkit-appearance:none;cursor:pointer}
+#sw{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:12px;min-height:48px;min-width:48px;padding:8px 16px;border-radius:999px;border:2px solid #d4af37;background:rgba(6,8,12,.88);color:#f1f5f9;font:700 18px Cairo,Tahoma,sans-serif;display:none;z-index:20;-webkit-appearance:none;cursor:pointer}
+#sw.off{border-color:#94a3b8;color:#94a3b8}
+#lost{position:fixed;left:0;right:0;top:0;padding:12px 16px;background:#7f1d1d;color:#fff;font:700 18px Cairo,Tahoma,sans-serif;text-align:center;display:none;z-index:21}
+#lost button{margin-right:12px;min-height:48px;padding:8px 20px;border-radius:999px;border:0;background:#fbbf24;color:#06080c;font:700 18px Cairo,Tahoma,sans-serif;-webkit-appearance:none;cursor:pointer}
 ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;max-height:82px;white-space:nowrap;text-overflow:ellipsis}#dtext{font-size:48px;line-height:1.7}#rt{font-size:28px}` : ''}
 @media (prefers-reduced-motion: reduce){#wave span{animation:none}}
+.phone,.phone body{height:auto;overflow:auto}
+.phone #stage{position:static;width:auto;height:auto;min-height:100vh;padding:14px 14px 30px;transform:none;-webkit-transform:none}
+.phone header{margin-bottom:12px;flex-wrap:wrap}.phone header svg,.phone #date,.phone header .pill+.pill{display:none}
+.phone h1{font-size:26px;margin-left:10px}.phone #clock{font-size:26px}.phone .pill{font-size:14px;padding:3px 12px;margin-left:0}
+.phone nav{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:14px}
+.phone nav button{flex:none;font-size:16px;min-height:44px;padding:6px 14px;margin-left:8px;border-radius:12px}.phone nav b{margin-right:6px}
+.phone #rot{display:none!important}.phone #stage{padding-bottom:84px}.phone main{flex-direction:column}.phone #inbox{width:auto;padding:14px;order:2}.phone #center{margin:0 0 14px;order:1}.phone aside{width:auto;order:3;margin-top:14px}
+.phone .scr{overflow:visible;padding-left:0}.phone .pane{padding:14px}.phone h2,.phone #sent h2{font-size:19px!important;margin-bottom:10px}
+.phone .msg{padding:10px 12px;margin-bottom:8px;border-radius:12px}.phone .dot{width:10px;height:10px;margin:9px 0 0 10px}
+.phone .mn{font-size:17px;word-wrap:break-word;min-width:0}.phone .mt{font-size:14px;margin-right:10px}.phone .mx,.phone .st{font-size:16px;white-space:normal;word-wrap:break-word}.phone .ms,.phone .sw{font-size:14px}
+.phone #current,.phone #draft{padding:16px;margin-bottom:12px}.phone .sub,.phone .dt{font-size:16px}.phone .quote,.phone #dtext{font-size:22px;max-height:none;white-space:normal}.phone #dcode{font-size:18px}
+.phone .how span{font-size:15px;padding:6px 12px;margin:0 0 8px 8px;white-space:normal}.phone #empty{font-size:20px;padding:24px}
+.phone .stats{margin:-4px -4px 10px}.phone .stat{width:auto;flex:1 0 40%;margin:4px;padding:10px 14px}.phone .sv{font-size:28px}.phone .sl{font-size:14px}
+.phone #sent{padding:14px}.phone footer{display:none}.phone .none{font-size:17px}
+.phone #urgent{position:fixed;padding:20px}.phone #urgent svg{width:64px;height:64px}.phone #ut{font-size:22px;margin:10px 0}.phone #un{font-size:26px}.phone #ux{font-size:24px;padding:16px;margin:16px 0;max-width:100%;box-sizing:border-box;word-wrap:break-word}.phone #ur,.phone #uf{font-size:16px}
+.phone #rot{position:static;padding:6px;font-size:14px;font-weight:600;background:none;color:#94a3b8}
+.land main{flex-direction:row;flex-wrap:wrap;align-items:flex-start}.land #center{order:1;width:58%;flex:none;margin:0 0 14px 2%}.land #inbox{order:2;width:40%;flex:none}.land aside{order:3;width:100%;flex-direction:row;flex-wrap:wrap}.land aside>*{flex:1 1 300px}.land #current .quote,.land #dtext{font-size:20px}
+.phone #map{padding:14px}.tree{margin:0 0 16px;border-right:3px solid;padding-right:14px}.tree b{display:block;font-size:18px}.tree span{display:block;font-size:16px;color:#f1f5f9;padding:4px 0;word-wrap:break-word}
 </style>
 </head>
 <body>
-<div id="rot">📱↻ اقْلِبِ الهَاتِفَ بِالعَرْضِ</div>
+<div id="rot">📱↻ اقْلِبِ الهَاتِفَ بِالعَرْضِ لِشَاشَةٍ كَالتِّلْفَازِ</div>
 <div id="stage">
   <header class="row">
     <div class="row">
@@ -342,8 +496,35 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     </div>
     <div class="row"><div id="date"></div><div id="clock">--:--</div></div>
   </header>
-  <main>
-    <section id="inbox" class="glass" aria-label="الرسائل الواردة"><h2>الرَّسَائِلُ الوَارِدَةُ</h2><div id="ilist"></div></section>
+  <nav id="nav" aria-label="الأقسام">
+    <button type="button" data-v="now">الآنَ</button>
+    <button type="button" data-v="groups">المَجْمُوعَاتُ<b id="ng"></b></button>
+    <button type="button" data-v="status">الحَالَاتُ<b id="ns"></b></button>
+    <button type="button" data-v="map">الخَرِيطَةُ الذِّهْنِيَّةُ</button>
+    <button type="button" data-v="arch">🔒 الأَرْشِيفُ</button>
+  </nav>
+  <section id="groups" class="pane glass" aria-label="رسائل المجموعات"><h2>رَسَائِلُ المَجْمُوعَاتِ — لِلاطِّلَاعِ فَقَطْ</h2><div id="glist" class="scr" tabindex="0"></div></section>
+  <section id="status" class="pane glass" aria-label="الحالات"><h2>الحَالَاتُ — لِلاطِّلَاعِ فَقَطْ</h2><div id="stlist" class="scr" tabindex="0"></div></section>
+  <section id="map" class="pane glass" aria-label="خريطة ذهنية لما يحدث اليوم"></section>
+  <section id="arch" class="pane glass" aria-label="الأرشيف">
+    <h2 id="ah">الأَرْشِيفُ — آخِرُ ٧ أَيَّامٍ، لِلاطِّلَاعِ فَقَطْ</h2>
+    <div id="alock" class="lockbox">
+      <p id="aask" style="font-size:26px">اكْتُبِ الرَّقْمَ السِّرِّيَّ لِلْأَرْشِيفِ</p>
+      <input id="apin" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="الرقم السري">
+      <div><button type="button" id="ago" class="big">افْتَحْ</button><button type="button" id="ano" class="big ghost" hidden>رُجُوعٌ</button></div>
+      <p id="aerr" class="err" role="alert"></p>
+    </div>
+    <div id="alist" hidden>
+      <div class="bar"><input id="aq" type="search" placeholder="ابْحَثْ فِي آخِرِ ٧ أَيَّامٍ" aria-label="بحث"><button type="button" id="asearch" class="big">ابْحَثْ</button><button type="button" id="aclose" class="big ghost">🔒 أَقْفِلْ</button></div>
+      <div id="achats" class="scr" tabindex="0"></div>
+    </div>
+    <div id="aconv" hidden>
+      <div class="bar"><b id="aname" style="flex:1;font-size:28px"></b><button type="button" id="aback" class="big ghost">رُجُوعٌ وَإِقْفَالُ المُحَادَثَةِ</button></div>
+      <div id="amsgs" class="scr" tabindex="0"></div>
+    </div>
+  </section>
+  <main id="now">
+    <section id="inbox" class="glass" aria-label="الرسائل الواردة"><h2>الرَّسَائِلُ الوَارِدَةُ</h2><div id="ilist" class="scr" tabindex="0"></div></section>
     <section id="center">
       <div id="current" class="glass">
         <div class="sub">رِسَالَةٌ مِنْ <b id="cname" style="color:#f1f5f9"></b></div>
@@ -363,7 +544,7 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
         <div class="stat glass"><div class="sv" id="s3" style="color:#5eead4">0</div><div class="sl">رُدُودٌ أُرْسِلَتْ</div></div>
         <div class="stat glass"><div class="sv" id="s4">0</div><div class="sl">رَسَائِلُ اليَوْمِ</div></div>
       </div>
-      <div id="sent" class="glass"><h2 style="font-size:28px">أُرْسِلَ مُؤَخَّرًا</h2><div id="slist"></div></div>
+      <div id="sent" class="glass"><h2 style="font-size:28px">أُرْسِلَ مُؤَخَّرًا</h2><div id="slist" class="scr" tabindex="0"></div></div>
     </aside>
   </main>
   <footer class="row glass">
@@ -381,9 +562,10 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     <div id="ur"></div>
     <div id="uf">تَعُودُ الشَّاشَةُ إِلَى وَضْعِهَا بَعْدَ دَقِيقَةٍ — لَا يُرْسَلُ شَيْءٌ إِلَّا بِإِذْنِكَ.</div>
   </div>
-  <div id="snd">🔊 اضْغَطْ «OK» أَوِ المِسِ الشَّاشَةَ مَرَّةً: يَعْمَلُ صَوْتُ سَلْمَى وَتَبْقَى الشَّاشَةُ مُضَاءَةً</div>
-  <div id="lost">انْقَطَعَ الِاتِّصَالُ بِالمُسَاعِدِ — نُحَاوِلُ مِنْ جَدِيدٍ…</div>
 </div>
+<button id="snd" type="button">🔊 اِضْغَطْ هُنَا لِتَشْغِيلِ الصَّوْتِ</button>
+<button id="sw" type="button" aria-pressed="true">🔊 الصَّوْتُ: يَعْمَلُ</button>
+<div id="lost" role="alert">انْقَطَعَ الِاتِّصَالُ بِالمُسَاعِدِ <button id="retry" type="button">أَعِدِ المُحَاوَلَةَ</button></div>
 <script>
 (function () {
   var STATUS = { 'new': 'جَدِيدَةٌ', draft: 'رَدٌّ مُقْتَرَحٌ يَنْتَظِرُكَ', answered: 'أُجِيبَتْ', no_reply: 'لَا تَحْتَاجُ رَدًّا', spam_suspect: 'مُزْعِجَةٌ؟ تَنْتَظِرُ أَمْرَكَ' };
@@ -394,11 +576,20 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  var phone = false;
   function fit() {
+    // Phones and small tablets get a flowing layout in both orientations:
+    // one column standing up, two columns lying down. TVs and computers keep
+    // the 1920×1080 board, scaled to fit.
+    var w = window.innerWidth, h = window.innerHeight;
+    var land = w > h;
+    phone = Math.min(w, h) < 600 || (w < 900 && !land);
+    document.documentElement.className = phone ? (land ? 'phone land' : 'phone') : '';
+    $('rot').style.display = 'none';
+    if (phone) { $('stage').style.transform = $('stage').style.webkitTransform = 'none'; return; }
     var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
     var st = $('stage'), x = (window.innerWidth - 1920 * s) / 2, y = (window.innerHeight - 1080 * s) / 2;
     st.style.transform = st.style.webkitTransform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
-    $('rot').style.display = window.innerHeight > window.innerWidth * 1.1 ? 'block' : 'none';
   }
   function tick() {
     var d = new Date();
@@ -414,14 +605,17 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
   for (var i = 0; i < hs.length; i++) { var b = el('span'); b.style.height = hs[i] + 'px'; wave.appendChild(b); }
   // Spoken notices: play each new clip once, in order. TV browsers need one
   // key press before they allow sound, hence the banner.
-  var said = null, sayQ = [], playing = false, soundOn = false, au = document.createElement('audio');
+  // unlocked: the browser has allowed sound (one tap or key press);
+  // muted: the owner switched Salma's voice off with the 🔊 button.
+  var said = null, sayQ = [], playing = false, soundOn = false, unlocked = false, muted = false, au = document.createElement('audio');
+  try { muted = localStorage.getItem('salma-muted') === '1'; } catch (e) {}
   document.body.appendChild(au);
   function sayNext() {
     if (playing || !soundOn || !sayQ.length) return;
     playing = true;
     au.src = 'say/' + sayQ.shift() + '.mp3?k=' + encodeURIComponent(key);
     var p = au.play();
-    if (p && p.then) p.then(null, function () { playing = false; soundOn = false; $('snd').style.display = 'block'; });
+    if (p && p.then) p.then(null, function () { playing = false; soundOn = false; unlocked = false; showSound(); });
   }
   au.onended = au.onerror = function () { playing = false; sayNext(); };
   // Keep the screen on: Wake Lock where offered (https), else a muted looping
@@ -442,24 +636,223 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     awake = true;
   }
   document.addEventListener('visibilitychange', function () { if (awake && !document.hidden) keepAwake(); }, false);
-  function enableSound() { keepAwake(); if (soundOn) return; soundOn = true; $('snd').style.display = 'none'; sayNext(); }
+  var speakOn = true;
+  function showSound() {
+    $('snd').style.display = speakOn && !unlocked ? 'block' : 'none';
+    var sw = $('sw');
+    sw.style.display = speakOn && unlocked ? 'block' : 'none';
+    sw.className = muted ? 'off' : '';
+    sw.setAttribute('aria-pressed', muted ? 'false' : 'true');
+    sw.textContent = muted ? '🔇 الصَّوْتُ: مُطْفَأٌ' : '🔊 الصَّوْتُ: يَعْمَلُ';
+  }
+  // The first tap plays a short test tone on the same audio element. iOS
+  // Safari only lets an element play later if it first played inside a tap.
+  function enableSound() {
+    keepAwake();
+    if (unlocked) return;
+    unlocked = true; soundOn = !muted;
+    if (!muted && !playing) {
+      playing = true;
+      au.src = 'beep.wav?k=' + encodeURIComponent(key);
+      var p = au.play();
+      if (p && p.then) p.then(null, function () { playing = false; });
+    }
+    showSound(); sayNext();
+  }
   document.addEventListener('keydown', enableSound, false);
   document.addEventListener('click', enableSound, false);
   document.addEventListener('touchend', enableSound, false);
-  $('snd').style.display = 'block';
+  function toggleSound(e) {
+    if (e) { if (e.stopPropagation) e.stopPropagation(); if (e.preventDefault) e.preventDefault(); }
+    muted = !muted; soundOn = unlocked && !muted;
+    try { localStorage.setItem('salma-muted', muted ? '1' : '0'); } catch (x) {}
+    if (muted) { sayQ = []; try { au.pause(); } catch (x) {} playing = false; }
+    showSound();
+  }
+  $('sw').addEventListener('click', toggleSound, false);
+  $('sw').addEventListener('touchend', toggleSound, false);
+  showSound();
   function hear(s) {
+    speakOn = !!s.speak; showSound();
     if (!s.speak) { sayQ = []; return; }
-    if (!soundOn) $('snd').style.display = 'block';
     var ids = s.say || [], i, from = 0;
     if (said === null) { said = ids.length ? ids[ids.length - 1] : ''; return; } // do not replay old clips on load
     for (i = 0; i < ids.length; i++) if (ids[i] === said) from = i + 1;
-    for (i = from; i < ids.length; i++) sayQ.push(ids[i]);
+    if (!muted) for (i = from; i < ids.length; i++) sayQ.push(ids[i]);
     if (ids.length) said = ids[ids.length - 1];
     sayNext();
   }
+  // Lists redraw only when something changed, and keep the reader's place:
+  // at the top new rows show; further down the same rows stay in view.
+  function redraw(box, fill) {
+    var top = box.scrollTop, h = box.scrollHeight;
+    clear(box); fill(box);
+    if (!box.firstChild) box.appendChild(el('div', 'none', 'لَا شَيْءَ بَعْدُ'));
+    box.scrollTop = top > 4 ? top + (box.scrollHeight - h) : 0;
+  }
+  function line(box, m, sub) {
+    var row = el('div', 'msg'), body = el('div', 'mb'), head = el('div', 'mh');
+    head.appendChild(el('span', 'mn', m.name)); head.appendChild(el('span', 'mt', m.time));
+    body.appendChild(head);
+    if (sub) body.appendChild(el('div', 'ms', sub));
+    body.appendChild(el('div', 'mx', m.text));
+    row.appendChild(body); box.appendChild(row);
+  }
+  var VIEWS = ['now', 'groups', 'status', 'map', 'arch'], view = 'now', last = null, seen = -1;
+  function show(v) {
+    if (view === 'arch' && v !== 'arch') archLock('');
+    view = v;
+    for (var i = 0; i < VIEWS.length; i++) $(VIEWS[i]).style.display = VIEWS[i] === v ? 'flex' : 'none';
+    var bs = $('nav').getElementsByTagName('button');
+    for (var j = 0; j < bs.length; j++) bs[j].className = bs[j].getAttribute('data-v') === v ? 'on' : '';
+    if (v === 'map' && last) drawMap(last);
+  }
+  // Remote control and keyboard: left/right change the section, up/down scroll.
+  function mainList() { return view === 'groups' ? $('glist') : view === 'status' ? $('stlist') : view === 'now' ? $('ilist') : null; }
+  document.onkeydown = function (e) {
+    var k = e.keyCode, at = 0, f = document.activeElement;
+    if (f && f.tagName === 'INPUT') { if (k === 13) { if (f.id === 'aq') $('asearch').onclick(); else $('ago').onclick(); return false; } archTouch(); return true; }
+    if (view === 'arch') archTouch();
+    for (var i = 0; i < VIEWS.length; i++) if (VIEWS[i] === view) at = i;
+    if (k === 37) { show(VIEWS[(at + 1) % VIEWS.length]); return false; }
+    if (k === 39) { show(VIEWS[(at + VIEWS.length - 1) % VIEWS.length]); return false; }
+    if (k === 38 || k === 40) {
+      var a = document.activeElement, b = a && /scr/.test(a.className || '') && a.offsetParent ? a : mainList();
+      if (b) { b.scrollTop += k === 40 ? 160 : -160; return false; }
+    }
+  };
+  (function () {
+    var bs = $('nav').getElementsByTagName('button');
+    for (var i = 0; i < bs.length; i++) bs[i].onclick = function () { show(this.getAttribute('data-v')); };
+  })();
+  // ---- CR-14 archive: PIN to open, PIN again for each conversation, locks after 2 idle minutes.
+  var aT = '', aWant = -1, aIdle = null, aNames = [];
+  function aget(path, done) {
+    var x = new XMLHttpRequest();
+    x.open('GET', 'archive/' + path + (path.indexOf('?') < 0 ? '?' : '&') + 'k=' + encodeURIComponent(key) + '&_=' + Date.now(), true);
+    x.onreadystatechange = function () { if (x.readyState !== 4) return; var j = {}; try { j = JSON.parse(x.responseText || '{}'); } catch (e) {} done(x.status, j); };
+    x.send();
+  }
+  function aShow(part) { $('alock').hidden = part !== 'lock'; $('alist').hidden = part !== 'list'; $('aconv').hidden = part !== 'conv'; }
+  function aErr(st, j) {
+    if (st === 429) return 'مُحَاوَلَاتٌ خَاطِئَةٌ كَثِيرَةٌ. انْتَظِرْ ' + (j.minutes || 15) + ' دَقِيقَةً.';
+    if (st === 403) return 'وَضْعُ الخُصُوصِيَّةِ مُشْتَغِلٌ: الأَرْشِيفُ مُقْفَلٌ.';
+    if (j.error === 'pin') return 'الرَّقْمُ السِّرِّيُّ غَيْرُ صَحِيحٍ.';
+    if (j.error === 'expired') return 'أُقْفِلَ الأَرْشِيفُ. افْتَحْهُ مِنْ جَدِيدٍ.';
+    return 'تَعَذَّرَ الوُصُولُ إِلَى الأَرْشِيفِ.';
+  }
+  function archTouch() { if (!aT) return; clearTimeout(aIdle); aIdle = setTimeout(function () { archLock('أُقْفِلَ الأَرْشِيفُ بَعْدَ دَقِيقَتَيْنِ بِلَا لَمْسٍ.'); }, 120000); }
+  function archLock(msg) {
+    if (aT) aget('close?t=' + encodeURIComponent(aT), function () {});
+    aT = ''; aWant = -1; aNames = []; clearTimeout(aIdle);
+    clear($('achats')); clear($('amsgs')); $('aname').textContent = ''; $('aq').value = '';
+    $('aask').textContent = 'اكْتُبِ الرَّقْمَ السِّرِّيَّ لِلْأَرْشِيفِ'; $('ano').hidden = true;
+    $('apin').value = ''; $('aerr').textContent = msg || ''; aShow('lock');
+  }
+  function chatRow(box, c, i, title, sub) {
+    var b = el('button', 'chat'); b.type = 'button';
+    b.appendChild(el('span', '', title)); b.appendChild(el('small', '', sub));
+    b.onclick = function () { aWant = i; aNames[i] = c; $('aask').textContent = 'اكْتُبِ الرَّقْمَ السِّرِّيَّ لِفَتْحِ مُحَادَثَةِ ' + c; $('ano').hidden = false; $('apin').value = ''; $('aerr').textContent = ''; aShow('lock'); $('apin').focus(); archTouch(); };
+    box.appendChild(b);
+  }
+  function aChats(list) {
+    var box = $('achats'); clear(box);
+    if (!list.length) box.appendChild(el('div', 'none', 'لَا مُحَادَثَاتِ فِي آخِرِ ٧ أَيَّامٍ'));
+    for (var i = 0; i < list.length; i++) { var c = list[i]; chatRow(box, c.name, c.i, (c.group ? '👥 ' : '') + c.name + ' · ' + c.when, (c.out ? 'أَنْتَ: ' : '') + (c.text || '—')); }
+  }
+  $('ago').onclick = function () {
+    var p = $('apin').value; $('apin').value = '';
+    if (!/^[0-9]{6}$/.test(p)) { $('aerr').textContent = 'اكْتُبْ سِتَّةَ أَرْقَامٍ.'; return; }
+    $('aerr').textContent = '';
+    if (aWant < 0) {
+      aget('open?p=' + p, function (st, j) {
+        if (st !== 200) { $('aerr').textContent = aErr(st, j); return; }
+        aT = j.t; aChats(j.chats); aShow('list'); archTouch();
+      });
+    } else {
+      aget('chat?t=' + encodeURIComponent(aT) + '&i=' + aWant + '&p=' + p, function (st, j) {
+        if (st !== 200) { if (j.error === 'expired') archLock(aErr(st, j)); else $('aerr').textContent = aErr(st, j); return; }
+        $('aname').textContent = j.name || aNames[aWant] || '';
+        var box = $('amsgs'); clear(box);
+        for (var i = 0; i < j.msgs.length; i++) { var m = j.msgs[i], d = el('div', 'bub' + (m.out ? ' o' : '')); d.appendChild(el('i', '', m.who + ' · ' + m.when)); d.appendChild(document.createTextNode(m.text)); box.appendChild(d); }
+        if (!j.msgs.length) box.appendChild(el('div', 'none', 'لَا رَسَائِلَ مَقْرُوءَةً'));
+        aShow('conv'); box.scrollTop = box.scrollHeight; archTouch();
+      });
+    }
+  };
+  $('ano').onclick = function () { aWant = -1; $('ano').hidden = true; aShow('list'); archTouch(); };
+  // Closing a conversation clears it: the next one needs the PIN again.
+  $('aback').onclick = function () {
+    clear($('amsgs')); $('aname').textContent = ''; aWant = -1;
+    aget('list?t=' + encodeURIComponent(aT), function (st, j) { if (st !== 200) return archLock(aErr(st, j)); aChats(j.chats); aShow('list'); archTouch(); });
+  };
+  $('aclose').onclick = function () { archLock(''); };
+  $('asearch').onclick = function () {
+    var q = $('aq').value.replace(/^\s+|\s+$/g, ''); archTouch();
+    if (!q) { $('aback').onclick(); return; }
+    aget('search?t=' + encodeURIComponent(aT) + '&q=' + encodeURIComponent(q), function (st, j) {
+      if (st !== 200) return archLock(aErr(st, j));
+      var box = $('achats'); clear(box);
+      if (!j.results.length) box.appendChild(el('div', 'none', 'لَا نَتَائِجَ فِي آخِرِ ٧ أَيَّامٍ'));
+      for (var i = 0; i < j.results.length; i++) { var r = j.results[i]; chatRow(box, r.chat, r.i, r.chat + ' · ' + r.when, (r.out ? 'أَنْتَ: ' : r.who + ': ') + r.text); }
+    });
+  };
+  var NS = 'http:' + '//www.w3.org/2000/svg';
+  function drawMap(s) {
+    var box = $('map'), W = box.clientWidth, H = box.clientHeight; clear(box);
+    var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('width', W); svg.setAttribute('height', H); if (!phone) box.appendChild(svg);
+    function link(x1, y1, x2, y2, c, w) {
+      var p = document.createElementNS(NS, 'path'), mx = (x1 + x2) / 2;
+      p.setAttribute('d', 'M' + x1 + ' ' + y1 + ' C' + mx + ' ' + y1 + ' ' + mx + ' ' + y2 + ' ' + x2 + ' ' + y2);
+      p.setAttribute('stroke', c); p.setAttribute('stroke-width', w); p.setAttribute('fill', 'none'); p.setAttribute('opacity', '0.7'); svg.appendChild(p);
+    }
+    function node(cls, text, x, y, w, h, c) {
+      var n = el('div', 'node ' + cls, text); n.style.left = (x - w / 2) + 'px'; n.style.top = (y - h / 2) + 'px'; n.style.width = w + 'px';
+      if (c) { n.style.borderColor = c; if (cls === 'hub') n.style.color = c; } box.appendChild(n);
+    }
+    var sentBy = [], at = {};
+    for (var q = 0; q < s.sent.length; q++) { var nm = s.sent[q].name; if (at[' ' + nm] == null) { at[' ' + nm] = sentBy.length; sentBy.push({ name: nm, count: 0, level: 1 }); } sentBy[at[' ' + nm]].count++; }
+    var wait = s.draft ? [{ name: s.draft.name + ' · ' + s.draft.code, count: 0, level: 2 }] : [];
+    if (s.pendingDrafts > 1) wait.push({ name: 'وَغَيْرُهَا', count: s.pendingDrafts - 1, level: 1 });
+    var right = [{ t: 'الأَفْرَادُ', n: s.stats.today, a: s.map.people, c: '#5eead4' }, { t: 'تَنْتَظِرُ مُوَافَقَتَكَ', n: s.pendingDrafts, a: wait, c: '#fbbf24' }, { t: 'أُرْسِلَ مُؤَخَّرًا', n: s.sent.length, a: sentBy.slice(0, 4), c: '#93c5fd' }];
+    var left = [{ t: 'المَجْمُوعَاتُ', n: s.totals.groups, a: s.map.groups, c: '#c4b5fd' }, { t: 'الحَالَاتُ', n: s.totals.statuses, a: s.map.statuses, c: '#f9a8d4' }];
+    function side(list, dir) {
+      var slots = 0, i, j;
+      for (i = 0; i < list.length; i++) slots += Math.max(1, list[i].a.length) + 0.6;
+      var step = Math.min(66, (H - 40) / slots), y = (H - slots * step) / 2;
+      for (i = 0; i < list.length; i++) {
+        var b = list[i], n = Math.max(1, b.a.length), cy = y + (n + 0.6) * step / 2, hx = W / 2 + dir * 420, lx = W / 2 + dir * 740;
+        link(W / 2 + dir * 150, H / 2, hx - dir * 150, cy, b.c, 4);
+        for (j = 0; j < b.a.length; j++) {
+          var f = b.a[j], ly = y + (j + 0.8) * step, c = f.level === 3 ? '#f43f5e' : b.c;
+          link(hx + dir * 150, cy, lx - dir * 145, ly, c, 2);
+          node('leaf', f.name + (f.count > 1 ? ' (' + f.count + ')' : ''), lx, ly, 290, 48, c);
+        }
+        node('hub', b.t + ' · ' + b.n, hx, cy, 300, 64, b.c);
+        y += (n + 0.6) * step;
+      }
+    }
+    if (phone) {
+      var all = right.concat(left);
+      for (var g = 0; g < all.length; g++) {
+        var t = el('div', 'tree'); t.style.borderColor = t.style.color = all[g].c; t.appendChild(el('b', null, all[g].t + ' · ' + all[g].n));
+        for (var z = 0; z < all[g].a.length; z++) t.appendChild(el('span', null, all[g].a[z].name + (all[g].a[z].count > 1 ? ' (' + all[g].a[z].count + ')' : '')));
+        box.appendChild(t);
+      }
+      return;
+    }
+    if (!W || !H) return;
+    side(right, 1); side(left, -1);
+    node('core', 'مَا يَحْدُثُ اليَوْمَ', W / 2, H / 2, 300, 100);
+  }
   function render(s) {
+    last = s;
+    if (s.version !== seen) { seen = s.version; lists(s); if (view === 'map') drawMap(s); }
+    panel(s);
     hear(s);
-    var il = $('ilist'); clear(il);
+  }
+  function lists(s) {
+    redraw($('ilist'), function (il) {
     for (var i = 0; i < s.inbox.length; i++) {
       var m = s.inbox[i], row = el('div', 'msg l' + m.level), body = el('div', 'mb'), head = el('div', 'mh');
       row.appendChild(el('span', 'dot'));
@@ -468,6 +861,19 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
       body.appendChild(el('div', 'ms', (m.level === 3 && URG[m.status]) || STATUS[m.status] || ''));
       row.appendChild(body); il.appendChild(row);
     }
+    });
+    redraw($('glist'), function (b) { for (var i = 0; i < s.groups.length; i++) line(b, s.groups[i], s.groups[i].who); });
+    redraw($('stlist'), function (b) { for (var i = 0; i < s.statuses.length; i++) line(b, s.statuses[i], ''); });
+    $('ng').textContent = s.totals.groups || ''; $('ns').textContent = s.totals.statuses || '';
+    redraw($('slist'), function (sl) {
+    for (var j = 0; j < s.sent.length; j++) {
+      var r = s.sent[j], sr = el('div', 'sr'), w = el('div', 'sw');
+      w.appendChild(el('b', null, r.name)); w.appendChild(el('span', 'sh', ' · ' + (HOW[r.how] || '') + ' · ' + r.time));
+      sr.appendChild(w); sr.appendChild(el('div', 'st', r.text)); sl.appendChild(sr);
+    }
+    });
+  }
+  function panel(s) {
     var d = s.draft;
     $('draft').style.display = d ? 'flex' : 'none';
     $('current').style.display = d ? 'block' : 'none';
@@ -481,14 +887,9 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     }
     $('s1').textContent = s.stats.urgent; $('s2').textContent = s.stats.drafts;
     $('s3').textContent = s.stats.answered; $('s4').textContent = s.stats.today;
-    var sl = $('slist'); clear(sl);
-    for (var j = 0; j < s.sent.length; j++) {
-      var r = s.sent[j], sr = el('div', 'sr'), w = el('div', 'sw');
-      w.appendChild(el('b', null, r.name)); w.appendChild(el('span', 'sh', ' · ' + (HOW[r.how] || '') + ' · ' + r.time));
-      sr.appendChild(w); sr.appendChild(el('div', 'st', r.text)); sl.appendChild(sr);
-    }
     if (s.reading) { $('rl').textContent = 'سَلْمَى تَقْرَأُ الآنَ'; $('rt').textContent = s.reading.text; wave.style.visibility = 'visible'; }
     else { $('rl').textContent = 'آخِرُ رِسَالَةٍ'; $('rt').textContent = s.inbox.length ? s.inbox[0].name + ': ' + s.inbox[0].text : ''; wave.style.visibility = 'hidden'; }
+    if (s.privacy && aT) archLock('وَضْعُ الخُصُوصِيَّةِ مُشْتَغِلٌ: الأَرْشِيفُ مُقْفَلٌ.');
     $('priv').textContent = 'وَضْعُ الخُصُوصِيَّةِ: ' + (s.privacy ? 'مُشْتَغِلٌ' : 'مُطْفَأٌ');
     $('priv').className = 'pill ' + (s.privacy ? '' : 'off');
     var u = s.urgent;
@@ -498,8 +899,9 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
       $('ur').textContent = u.reasons.length ? 'سَبَبُ العَجَلَةِ: ' + u.reasons.join('، ') : '';
     }
   }
-  var fails = 0;
+  var fails = 0, pollTimer = null;
   function poll() {
+    if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
     var x = new XMLHttpRequest();
     x.open('GET', 'state?k=' + encodeURIComponent(key) + '&t=' + Date.now(), true);
     x.timeout = 8000;
@@ -512,12 +914,15 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
         fails++;
         if (fails > 2) { $('lost').style.display = 'block'; $('conn').className = 'pill off'; $('conn').textContent = '○ غَيْرُ مُتَّصِلٍ'; }
       }
-      setTimeout(poll, fails ? 6000 : 3000);
+      pollTimer = setTimeout(poll, fails ? 6000 : 3000);
     };
     x.send();
   }
-  window.onresize = fit;
-  fit(); tick(); setInterval(tick, 15000); poll();
+  function retry(e) { if (e && e.stopPropagation) e.stopPropagation(); $('retry').textContent = 'نُحَاوِلُ…'; poll(); setTimeout(function () { $('retry').textContent = 'أَعِدِ المُحَاوَلَةَ'; }, 3000); }
+  $('retry').addEventListener('click', retry, false);
+  window.onresize = function () { fit(); if (view === 'map' && last) drawMap(last); };
+  window.addEventListener('orientationchange', function () { setTimeout(window.onresize, 250); }, false);
+  show('now'); fit(); tick(); setInterval(tick, 15000); poll();
 })();
 </script>
 </body>
@@ -548,6 +953,7 @@ p{font-size:3vh;margin:0 0 3vh;color:${opts.bad || opts.locked ? '#f43f5e' : '#9
 .r{display:table-row}
 button{display:table-cell;width:16vh;height:11vh;margin:1vh;font-size:6vh;background:rgba(255,255,255,.06);color:#f1f5f9;border:.4vh solid rgba(212,175,55,.3);border-radius:2vh}
 button:focus{outline:none;border-color:#fbbf24;background:rgba(212,175,55,.3)}
+@media (orientation:portrait){h1{font-size:8vw}p{font-size:4.6vw;padding:0 5vw;text-align:center}#d{font-size:14vw;letter-spacing:2vw;min-height:18vw}button{width:26vw;height:16vw;margin:1.5vw;font-size:8vw}}
 </style></head><body><div class="w">
 <h1>شَاشَةُ سَلْمَى</h1><p>${msg}</p>
 <div id="d">______</div>
@@ -599,7 +1005,24 @@ export interface TvServerOptions {
   /** Spoken-notice clips by id (TvFeed.speech.get). */
   audio?: (id: string) => Buffer | null
   log?: (s: string) => void
+  /** CR-14: the archive tab (last 7 days), behind the archive PIN. */
+  archive?: { view: ArchiveView; lock: ArchiveLock; privacy: () => boolean; tz?: string }
+  /** B6: the Chrome extension's read-only feed of open tasks and their prepared replies. */
+  extTasks?: () => ExtFeed | null
 }
+
+export interface ExtTask {
+  id: number
+  /** Names the chat may carry in WhatsApp Web's header (saved name, group subject, push name). */
+  chat: { names: string[]; group: boolean }
+  from: string
+  title: string
+  fields: Array<{ label: string; value: string }>
+  missing: string[]
+  status: 'asking' | 'confirming'
+  reply: { code: string; text: string; step: string } | null
+}
+export interface ExtFeed { tasks: ExtTask[]; acks: Array<{ code: string; text: string; chat: { names: string[]; group: boolean } }>; privacy: boolean; at: string }
 
 const SECURITY_HEADERS = {
   'Cache-Control': 'no-store',
@@ -644,7 +1067,9 @@ export function tvHandler(opts: Omit<TvServerOptions, 'port' | 'host'>): http.Re
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405, { ...SECURITY_HEADERS, Allow: 'GET' }); res.end(); return
     }
-    const authed = tokenOk(url.searchParams.get('k'), opts.token) || tokenOk(cookieToken(req.headers.cookie), opts.token)
+    // Through B5, Caddy adds the screen key as a header after the sign-in gate.
+    const hk = req.headers['x-salma-tv-key']
+    const authed = tokenOk(url.searchParams.get('k'), opts.token) || tokenOk(cookieToken(req.headers.cookie), opts.token) || (typeof hk === 'string' && tokenOk(hk, opts.token))
     if (!authed) {
       const pin = opts.pin && /^\d{6}$/.test(opts.pin) ? opts.pin : ''
       const now = Date.now()
@@ -679,6 +1104,10 @@ export function tvHandler(opts: Omit<TvServerOptions, 'port' | 'host'>): http.Re
       res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'text/html; charset=utf-8' })
       res.end(req.method === 'HEAD' ? undefined : tvPage({ big: url.searchParams.get('big') === '1' })); return
     }
+    if (url.pathname === '/tv/beep.wav') {
+      res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'audio/wav', 'Content-Length': String(TEST_TONE_WAV.length), 'Cache-Control': 'max-age=86400' })
+      res.end(req.method === 'HEAD' ? undefined : TEST_TONE_WAV); return
+    }
     if (url.pathname === '/tv/keepawake.mp4') {
       res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'video/mp4', 'Content-Length': String(KEEP_AWAKE_MP4.length) })
       res.end(req.method === 'HEAD' ? undefined : KEEP_AWAKE_MP4); return
@@ -689,6 +1118,13 @@ export function tvHandler(opts: Omit<TvServerOptions, 'port' | 'host'>): http.Re
       if (!mp3) { res.writeHead(404, SECURITY_HEADERS); res.end(); return }
       res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'audio/mpeg', 'Content-Length': String(mp3.length) })
       res.end(req.method === 'HEAD' ? undefined : mp3); return
+    }
+    if (url.pathname.startsWith('/tv/archive/')) return archiveRoute(opts, url, res)
+    if (url.pathname === '/tv/ext/tasks') {
+      const feed = opts.extTasks?.() ?? null
+      const code = !feed ? 404 : feed.privacy ? 403 : 200
+      res.writeHead(code, { ...SECURITY_HEADERS, 'Content-Type': 'application/json; charset=utf-8' })
+      res.end(req.method === 'HEAD' ? undefined : JSON.stringify(code === 200 ? feed : { error: code === 403 ? 'privacy' : 'off' })); return
     }
     if (url.pathname === '/tv/state') {
       let body: string
@@ -701,6 +1137,56 @@ export function tvHandler(opts: Omit<TvServerOptions, 'port' | 'host'>): http.Re
     }
     res.writeHead(404, SECURITY_HEADERS); res.end()
   }
+}
+
+const clipText = (s: string, n: number) => { const t = String(s ?? '').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t }
+
+function archiveRoute(opts: Omit<TvServerOptions, 'port' | 'host'>, url: URL, res: http.ServerResponse): void {
+  const send = (code: number, v: unknown) => { res.writeHead(code, { ...SECURITY_HEADERS, 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(v)) }
+  const a = opts.archive
+  if (!a) return send(404, { error: 'off' })
+  if (a.privacy()) { a.lock.closeAll(); return send(403, { error: 'privacy' }) }
+  const q = url.searchParams
+  const now = Date.now()
+  const when = (ts: number) => whenLabel(ts * 1000, now, a.tz)
+  const fail = (r: { error: string; minutes?: number }) => send(r.error === 'locked' ? 429 : 401, { error: r.error, minutes: r.minutes })
+  const list = (chats: ArchiveChat[]) => chats.map((c, i) => ({ i, name: maskLabel(c.name), group: c.kind === 'group', text: clipText(c.lastText, 90), out: c.lastOut, when: when(c.lastTs), count: c.count }))
+  switch (url.pathname) {
+    case '/tv/archive/open': {
+      const chats = a.view.chats()
+      const r = a.lock.open(q.get('p'), chats.map((c) => c.chatId))
+      if (!r.ok) { opts.log?.(`tv: archive PIN refused (${r.error})`); return fail(r) }
+      opts.log?.('tv: archive opened')
+      return send(200, { t: r.value, days: 7, chats: list(chats) })
+    }
+    case '/tv/archive/list': {
+      const chats = a.view.chats()
+      if (!a.lock.touch(q.get('t'), chats.map((c) => c.chatId))) return fail({ error: 'expired' })
+      return send(200, { chats: list(chats) })
+    }
+    case '/tv/archive/chat': {
+      const r = a.lock.chat(q.get('t'), q.get('i'), q.get('p'))
+      if (!r.ok) { opts.log?.(`tv: archive chat refused (${r.error})`); return fail(r) }
+      const msgs = a.view.messages(r.value)
+      const name = a.view.chats().find((c) => c.chatId === r.value)?.name ?? ''
+      return send(200, { name: maskLabel(name), msgs: msgs.map((m) => ({ out: m.out, who: maskLabel(m.who), text: clipText(m.text, 1500), when: when(m.ts) })) })
+    }
+    case '/tv/archive/search': {
+      const chats = a.lock.touch(q.get('t'))
+      if (!chats) return fail({ error: 'expired' })
+      const hits = a.view.search(clipText(q.get('q') ?? '', 80))
+      const ids = chats.slice()
+      const out = hits.map((h) => {
+        let i = ids.indexOf(h.chatId); if (i < 0) { ids.push(h.chatId); i = ids.length - 1 }
+        return { i, chat: maskLabel(h.chat), who: maskLabel(h.who), out: h.out, text: clipText(h.text, 200), when: when(h.ts) }
+      })
+      a.lock.touch(q.get('t'), ids)
+      return send(200, { results: out })
+    }
+    case '/tv/archive/close':
+      a.lock.close(q.get('t')); return send(200, { ok: true })
+  }
+  return send(404, { error: 'not found' })
 }
 
 export function startTvServer(opts: TvServerOptions): Promise<http.Server> {

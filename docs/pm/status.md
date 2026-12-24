@@ -1,6 +1,6 @@
 # Baselines and status · الخُطُوطُ المَرْجِعِيَّةُ وَالحَالَةُ
 
-*Status date / تَارِيخُ الحَالَةِ: 20 Dec 2026 · ٢٠ دِيسَمْبِرَ ٢٠٢٦*
+*Status date / تَارِيخُ الحَالَةِ: 24 Dec 2026 · ٢٤ دِيسَمْبِرَ ٢٠٢٦ · full status and guide: [../handbook.md](../handbook.md)*
 
 ## Baselines · الخُطُوطُ المَرْجِعِيَّةُ
 
@@ -11,6 +11,13 @@
 | B2 | Meta apps (Instagram…) | تَطْبِيقَاتُ «مِيتَا» | Not started · لَمْ يَبْدَأْ |
 | B3 | Google apps (Gmail, Chat…) | تَطْبِيقَاتُ «جُوجِل» | Not started · لَمْ يَبْدَأْ |
 | B4 | Any channel via API or MCP | أَيُّ قَنَاةٍ بِوَاجِهَةٍ أَوْ مُوَصِّلٍ | Not started · لَمْ يَبْدَأْ |
+| B6 | Salma for Chrome at work (CR-17) | **Approved 24 Dec, in parallel; go-live 18 Jan 2027** · إِضَافَةُ كُرُومْ |
+| B5 | Salma on `whatsupsalma.crocobite.com`: secure access from anywhere, data stays on the PC (CR-13, [plan](b5-web-plan.md)) | سَلْمَى عَلَى النِّطَاقِ الفَرْعِيِّ، وَالبَيَانَاتُ عَلَى الحَاسُوبِ | **Approved 23 Dec, in parallel; VPS bought 24 Dec, deploy Sun 27 Dec; go-live 18 Jan 2027** · اعْتُمِدَ مُوَازِيًا لِـ«صِفْر» |
+
+Schedule and critical path: [critical-path.md](critical-path.md) · المَسَارُ الحَرِجُ.
+
+**CR-13 · approved 23 Dec 2026 — baseline B5, in parallel with B0.** Salma reachable at `whatsupsalma.crocobite.com`: data stays on the home PC; an Egyptian VPS (Link Datacenter) is an encrypted doorway only; Face ID passkey sign-in; read-only first. Gates G0 (open) and G1 (security tests). Go-live 18 Jan 2027. See [b5-web-plan.md](b5-web-plan.md).
+طَلَبُ التَّغْيِيرِ CR-13: خَطٌّ مَرْجِعِيٌّ جَدِيدٌ B5 مُوَازٍ لِـ«صِفْر»: سَلْمَى عَلَى النِّطَاقِ الفَرْعِيِّ، وَالبَيَانَاتُ عَلَى الحَاسُوبِ.
 
 ## Baseline 0 work packages · حُزَمُ الخَطِّ «صِفْر»
 
@@ -30,7 +37,7 @@
 | 6.4 | Test on the real Samsung TV | ⏳ | — |
 | 7.1–7.3 | Salma voice, waqf, broadcast sound, Mushaf spelling of «اللَّٰه» | ✅ | [voice-salma.md](../voice-salma.md) · [khataba-voice.md](../khataba-voice.md) |
 | 7.4 | Samples judged by ear | 🔶 spelling 4 chosen; reply samples pending | — |
-| 8.1 | Tests | ✅ 184/184 | `npm test` |
+| 8.1 | Tests | ✅ 201/201 | `npm test` |
 | 8.2 | Run guide | ✅ | [operations.md](../operations.md) |
 | 8.3 | Siri / CarPlay guide | 🔶 | [siri-carplay.md](../siri-carplay.md) |
 | 8.4 | Release on GitHub | 🔶 PR open | — |
@@ -52,6 +59,33 @@
 
 **CR-08 · approved 22 Dec 2026 — the screen on a phone.** The same page opens on the owner's phone (short address + PIN) and keeps the screen on like a video player after one tap; a hint asks to turn the phone sideways. Inside B0 (effort ≈3).
 طَلَبُ التَّغْيِيرِ CR-08: الشَّاشَةُ عَلَى الهَاتِفِ، وَتَبْقَى مُضَاءَةً كَمَا فِي «يُوتْيُوب».
+
+**CR-09 · approved 22 Dec 2026 — groups, status and the mind map.** Unconfigured groups and the owner's own sent messages are archived (they were lost), status posts move to their own TV section and are not stored, every TV list scrolls, and a mind map shows today at a glance. The screen also has a phone layout (iPhone 11 and up). Reading only: nothing new is sent. Inside B0 (effort ≈10, risk: more messages are stored on the PC).
+طَلَبُ التَّغْيِيرِ CR-09: حِفْظُ رَسَائِلِ المَجْمُوعَاتِ وَمَا يُرْسِلُهُ المَالِكُ، وَقِسْمٌ لِلْحَالَاتِ، وَتَمْرِيرُ القَوَائِمِ، وَخَرِيطَةٌ ذِهْنِيَّةٌ لِلْيَوْمِ، وَشَكْلٌ لِلْهَاتِفِ.
+
+**CR-10 · CR-11 · CR-12 · approved 22 Dec 2026 — easy update, phone QR, phone controls.** From the device test (Cowork, 22 Dec): the owner could not update, had nothing to tap on the iPhone, and the phone page was display-only. Update button in the panel with a checksum check; a QR of the screen link; a big sound button, a sound switch and a retry button; the phone layout in both orientations. Inside B0 (effort ≈8; risk: the update downloads from GitHub, so a wrong release would install the wrong build; mitigated by publishing only on the owner's request and by the SHA-256 check).
+طَلَبَاتُ التَّغْيِيرِ CR-10 وَCR-11 وَCR-12: زِرُّ تَحْدِيثٍ فِي اللَّوْحَةِ، وَرَمْزُ QR لِلْهَاتِفِ، وَأَزْرَارٌ وَاضِحَةٌ عَلَى شَاشَةِ الهَاتِفِ بِالطُّولِ وَالعَرْضِ.
+
+**CR-14 · approved 23 Dec 2026 — the screen's archive.** From the owner's phone test: the screen showed nothing after a restart, and the old chats could not be read. Two changes: the inbox refills from the last 7 days, and a new archive tab lists, opens and searches those chats. The archive is locked by its own PIN, asked again for every conversation, and it locks after 2 idle minutes. Face ID replaces the first PIN once B5 is live. Inside B0 (effort ≈2 days, within float). Risk: someone in the room reads the archive. Mitigated by a separate PIN, the per-chat PIN, the idle lock, and privacy mode closing it.
+طَلَبُ التَّغْيِيرِ CR-14: أَرْشِيفُ آخِرِ ٧ أَيَّامٍ عَلَى الشَّاشَةِ بِرَقْمٍ سِرِّيٍّ لِفَتْحِهِ وَرَقْمٍ لِكُلِّ مُحَادَثَةٍ، وَامْتِلَاءُ الوَارِدِ بَعْدَ إِعَادَةِ التَّشْغِيلِ.
+
+**CR-15 · approved 24 Dec 2026 — task clarifier.** The owner receives tasks from his head of department as many short, unclear messages and has to ask many questions. Salma collects a burst, builds a task card, and proposes one polite message with at most 5 questions. A confirm-back message follows, and there is a one-time polite template proposing how to assign tasks. The first 10 days are training: drafts only, and the owner's edits become examples. Automatic sending follows only after 10 days, 10 approvals and an explicit command, with a daily cap and quiet hours. Reaching it from work goes through B5 (Chrome only; the company PC allows no installs). Risks: a wrong or impolite message to his manager, mitigated by training, the per-day cap and the off command; company policy on work messages, which the owner checks. The use case comes from the owner's PC through Cowork, anonymized, and never enters this public repository.
+طَلَبُ التَّغْيِيرِ CR-15: مُوَضِّحُ المَهَامِّ لِرَسَائِلِ رَئِيسِ القِسْمِ: بِطَاقَةُ مُهِمَّةٍ، وَأَسْئِلَةٌ فِي رِسَالَةٍ وَاحِدَةٍ، وَتَأْكِيدُ الفَهْمِ، وَعَشَرَةُ أَيَّامٍ مِنَ التَّدْرِيبِ قَبْلَ أَيِّ إِرْسَالٍ تِلْقَائِيٍّ.
+
+**CR-17 · approved 24 Dec 2026 — new baseline B6: Salma for Chrome.**
+- At work the owner has only Chrome and WhatsApp Web, and cannot install programs. The extension takes the place of the TV and the phone there: it shows the open tasks and the replies Salma prepared at home (CR-15), through the B5 doorway, and fills WhatsApp Web's message box. The owner presses Send.
+- It runs in parallel, and its own critical path joins B5's at the tunnel (go-live 18 Jan 2027).
+- Security:
+  - a revocable device key (90 days), which opens only the tasks feed;
+  - the content script never presses Send;
+  - the extension asks for the smallest permissions.
+- The Web Store listing goes on the owner's own developer account.
+- Risks:
+  - company IT may block developer mode or extensions; checked first, with the Web Store version as the fallback;
+  - WhatsApp Web's page changes and breaks the box filling; a copy button is the fallback.
+
+طَلَبُ التَّغْيِيرِ CR-17: خَطٌّ مَرْجِعِيٌّ جَدِيدٌ B6، إِضَافَةُ كُرُومْ تَعْرِضُ المَهَامَّ وَالرُّدُودَ المُعَدَّةَ، وَتَضَعُ الرَّدَّ فِي صُنْدُوقِ WhatsApp Web، وَأَنْتَ تَضْغَطُ «إِرْسَالٌ».
+
 
 **Decision · 22 Dec 2026 — the brain without paid keys.** For now the brain is Claude Code on the owner's subscription, model Haiku by default; urgent, long or delicate messages are drafted by an Opus helper. Future updates keep this default. Gemini, DeepSeek and a local model (Ollama) stay as they are and are reviewed next week (around 28 Dec 2026). The Azure DevOps connection is never used in this project.
 قَرَارٌ: العَقْلُ الآنَ «Claude Code» بِاشْتِرَاكِ المَالِكِ، بِنَمُوذَجِ «Haiku»، وَ«Opus» لِلرَّسَائِلِ الصَّعْبَةِ؛ وَتُرَاجَعُ «Gemini» وَ«DeepSeek» الأُسْبُوعَ القَادِمَ.

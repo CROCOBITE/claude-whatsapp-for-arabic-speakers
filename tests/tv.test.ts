@@ -2,8 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
 import fs from 'node:fs'
-import { TvFeed, maskLabel, tvPage, tvHandler, tokenOk, newTvToken, reasonLabels, newTvPin, cookieToken, pinPage, speechScript, TvSpeech } from '../tv.ts'
-import { parseAssistantOwnerCommand } from '../assistant.ts'
+import { TvFeed, maskLabel, tvPage, tvHandler, tokenOk, newTvToken, reasonLabels, newTvPin, cookieToken, pinPage, speechScript, TvSpeech, TEST_TONE_WAV } from '../tv.ts'
+import { parseAssistantOwnerCommand, passiveKind } from '../assistant.ts'
 
 function clock(start = Date.UTC(2026, 11, 20, 8, 0)) {
   let t = start
@@ -280,4 +280,91 @@ test('home network only: public addresses are refused', async () => {
   try {
     assert.equal(await status('/'), 403, 'not even the PIN page')
   } finally { server.close() }
+})
+
+test('feed: groups and status posts have their own lists, are never urgent and never count as messages', () => {
+  const c = clock()
+  const f = new TvFeed({ tz: 'UTC', now: c.now })
+  f.group({ id: 'g1@g.us', name: 'Family', who: 'Sara', text: 'سر المجموعة' })
+  f.group({ id: 'g1@g.us', name: 'Family', who: 'Ali', text: 'ضروري' })
+  for (let i = 0; i < 5; i++) f.status({ id: 's@lid', name: 'Mona', text: 'سر الحالة' })
+  let s = f.snapshot()
+  assert.equal(s.inbox.length, 0)
+  assert.equal(s.urgent, null)
+  assert.deepEqual(s.stats, { urgent: 0, drafts: 0, answered: 0, today: 0 })
+  assert.deepEqual(s.groups.map((g) => g.who), ['Ali', 'Sara'], 'newest first')
+  assert.equal(s.statuses.length, 5)
+  assert.deepEqual(s.map.groups, [{ name: 'Family', count: 2, level: 1 }])
+  assert.deepEqual(s.map.statuses, [{ name: 'Mona', count: 5, level: 1 }])
+  f.setPrivacy(true)
+  assert.ok(!JSON.stringify(f.snapshot()).includes('سر'), 'privacy mode hides group and status text too')
+  c.advance(24 * 3600_000)
+  s = f.snapshot()
+  assert.deepEqual(s.map, { people: [], groups: [], statuses: [] }, 'the map starts again each day')
+})
+
+test('feed: the whole inbox is sent so the page can scroll, up to 100', () => {
+  const f = new TvFeed()
+  for (let i = 0; i < 130; i++) f.inbound({ chatId: `c${i}`, name: `N${i}`, text: 't', level: i === 0 ? 3 : 1 })
+  const s = f.snapshot()
+  assert.equal(s.inbox.length, 100)
+  assert.equal(s.map.people.length, 6)
+  assert.equal(s.map.people[0].level, 3, 'urgent people come first on the map')
+})
+
+test('passive messages: status posts always, unconfigured groups only in assistant mode', () => {
+  const on = { assistantMode: true, groupConfigured: false }
+  assert.equal(passiveKind('status@broadcast', on), 'status')
+  assert.equal(passiveKind('status@broadcast', { assistantMode: false, groupConfigured: false }), 'status')
+  assert.equal(passiveKind('1@g.us', on), 'group')
+  assert.equal(passiveKind('1@g.us', { ...on, groupConfigured: true }), null, 'a configured group keeps its own rules')
+  assert.equal(passiveKind('1@g.us', { ...on, assistantMode: false }), null, 'other modes still drop unknown groups')
+  assert.equal(passiveKind('1@s.whatsapp.net', on), null)
+})
+
+test('phone layout: no fixed stage, readable sizes, and the PIN pad fits a narrow screen', () => {
+  const html = tvPage()
+  assert.match(html, /\.phone #stage\{position:static;width:auto;height:auto/)
+  assert.match(html, /Math\.min\(w, h\) < 600/, 'a phone lying down still gets the phone layout')
+  assert.match(html, /\.land main\{flex-direction:row/, 'two columns in landscape')
+  assert.match(html, /orientationchange/)
+  assert.match(pinPage(), /orientation:portrait/)
+})
+
+test('phone controls: a big sound button, a sound switch and a retry button', () => {
+  const html = tvPage()
+  assert.match(html, /<button id="snd" type="button">🔊 اِضْغَطْ هُنَا لِتَشْغِيلِ الصَّوْتِ<\/button>/)
+  assert.match(html, /#snd\{position:fixed;[^}]*min-height:64px/, 'full width, at least 48 px high')
+  assert.match(html, /<button id="sw" type="button" aria-pressed="true">/)
+  assert.match(html, /الصَّوْتُ: مُطْفَأٌ/)
+  assert.match(html, /<button id="retry" type="button">أَعِدِ المُحَاوَلَةَ<\/button>/)
+  assert.match(html, /au\.src = 'beep\.wav\?k='/, 'the first tap plays the test tone on the same audio element')
+  assert.match(html, /localStorage\.setItem\('salma-muted'/)
+})
+
+test('test tone: a short valid WAV, served only with the key', async () => {
+  assert.equal(TEST_TONE_WAV.toString('ascii', 0, 4), 'RIFF')
+  assert.equal(TEST_TONE_WAV.toString('ascii', 8, 12), 'WAVE')
+  assert.equal(TEST_TONE_WAV.readUInt32LE(24), 22050)
+  assert.ok(TEST_TONE_WAV.length > 15000 && TEST_TONE_WAV.length < 30000)
+  const token = 'b'.repeat(32)
+  const h = tvHandler({ token, feed: new TvFeed() } as any)
+  const call = (u: string) => new Promise<{ status: number; type: string }>((ok) => {
+    const res: any = { writeHead(c: number, hd: any) { this.c = c; this.t = hd['Content-Type'] }, end() { ok({ status: this.c, type: this.t }) } }
+    h({ url: u, method: 'GET', headers: {}, socket: { remoteAddress: '127.0.0.1' } } as any, res)
+  })
+  assert.equal((await call('/tv/beep.wav')).status, 403)
+  const r = await call(`/tv/beep.wav?k=${token}`)
+  assert.equal(r.status, 200); assert.equal(r.type, 'audio/wav')
+})
+
+test('feed: a group name that arrives later fixes the rows already shown (device test item 5)', () => {
+  const f = new TvFeed({ tz: 'UTC' })
+  f.group({ id: '120363000@g.us', name: '120363000', who: 'Ali', text: 'hi' })
+  const v = f.snapshot().version
+  f.renameGroup('120363000@g.us', 'العائلة')
+  const s = f.snapshot()
+  assert.equal(s.groups[0].name, 'العائلة'); assert.ok(s.version > v)
+  assert.equal(s.map.groups[0].name, 'العائلة')
+  f.renameGroup('other@g.us', 'x'); assert.equal(f.snapshot().groups[0].name, 'العائلة')
 })

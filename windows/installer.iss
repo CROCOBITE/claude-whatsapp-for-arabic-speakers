@@ -29,6 +29,9 @@ Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
+; Native addons (better-sqlite3) are .node files: close whatever holds them too.
+CloseApplicationsFilter=*.exe,*.dll,*.node
+RestartApplications=no
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
@@ -46,6 +49,8 @@ Name: "{userstartup}\Salma Assistant"; Filename: "{app}\node\node.exe"; Paramete
 
 [Run]
 Filename: "{app}\node\node.exe"; Parameters: """{app}\app\windows\app.mjs"""; WorkingDir: "{app}\app"; Description: "Start Salma Assistant now"; Flags: postinstall nowait skipifsilent
+; After an update from the panel (silent mode), start the new version again.
+Filename: "{app}\node\node.exe"; Parameters: """{app}\app\windows\app.mjs"""; WorkingDir: "{app}\app"; Flags: nowait; Check: WizardSilent
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\app"

@@ -2,6 +2,125 @@
 
 ## [Unreleased]
 
+## [1.24.0] — 24 Dec 2026
+
+The archive tab, the task clarifier, Salma for Chrome (1.0.0), the B5 sign-in gate and deploy scripts, and the device-test fixes. The full guide is in [docs/handbook.md](docs/handbook.md).
+
+### Device-test fixes (items 4–6 of the 22 Dec report) and the G1 check
+
+- **Item 4:** messages with nothing in them (reactions, receipts, protocol messages) no longer become «[message received]» rows. Stickers, locations and similar messages are still kept.
+- **Item 5:** a group with no name yet (joined after connecting) is looked up once, at most one lookup a minute. The rows already on the screen and on the mind map get its real name.
+- **Item 6:** the Windows panel checks the network and the firewall.
+  - If the network is "Public", it explains how to make it "Private".
+  - With your click and Windows' own "Yes", it adds **one** rule: TCP 80 and 8787, from the home network (LocalSubnet) only, Private/Domain profiles only.
+- **`deploy/vps/check.sh`:** G1 quick checks that change nothing.
+
+### B5 doorway, ready for the VPS (WBS 5.2, 5.3, 5.5)
+
+- **`deploy/vps/setup.sh`** sets up Ubuntu 24.04, is safe to run again, and holds no messages:
+  - automatic security updates;
+  - keys-only SSH with no root login, applied only when the admin's key is present, so it cannot lock anyone out;
+  - a firewall open only on 22, 80, 443 and 51820/udp;
+  - fail2ban;
+  - WireGuard at 10.66.0.1, with no forwarding;
+  - Node 22 and the sign-in gate as a locked-down systemd service;
+  - Caddy with automatic HTTPS.
+- **`deploy/vps/Caddyfile`:**
+  - the sign-in pages go to the gate, and everything else must pass `forward_auth` first;
+  - traffic then goes through the tunnel to the PC, with the screen key added, and the cookie and `Authorization` headers removed;
+  - an offline page «سَلْمَى فِي البَيْتِ لَا تُجِيبُ» shows when the PC is off.
+- **`deploy/vps/add-pc.sh`** adds the PC's tunnel key.
+- **`deploy/pc/salma-tunnel.ps1`** sets up the Windows side:
+  - it makes the PC's key in an admin-only folder;
+  - only 10.66.0.1 goes through the tunnel, with keepalive;
+  - it installs the tunnel as a Windows service;
+  - it adds one firewall rule: 8787 from 10.66.0.1 only.
+- **Gate:** for browser pages, `/auth/check` now answers a redirect to `/login`; the extension's feed and scripts still get 401.
+- Runbook and the G1 checklist are in `deploy/README.md`. The Caddyfile passes `caddy validate`.
+- A local rehearsal with real Caddy, the gate and the screen server passed every check:
+  - not signed in → `/login`;
+  - the extension key reaches the feed and nothing else;
+  - the screen key is added on the way to the PC;
+  - with the PC off, the offline page shows (502).
+
+### Salma for Chrome, at work (B6, CR-17)
+
+- **`extension/` (Manifest V3):** an Arabic side panel that shows the open tasks, their cards and the replies Salma prepared at home, read through the B5 doorway with a device key.
+  - «ضَعْهُ فِي صُنْدُوقِ الرِّسَالَةِ» puts a reply into WhatsApp Web's box, but only if the open chat matches; otherwise it asks first. It never presses Send.
+  - A copy button is the fallback.
+- **Permissions:** `sidePanel` and `storage`, plus two hosts: `web.whatsapp.com` and `whatsupsalma.crocobite.com`.
+- **Gateway:** extension device keys (`slm_…`, 90 days, at most 5, stored as hashes, revocable). They pass `/auth/check` for `/tv/ext/*` only.
+- **Home Salma:**
+  - `/tv/ext/tasks`, a read-only feed of open tasks and pending replies, which follows privacy mode.
+  - Caddy adds the screen key header after sign-in.
+  - When the owner sends a reply himself, the matching draft is closed and his text becomes a training example.
+- **Publishing:** a "Chrome extension zip" workflow, a privacy policy (`docs/extension-privacy.md`), and Web Store steps in `extension/README.md`.
+- 5 new tests, plus an end-to-end Playwright run of the real extension against mocks.
+### A wrong PC clock no longer breaks Salma (CR-16)
+
+- New `clock.ts`. At start, and every 30 minutes, Salma reads the time from WhatsApp, Google and GitHub (the `Date` header of a HEAD request, no personal data). When the PC is off by more than a minute and two servers agree, **she uses the right time** for quiet hours, the end-of-day summary, draft expiry, "today" and the log.
+- When the PC clock is fixed while she runs, the correction is dropped within 10 seconds. Offline, she uses the PC clock and tries again every minute.
+- The panel shows a card with how far off the PC is, and a button that opens the Windows time settings. Salma never changes the PC clock herself.
+- Limit: if the clock is wrong by months or years, secure connections fail and WhatsApp itself cannot connect until the PC clock is set.
+
+### Task clarifier for the head of department's chat (CR-15)
+
+- New `tasks.ts`. One watched chat (`tasks.contacts`) is collected until the sender has been quiet for 10 minutes, then turned into a **task card**: what, why, deliverable, format, deadline, priority, inputs, whom to ask, when it is done.
+  - What is missing becomes **one** polite message with at most 5 numbered questions, written in his language.
+  - When the card is complete, a short "I understood that … by …" message asks him to confirm.
+  - His confirmation closes the task, and you are told.
+- **Training first:**
+  - For 10 days every message is a draft you edit or approve, and your edits become examples for the next drafts.
+  - Automatic sending needs 10 days, at least 10 approved drafts, and «مهام تلقائي».
+  - Automatic sending is limited per day, silent in quiet hours, and turned off with «مهام توقف».
+- Commands: «المهام» (status), «مهام نموذج» (a one-time polite template proposing how to assign tasks), «مهام تلقائي», «مهام توقف».
+- **From the owner's use case (23–24 Dec):**
+  - **Team groups:** a group message counts when it comes from someone who assigns tasks and mentions the owner or nobody.
+  - **An instant «حاضر … ✅» reply:** proposed when a burst starts, and the questions follow after 3 quiet minutes, not 10.
+  - **"ده" / "دول" resolved:** the model sees the 25 earlier messages, and asks which item when more than one fits.
+  - **An end-of-day summary to the owner.**
+  - **Training per person:** Salma asks once about each new sender («مهام من N», «مهام تجاهل N», «مهام لقب N: …»).
+- User stories: `docs/pm/cr-15-user-stories.md`. They contain patterns only, never the real chats.
+- Guide: `docs/tasks.md`. Tests use an invented example only.
+
+### The screen's archive and a refilled inbox (CR-14)
+
+- **The inbox refills after a restart.** When the screen starts, it fills «الرَّسَائِلُ الوَارِدَةُ» and the groups list from the archive: the last 7 days, up to 100 each. A message you have answered is marked as answered, and today's counts come back with them. Older rows show the day name, for example «الاثْنَيْنِ 15:41». Status posts and the `[message received]` stand-in are left out.
+- **New «🔒 الأَرْشِيفُ» tab.** It lists the chats of the last 7 days, newest first, and lets you read one chat and search Arabic or English text across all of them. It is read-only.
+- **PIN locks:**
+  - The tab opens only with an **archive PIN**, which is a different number from the TV-link PIN. You then type it **again for every conversation**.
+  - The archive locks itself after 2 minutes without a touch, and also when you leave the tab or privacy mode is switched on.
+  - 5 wrong PINs lock it for 15 minutes.
+- **Privacy on the screen:** chat IDs never reach the screen, which asks for "chat 3" instead, and phone numbers are masked. Neither the PIN nor any message text is written to the log.
+- **Where to find the archive PIN:** on the Windows panel under the screen section. It stays hidden until you press «اعْرِضْهُ ٣٠ ثَانِيَةً», which shows it for 30 seconds.
+- **Face ID** will replace the first PIN when the screen is reached through `whatsupsalma.crocobite.com` (B5). Browsers do not allow it on a plain `http://192.168.x.x` address.
+
+### Easy update, phone QR, phone controls (CR-10, CR-11, CR-12)
+
+- **Update from the panel (CR-10):** the panel shows the installed version and commit (from `build.json`, written by the build) and, when the `windows-preview` release holds a different build, an **Update available** card. Two clicks download the installer from this repository's release only (GitHub hosts, https), check its SHA-256 against the release's `latest.json`, and run it with a progress window (`/SILENT`, never hidden). The panel then stops the assistant and exits; the installer closes anything still holding its files (`CloseApplicationsFilter` now includes `.node` addons) and starts the new version. A development copy (no `build.json`) is never updated. The workflow now publishes `latest.json` and a `.sha256` beside the installer, still only when run with **publish**.
+- **QR for the phone (CR-11):** the panel's screen section shows a QR code of the screen link, made on the PC with the `qrcode` package and served on 127.0.0.1 only, plus a **Copy link** button. The short address and PIN stay for TVs.
+- **Phone controls (CR-12):** a full-width «اِضْغَطْ هُنَا لِتَشْغِيلِ الصَّوْتِ» button (64 px) that plays a short test chime on the first tap, which also unlocks sound on iOS Safari; an always-visible sound on/off switch that shows its state and is remembered on the device; and a red **connection lost** bar with a **Try again** button.
+- **Phone layout in both orientations:** a phone held sideways now gets a two-column flowing layout instead of the shrunken TV board, and the "turn the phone sideways" hint is gone. TVs, computers and tablets keep the 1920×1080 board.
+
+### Groups, status posts, scrolling, a mind map and a phone layout (CR-09)
+
+- **Fixed: new group messages were not saved.** In assistant mode, messages from groups that are not configured are now archived and shown on the TV, for reading only: no agent, digest, urgent alert, model call or typing indicator. Configured groups keep their own rules, and other modes still drop unknown groups.
+- **Fixed: WhatsApp status posts were treated as direct messages** (urgent alerts, digest, brain). They now show in their own TV section and are not stored. Broadcast lists and channels are ignored.
+- **Fixed: messages the owner sends from his phone were not saved.** The archive now keeps both sides. The self-chat stays out.
+- TV screen: sections for now, groups, status and a **mind map** of today; every list scrolls and keeps its place when new messages arrive. Remote or keyboard: left/right changes section, up/down scrolls.
+- The same screen now fits a phone held upright (checked at iPhone 11 size): one column, normal text sizes, sections at the top. Turned sideways it shows the TV view. The PIN pad fits too.
+- Group names are read once per connection, so the archive shows names sooner. Status posts are left out of the brain's related messages.
+### B5 sign-in gate for whatsupsalma.crocobite.com (CR-13, WBS 5.4)
+
+- New `gateway/` package, which runs on the VPS behind Caddy and stores no messages:
+  - **Face ID passkey** sign-in (WebAuthn via `@simplewebauthn/server` 14.1.0, MIT, user verification required).
+  - A fallback that needs the **password and** a one-time **recovery code**.
+  - scrypt password hashes; 5 failures per 15 minutes lock sign-in; 12-hour `__Host-` sessions.
+  - A one-time setup link (`npm run init`, valid 30 minutes); a `forward_auth` check for Caddy; a sign-in log.
+- Arabic pages with no inline script, written in ES5 for older iPhones.
+- 14 tests, including a software passkey for the full flow.
+- The Windows installer leaves `gateway/` out.
+
 ### Message archive and wider brain context (CR-04, CR-05)
 
 - **Security:** the TV/phone screen answers only home-network addresses (private, link-local, loopback), so a laptop on public Wi-Fi never shows it or its PIN page. The control panel refuses requests that browsers mark cross-site, so another web page cannot read the archive. CodeQL code scanning and Dependabot are configured; SECURITY.md lists where data goes.
@@ -10,8 +129,6 @@
 - **Short TV address (CR-06):** open `http://<computer-ip>` on the TV and type a six-digit PIN once with the remote; a cookie remembers the TV. Port 80 is used when free (8787 otherwise). Five wrong PINs in ten minutes lock the PIN.
 - Windows control panel: a read-only **message archive** at `/archive`: all chats and groups with their names, Arabic-aware search (tashkeel, hamza and the article ignored), paging, and export of a chat as an HTML file. Local to the PC.
 - Group and chat names are now stored (`chat_names`) from WhatsApp's chat and group events.
-- Assistant mode now **archives every group message** (index only: no agent turn, no reply in any group). Before, messages from groups not in the allowlist were dropped and never stored.
-- **Status updates, broadcast lists and channels are ignored**: they no longer reach the index, the TV screen or the urgent alerts.
 - Brain: `brain.historyScope: "all"` adds up to 8 related messages from other chats as private context; the prompt forbids quoting them. The Windows installer turns it on once.
 
 ### Personal assistant: TV, voice replies, secretary

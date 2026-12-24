@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Salma · سلمى — task replies for WhatsApp Web",
+  "short_name": "Salma",
+  "version": "1.0.0",
+  "description": "Shows the tasks and prepared replies from your own Salma assistant at home, and fills WhatsApp Web's message box. You press Send.",
+  "minimum_chrome_version": "116",
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": { "default_title": "Salma · سلمى", "default_icon": { "16": "icons/16.png", "48": "icons/48.png" } },
+  "side_panel": { "default_path": "sidepanel.html" },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["sidePanel", "storage"],
+  "host_permissions": ["https://web.whatsapp.com/*", "https://whatsupsalma.crocobite.com/*"],
+  "content_scripts": [{ "matches": ["https://web.whatsapp.com/*"], "js": ["lib.js", "content.js"], "run_at": "document_idle" }],
+  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'" }
+}

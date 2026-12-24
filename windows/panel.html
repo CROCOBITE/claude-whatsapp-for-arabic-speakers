@@ -27,12 +27,32 @@ button.ghost,a.ghost{background:transparent;color:var(--text);border:1px solid v
 .ltr{direction:ltr;unicode-bidi:isolate;word-break:break-all;font-family:Consolas,monospace;font-size:.95rem}
 ol{padding-inline-start:22px;margin:6px 0} .err{color:var(--bad)} .muted{color:var(--muted);font-size:.95rem}
 [hidden]{display:none!important}
+.tvqr{display:block;margin:10px auto;width:240px;height:240px;background:#fff;border-radius:12px;padding:6px}
+.upd{border-color:var(--hi)} .ver{direction:ltr;unicode-bidi:isolate;font-family:Consolas,monospace}
+button:focus-visible,a:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
 </style>
 </head>
 <body>
 <main>
   <h1>مُسَاعِدُ سَلْمَى</h1>
   <p class="sub">يَقْرَأُ، وَيَسْتَأْذِنُكَ، ثُمَّ يَرُدُّ. لَا يُرْسَلُ شَيْءٌ بِلَا 👍 مِنْكَ.</p>
+
+  <section class="card upd" id="update" hidden>
+    <h2>يُوجَدُ تَحْدِيثٌ جَدِيدٌ</h2>
+    <p>الإِصْدَارُ الجَدِيدُ: <span class="ver" id="newver"></span></p>
+    <p class="muted">يَبْقَى الوَاتْسَاب مَرْبُوطًا، وَتَبْقَى رَسَائِلُكَ وَإِعْدَادَاتُكَ. تُغْلَقُ هَذِهِ النَّافِذَةُ دَقِيقَةً ثُمَّ تُفْتَحُ وَحْدَهَا.</p>
+    <button id="upd1" type="button">حَدِّثِ الآنَ</button>
+    <div id="updask" hidden><p><b>مُتَأَكِّدٌ؟</b> سَيُنَزَّلُ البَرْنَامَجُ مِنْ صَفْحَةِ المَشْرُوعِ عَلَى GitHub، وَيُفْحَصُ قَبْلَ تَثْبِيتِهِ.</p>
+      <button id="upd2" type="button">نَعَمْ، حَدِّثْ</button> <button class="ghost" id="updno" type="button">لَيْسَ الآنَ</button></div>
+    <p id="updmsg" hidden></p>
+  </section>
+
+  <section class="card upd" id="clock" hidden>
+    <h2>سَاعَةُ الحَاسُوبِ غَيْرُ مَضْبُوطَةٍ</h2>
+    <p>هِيَ <b id="clockhow"></b> عَنِ الوَقْتِ الصَّحِيحِ بِمِقْدَارِ <span class="ver" id="clockoff"></span> (سَاعَةٌ:دَقِيقَةٌ). سَلْمَى تَعْمَلُ بِالوَقْتِ الصَّحِيحِ، فَلَا تَقْلَقْ عَلَى المَوَاعِيدِ.</p>
+    <p class="muted">لِإِصْلَاحِ الحَاسُوبِ نَفْسِهِ اضْغَطْ «Sync now» فِي إِعْدَادَاتِ الوَقْتِ. وَإِنْ عَادَ الخَطَأُ كُلَّمَا أُطْفِئَ الحَاسُوبُ، فَالغَالِبُ أَنَّ بَطَّارِيَّةَ اللَّوْحَةِ الأُمِّ (CR2032) فَرَغَتْ.</p>
+    <button class="ghost" id="clockset" type="button">افْتَحْ إِعْدَادَاتِ الوَقْتِ</button>
+  </section>
 
   <section class="card" id="setup" hidden>
     <h2>الإِعْدَادُ الأَوَّلُ</h2>
@@ -59,10 +79,23 @@ ol{padding-inline-start:22px;margin:6px 0} .err{color:var(--bad)} .muted{color:v
       <img class="qr" id="qr" alt="QR">
     </div>
     <div id="tv" hidden>
+      <p><b>عَلَى الهَاتِفِ:</b> وَجِّهْ كَامِيرَا الآيْفُونِ إِلَى هَذَا الرَّمْزِ، ثُمَّ المِسِ الرَّابِطَ الَّذِي يَظْهَرُ. لَا كِتَابَةَ.</p>
+      <img class="tvqr" id="tvqr" alt="رَمْزُ QR لِشَاشَةِ سَلْمَى">
+      <div id="fw" hidden>
+        <p id="fwtext"></p>
+        <button type="button" id="fwfix" hidden>اسْمَحْ لِلتِّلْفَازِ وَالهَاتِفِ فِي البَيْتِ</button>
+        <button type="button" id="fwcheck">افْحَصِ الشَّبَكَةَ</button>
+      </div>
+      <p class="muted" style="text-align:center">الهَاتِفُ عَلَى «وَاي فَاي» البَيْتِ نَفْسِهِ. <button class="ghost" id="copy" type="button" style="margin-top:6px">انْسَخِ الرَّابِطَ</button> <span id="copied" hidden>نُسِخَ ✓</span></p>
       <p>شَاشَةُ التِّلْفَازِ: اكْتُبْ هَذَا العُنْوَانَ فِي مُتَصَفِّحِ التِّلْفَازِ عَلَى شَبَكَةِ البَيْتِ نَفْسِهَا:</p>
-      <div class="code" id="tvshort" style="font-size:2rem;letter-spacing:.05em"></div>
+      <div class="code" id="tvshort" style="font-size:2rem;letter-spacing:.05em;overflow-wrap:anywhere"></div>
       <p id="tvpinrow">ثُمَّ أَدْخِلْ هَذَا الرَّمْزَ بِأَزْرَارِ الأَرْقَامِ فِي الرِّيمُوتِ (مَرَّةً وَاحِدَةً، يَتَذَكَّرُهُ التِّلْفَازُ بَعْدَهَا):</p>
       <div class="code" id="tvpin"></div>
+      <div id="arow" hidden>
+        <p>الرَّقْمُ السِّرِّيُّ لِتَبْوِيبِ «الأَرْشِيفِ» عَلَى الشَّاشَةِ (يُطْلَبُ لِفَتْحِهِ، ثُمَّ لِكُلِّ مُحَادَثَةٍ). لَا تُعْطِهِ أَحَدًا:</p>
+        <button type="button" id="ashow">اعْرِضْهُ ٣٠ ثَانِيَةً</button>
+        <div class="code" id="apin" hidden></div>
+      </div>
       <details><summary class="muted">الرَّابِطُ الكَامِلُ (لِلنَّسْخِ)</summary><p class="ltr" id="tvurl"></p></details>
     </div>
     <a class="ghost" href="/archive">أَرْشِيفُ الرَّسَائِلِ</a>
@@ -71,15 +104,18 @@ ol{padding-inline-start:22px;margin:6px 0} .err{color:var(--bad)} .muted{color:v
     <button class="ghost" id="change" type="button">غَيِّرِ الرَّقْمَ</button>
   </section>
 
+  <p class="muted">إِصْدَارُكَ: <span class="ver" id="ver">—</span> <button class="ghost" id="check" type="button" style="margin-top:0;padding:4px 14px">ابْحَثْ عَنْ تَحْدِيثٍ</button></p>
   <p class="muted">أَبْقِ نَافِذَةَ البَرْنَامَجِ السَّوْدَاءَ مَفْتُوحَةً؛ فَإِذَا أَغْلَقْتَهَا تَوَقَّفَ المُسَاعِدُ. وَقْفٌ لِلَّهِ تَعَالَى · MIT</p>
 </main>
 <script>
 (function(){
 var $=function(id){return document.getElementById(id)};
 var LABEL={connected:["مُتَّصِلٌ","ok"],qr_ready:["يَنْتَظِرُ الرَّبْطَ",""],reconnecting:["يُعِيدُ الاتِّصَالَ",""],starting:["يَبْدَأُ",""],logged_out:["خَرَجَ مِنَ الحِسَابِ: اضْغَطْ «أَعِدِ التَّشْغِيلَ»","bad"],stopped:["مُتَوَقِّفٌ","bad"]};
-var forceSetup=false;
+var forceSetup=false,lastTv=null,tvLink="",goneSince=0;
 function post(url,data){return fetch(url,{method:"POST",headers:{"Content-Type":"application/json","X-Salma":"1"},body:JSON.stringify(data||{})})}
 function show(s){
+  var off=Math.abs(s.clockOffMin||0); $("clock").hidden=!off;
+  if(off){$("clockhow").textContent=s.clockOffMin>0?"مُتَأَخِّرَةٌ":"مُتَقَدِّمَةٌ";$("clockoff").textContent=Math.floor(off/60)+":"+("0"+off%60).slice(-2)}
   var setup=!s.configured||forceSetup;
   $("setup").hidden=!setup; $("status").hidden=setup;
   if(setup) return;
@@ -87,9 +123,37 @@ function show(s){
   $("link").hidden=s.status!=="qr_ready";
   var c=s.pairingCode||"";$("code").textContent=c.length===8?c.slice(0,4)+"-"+c.slice(4):(c||"—");
   if(s.hasQr) $("qr").src="/qr.png?t="+Date.now();
-  $("tv").hidden=!s.tvUrl; $("tvurl").textContent=s.tvUrl||""; $("tvshort").textContent=s.tvShort||""; $("tvpin").textContent=s.tvPin?s.tvPin.slice(0,3)+" "+s.tvPin.slice(3):""; $("tvpinrow").hidden=$("tvpin").hidden=!s.tvPin;
+  if(s.tvUrl&&s.tvUrl!==lastTv){lastTv=s.tvUrl;$("tvqr").src="/tv-qr.png?t="+Date.now()}
+  $("tv").hidden=!s.tvUrl; $("tvurl").textContent=s.tvUrl||""; $("tvshort").textContent=s.tvShort||""; $("tvpin").textContent=s.tvPin?s.tvPin.slice(0,3)+" "+s.tvPin.slice(3):""; $("tvpinrow").hidden=$("tvpin").hidden=!s.tvPin; $("arow").hidden=!s.hasArchivePin;
 }
-function tick(){fetch("/api/state").then(function(r){return r.json()}).then(show).catch(function(){})}
+function tick(){fetch("/api/state").then(function(r){return r.json()}).then(function(s){
+  if(goneSince){location.reload();return}
+  tvLink=s.tvUrl||""; show(s);
+}).catch(function(){ if(updating&&!goneSince) goneSince=Date.now(); })}
+var updating=false;
+function showUpdate(u){
+  $("ver").textContent=u.installed?(u.installed.version+" · "+u.installed.commit):"نُسْخَةُ تَطْوِيرٍ";
+  $("update").hidden=!(u.available&&u.windows);
+  if(u.latest) $("newver").textContent=u.latest.version+" · "+u.latest.commit;
+}
+function checkUpd(force){return fetch("/api/update"+(force?"?force=1":"")).then(function(r){return r.json()}).then(function(u){showUpdate(u);return u}).catch(function(){})}
+$("upd1").onclick=function(){$("upd1").hidden=true;$("updask").hidden=false};
+$("updno").onclick=function(){$("upd1").hidden=false;$("updask").hidden=true};
+$("upd2").onclick=function(){
+  $("updask").hidden=true; var m=$("updmsg"); m.hidden=false; m.className=""; m.textContent="يُنَزَّلُ التَّحْدِيثُ وَيُفْحَصُ… لَا تُغْلِقْ شَيْئًا.";
+  updating=true;
+  post("/api/update").then(function(r){return r.json().then(function(j){
+    if(r.ok){m.textContent="يُثَبَّتُ الآنَ: تَظْهَرُ نَافِذَةُ التَّقَدُّمِ، ثُمَّ تُفْتَحُ اللَّوْحَةُ مِنْ جَدِيدٍ.";return}
+    updating=false; m.className="err";
+    m.textContent=j.error==="checksum"?"تَوَقَّفَ التَّحْدِيثُ: المِلَفُّ المُنَزَّلُ لَا يُطَابِقُ البَصْمَةَ المَنْشُورَةَ، فَلَمْ يُثَبَّتْ شَيْءٌ.":"تَعَذَّرَ التَّحْدِيثُ الآنَ. تَأَكَّدْ مِنَ الإِنْتَرْنِتْ، ثُمَّ جَرِّبْ مَرَّةً أُخْرَى.";
+    $("upd1").hidden=false;
+  })}).catch(function(){});
+};
+$("check").onclick=function(){$("check").textContent="يَبْحَثُ…";checkUpd(true).then(function(u){$("check").textContent=u&&u.available?"يُوجَدُ تَحْدِيثٌ ↑":"لَدَيْكَ أَحْدَثُ إِصْدَارٍ ✓"})};
+$("copy").onclick=function(){
+  var done=function(){$("copied").hidden=false;setTimeout(function(){$("copied").hidden=true},2000)};
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(tvLink).then(done,function(){});
+};
 $("save").onclick=function(){
   $("perr").hidden=true;
   post("/api/setup",{phone:$("phone").value,name:$("name").value}).then(function(r){
@@ -98,10 +162,16 @@ $("save").onclick=function(){
   });
 };
 $("restart").onclick=function(){post("/api/restart").then(tick)};
+$("clockset").onclick=function(){post("/api/clock-settings")};
 $("folder").onclick=function(){post("/api/folder")};
 $("change").onclick=function(){forceSetup=true;tick()};
-tick(); setInterval(tick,2000);
+tick(); setInterval(tick,2000); checkUpd(false); setInterval(function(){checkUpd(false)},30*60000);
 })();
+$("ashow").onclick=async()=>{const r=await fetch("/api/archive-pin",{method:"POST",headers:{"X-Salma":"1"}});const j=await r.json().catch(()=>({}));if(!j.pin)return;$("apin").textContent=j.pin.slice(0,3)+" "+j.pin.slice(3);$("apin").hidden=false;setTimeout(()=>{$("apin").hidden=true;$("apin").textContent=""},30000)};
+async function fwCheck(){try{const j=await (await fetch("/api/firewall")).json();if(!j.supported)return;$("fw").hidden=false;$("fwtext").textContent=j.text;$("fwfix").hidden=j.level!=="norule"&&!(j.level==="public"&&!j.rule)}catch{}}
+$("fwcheck").onclick=fwCheck;
+$("fwfix").onclick=async()=>{await fetch("/api/firewall",{method:"POST",headers:{"X-Salma":"1"}});$("fwtext").textContent="اضْغَطْ «نَعَمْ» فِي نَافِذَةِ وِينْدُوز، ثُمَّ «افْحَصِ الشَّبَكَةَ».";setTimeout(fwCheck,8000)};
+fwCheck();
 </script>
 </body>
 </html>

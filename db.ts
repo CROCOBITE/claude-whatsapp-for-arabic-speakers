@@ -254,6 +254,14 @@ function arabicIndexReady(): boolean {
 // Chat and group names, from WhatsApp's chat and group events, for the
 // archive page. A name is display text from WhatsApp: sanitized and capped.
 let chatNamesDb: Database | null = null
+export function getChatName(chat_id: string): string | null {
+  if (!dbInstance) return null
+  try {
+    const r = dbInstance.prepare('SELECT name FROM chat_names WHERE chat_id = ?').get(chat_id) as { name?: string } | undefined
+    return r?.name ?? null
+  } catch { return null } // the table appears with the first name
+}
+
 export function setChatName(chat_id: string, name: unknown): void {
   if (!dbInstance || typeof chat_id !== 'string' || !chat_id || typeof name !== 'string') return
   const clean = sanitizeDisplayName(name).slice(0, 100)

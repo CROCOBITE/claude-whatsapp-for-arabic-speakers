@@ -24,6 +24,7 @@ import {
   type LockResult,
   describeContactCards,
 } from './lib.js'
+import { startClock } from './clock.js'
 import {
   initDb,
   isDbReady,
@@ -31,6 +32,7 @@ import {
   indexMessage,
   searchMessages,
   setChatName,
+  getChatName,
   getMessages,
   getOldestMessage,
   getChatSenders,
@@ -94,10 +96,13 @@ import {
   HINDI_SPAM_MESSAGE,
   MODE_LABEL,
   formatLists,
+  passiveKind,
   isNotAChat,
 } from './assistant.js'
 import { resolveBrain, makeComplete, decide, relatedQuery, type BrainConfig, type CompleteFn } from './brain.js'
-import { TvFeed, startTvServer, newTvToken, newTvPin, speechScript } from './tv.js'
+import { TvFeed, startTvServer, newTvToken, newTvPin, speechScript, type ExtFeed } from './tv.js'
+import { ArchiveView, ArchiveLock } from './tv-archive.js'
+import { type TasksConfig, type BurstMeta, TaskStore, FIELD_AR, CARD_FIELDS, replyOverlap, OWNER_SENT_MATCH, Bursts, taskSystemPrompt, taskUserPrompt, parseTaskDecision, formatCard, mayAutoSend, autoBlocker, parseTasksCommand, TEMPLATE_MESSAGE, TRAINING_DAYS, localPart, groupTaskMessage, ackText, dailySummary, newPersonQuestion, localHour } from './tasks.js'
 import { render as renderKhataba, replyVoiceOptions, type ReplyVoiceConfig } from './voice-khataba.js'
 import { writeRequestEnvelope } from './envelope.js'
 import { buildChannelMeta } from './channel-meta.js'
@@ -473,6 +478,8 @@ interface PluginConfig {
   // digestHours: summary of non-urgent messages every N hours (default 3, 0 off).
   // fushaCheck: warn on drafts with little tashkeel (default true).
   brain?: BrainConfig
+  /** CR-15: the task clarifier for one watched chat (the head of department). */
+  tasks?: TasksConfig
   ownerName?: string
   // TV screen (work package 6): a read-only page on the home network.
   // {port} turns it on (e.g. 8787); host defaults to 0.0.0.0 so TVs can reach
@@ -1108,6 +1115,8 @@ const QR_IMAGE_PATH = path.join(CHANNEL_DIR, 'qr.png')
 /** The pairing code issued on the current socket (one per connection). */
 let pairingCodeFor: { sock: unknown; phone: string; code: string } | null = null
 const STATUS_FILE = path.join(CHANNEL_DIR, 'status.json')
+// { offsetMs, checkedAt }: how far the PC clock is from the real time (clock.ts).
+const CLOCK_FILE = path.join(CHANNEL_DIR, 'clock.json')
 
 // Reconnect backoff state — see connection.update handler below.
 let consecutiveFailures = 0
@@ -1332,7 +1341,7 @@ async function connectWhatsAppInner() {
     if (delayMs > 0 && jid) {
       const lastTs = lastSendByChatId.get(jid) || 0
       const elapsed = Date.now() - lastTs
-      if (elapsed < delayMs) {
+      if (elapsed >= 0 && elapsed < delayMs) { // negative: the clock moved back
         await new Promise((r) => setTimeout(r, delayMs - elapsed))
       }
       lastSendByChatId.set(jid, Date.now())
@@ -1504,6 +1513,12 @@ async function connectWhatsAppInner() {
       try { fs.unlinkSync(QR_IMAGE_PATH) } catch {}
       writeStatus('connected')
       syslog('WhatsApp connected successfully')
+      // Group names for the archive and the TV: one read, once per connection.
+      if (isAssistantMode()) {
+        Promise.resolve((sock as any).groupFetchAllParticipating?.())
+          .then((all: any) => { for (const g of Object.values(all ?? {}) as any[]) setChatName(g?.id, g?.subject) })
+          .catch((err: any) => syslog(`group names not read: ${err?.message ?? err}`))
+      }
       lastConnectedAt = Date.now()
       qrReadyAnnounced = false
 
@@ -1706,8 +1721,9 @@ async function connectWhatsAppInner() {
     await forEachIsolated(messages, async (msg) => {
       if (!msg.message) return
       // Status updates, broadcast lists and channels are not conversations:
-      // never indexed, never on the TV, never an urgent alert.
-      if (isNotAChat(msg.key.remoteJid)) return
+      // never indexed, never an urgent alert. Status posts show in their own
+      // section of the TV screen (in memory only).
+      if (isNotAChat(msg.key.remoteJid)) { showStatus(msg); return }
       // fromMe never reaches the agent; handleFromMe only decides drafts.
       if (msg.key.fromMe) await handleFromMe(msg)
       if (msg.key.fromMe) return
@@ -1760,6 +1776,15 @@ async function handleInbound(msg: proto.IWebMessageInfo) {
     // (see the trust note on bindAltJidToGrant in contact-requests.ts).
     access = maybeBindTemporaryGrantAlt(access, senderId, chatId, (msg.key as any).remoteJidAlt)
   }
+  // Groups the owner has not configured: archived and shown on the TV,
+  // nothing else. Never the agent, digest, urgent alert or model, and nothing
+  // goes back to WhatsApp (no typing, ack or read receipt).
+  if (passiveKind(chatId, { assistantMode: isAssistantMode(), groupConfigured: !!access.groups[chatId] }) === 'group') {
+    recordUnknownGroup(chatId, senderId, msg.pushName ? sanitizeDisplayName(msg.pushName) : '')
+    keepGroupMessage(msg)
+    return
+  }
+
   const result = gate(senderId, chatId, isGroup, mentions, access)
 
   if (result === 'drop') {
@@ -1771,10 +1796,9 @@ async function handleInbound(msg: proto.IWebMessageInfo) {
     if (isGroup && !loadAccess().groups[chatId]) {
       maybeLogUnknownGroup(chatId, senderId, msg.pushName || '')
     }
-    // Assistant mode keeps every group message in the archive (search, TV
-    // digest context, the brain's related messages) but never answers in a
-    // group: index only, no agent turn, no reply.
-    if (isGroup && access.dmPolicy === 'assistant') archiveGroupMessage(msg, chatId, senderId, pushName, messageId)
+    // A configured group whose own rules drop this message (requireMention,
+    // allowFrom): assistant mode still keeps it, for reading only.
+    if (isGroup && isAssistantMode()) keepGroupMessage(msg)
     return
   }
 
@@ -2117,6 +2141,71 @@ function maybeLogUnknownGroup(chatId: string, senderId: string, pushName: string
 // Lightweight text extraction for history backfill — text/caption only,
 // without touching the network. Mirrors the surface of extractMessage()
 // without its media-download side effects.
+/** Text of a message that is only archived: no media download. null = nothing to keep. */
+function passiveText(msg: any): string | null {
+  let m = msg?.message
+  for (let i = 0; i < 4 && m; i++) {
+    const inner = m.ephemeralMessage?.message ?? m.viewOnceMessage?.message ?? m.viewOnceMessageV2?.message
+      ?? m.documentWithCaptionMessage?.message ?? m.groupStatusMessageV2?.message
+    if (!inner) break
+    m = inner
+  }
+  if (!m) return null
+  const text = extractHistoricalText(m)
+  if (text !== null) return text
+  const rest = Object.keys(m).filter((k) => !['protocolMessage', 'senderKeyDistributionMessage', 'messageContextInfo', 'reactionMessage'].includes(k))
+  return rest.length ? '[Message]' : null
+}
+
+/** A status post: shown in its own TV section, never stored or answered. */
+function showStatus(msg: any): void {
+  if (!isAssistantMode() || msg.key?.fromMe || msg.key?.remoteJid !== 'status@broadcast') return
+  const senderId = msg.key.participant || 'status'
+  if (assistantStore?.isSpam(senderId, senderId)) return
+  const text = passiveText(msg)
+  if (text !== null) tvFeed.status({ id: senderId, name: msg.pushName ? sanitizeDisplayName(msg.pushName) : senderId.split('@')[0], text })
+}
+
+/** A group message nobody answers: archived and shown on the TV. */
+// Device test 22 Dec: groups joined after connecting showed numbers. Ask
+// WhatsApp for an unknown group's name once (at most one lookup a minute).
+const groupNameTried = new Set<string>()
+let groupNameLast = 0
+function learnGroupName(chatId: string): void {
+  if (!sock || getChatName(chatId) || groupNameTried.has(chatId) || Date.now() - groupNameLast < 60_000) return
+  groupNameTried.add(chatId); groupNameLast = Date.now()
+  if (groupNameTried.size > 2000) groupNameTried.clear()
+  Promise.resolve((sock as any).groupMetadata?.(chatId))
+    .then((md: any) => { if (md?.subject) { setChatName(chatId, md.subject); tvFeed.renameGroup(chatId, md.subject) } })
+    .catch((err: any) => syslog(`group name not read for ${chatId}: ${err?.message ?? err}`))
+}
+
+function keepGroupMessage(msg: any): void {
+  const chatId = msg.key.remoteJid
+  learnGroupName(chatId)
+  const senderId = msg.key.participant || chatId
+  if (assistantStore?.isSpam(senderId, chatId)) return
+  const text = passiveText(msg)
+  if (text === null) return
+  archivePassive(msg, text, 'in')
+  try { routeGroupTask(msg, text) } catch (err) { syslog(`tasks: group message: ${err}`) }
+  tvFeed.group({ id: chatId, name: getChatName(chatId) || chatId.split('@')[0], who: msg.pushName ? sanitizeDisplayName(msg.pushName) : senderId.split('@')[0], text })
+}
+
+function archivePassive(msg: any, text: string, direction: 'in' | 'out'): void {
+  indexMessage({
+    id: msg.key.id,
+    chat_id: msg.key.remoteJid,
+    sender_id: direction === 'out' ? null : (msg.key.participant || msg.key.remoteJid),
+    push_name: direction === 'out' ? null : (msg.pushName ?? null),
+    ts: Math.floor(Number(msg.messageTimestamp) || Date.now() / 1000),
+    direction,
+    text,
+    meta: { archived_only: 'true' },
+    raw_message: msg,
+  })
+}
+
 function extractHistoricalText(m: any): string | null {
   if (!m) return null
   if (typeof m.conversation === 'string' && m.conversation) return m.conversation
@@ -2548,37 +2637,19 @@ async function extractMessage(msg: proto.IWebMessageInfo): Promise<{ text: strin
 // logged, so search, export and the owner's review see it, but nothing is sent
 // back and the agent gets no turn for it. Text only: media from strangers is
 // not downloaded (it is described by type instead).
-/** Index a group message without delivering it (assistant mode). */
-function archiveGroupMessage(msg: proto.IWebMessageInfo, chatId: string, senderId: string, pushName: string, messageId: string) {
-  const raw = rawInboundText(msg)
-  const media = findMediaNode(msg.message)
-  const meta: Record<string, string> = { archived_only: 'true' }
-  if (media) meta.attachment_kind = media.type
-  const text = raw || (media ? `[${media.type}]` : '')
-  if (!text) return // reactions, receipts and protocol messages
-  try {
-    indexMessage({
-      id: messageId,
-      chat_id: chatId,
-      sender_id: senderId,
-      push_name: pushName,
-      ts: Math.floor((msg.messageTimestamp as number) || Date.now() / 1000),
-      direction: 'in',
-      text,
-      meta,
-      raw_message: msg,
-    })
-  } catch (err) {
-    syslog(`archive of group message ${messageId} failed: ${err}`)
-  }
-}
-
 async function holdInbound(msg: proto.IWebMessageInfo, chatId: string, senderId: string, pushName: string, messageId: string) {
   const raw = rawInboundText(msg)
   const media = findMediaNode(msg.message)
   const meta: Record<string, string> = { held: 'true', held_reason: 'unknown_sender' }
   if (media) meta.attachment_kind = media.type
-  const text = raw || (media ? `[${media.type} message received — not downloaded from an unknown sender]` : '[message received]')
+  // Device test 22 Dec: reactions, receipts and other protocol-only messages
+  // became «[message received]» rows. Keep only what has content.
+  let text = raw || (media ? `[${media.type} message received — not downloaded from an unknown sender]` : '')
+  if (!text) {
+    const other = passiveText(msg)
+    if (other === null) return
+    text = other
+  }
   indexMessage({
     id: messageId,
     chat_id: chatId,
@@ -2946,13 +3017,58 @@ async function startTv(): Promise<void> {
     pin = newTvPin()
     fs.writeFileSync(pinFile, pin + '\n', { mode: 0o600 })
   }
+  // CR-14: the archive tab has its own PIN, never the TV-link PIN (someone
+  // who linked the TV need not read the archive).
+  const archivePinFile = path.join(CHANNEL_DIR, 'archive-pin')
+  let archivePin = ''
+  try { archivePin = fs.readFileSync(archivePinFile, 'utf8').trim() } catch {}
+  if (!/^\d{6}$/.test(archivePin) || archivePin === pin) {
+    do { archivePin = newTvPin() } while (archivePin === pin)
+    fs.writeFileSync(archivePinFile, archivePin + '\n', { mode: 0o600 })
+  }
+  const archiveView = new ArchiveView({
+    db: () => getDbHandle() as any,
+    name: (chatId, pushName) => getChatName(chatId) || (pushName ? sanitizeDisplayName(pushName) : '') || chatId.split('@')[0],
+  })
+  const archive = { view: archiveView, lock: new ArchiveLock({ pin: () => archivePin }), privacy: () => tvFeed.privacy, tz: cfg.timeZone }
+  // B6: what the Chrome extension shows at work. Read-only: it never approves
+  // or sends; the owner presses Send in WhatsApp Web himself.
+  const extTasks = (): ExtFeed | null => {
+    if (!loadConfig().tasks?.contacts?.length) return null
+    const store = requireTaskStore()
+    const drafts = requireDraftStore()
+    const nowS = Math.floor(Date.now() / 1000)
+    const pending = (code: string) => { const d = drafts.get(code); return !!d && d.status === 'pending' && d.expires_at > nowS }
+    const chat = (chatId: string) => {
+      const names = [getChatName(chatId), recipientLabel(chatId).replace(/\s*\([^)]*\)\s*$/, '')].filter((x): x is string => !!x && !/^\d+$/.test(x))
+      return { names: [...new Set(names)], group: chatId.endsWith('@g.us') }
+    }
+    const tasks = store.openAll().map((t) => {
+      const d = store.latestDraft(t.id)
+      const p = store.person(t.contact)
+      return {
+        id: t.id, chat: chat(t.chat_id), from: p?.name ?? '', title: t.card.title,
+        fields: CARD_FIELDS.filter((f) => t.card[f]).map((f) => ({ label: FIELD_AR[f], value: t.card[f]! })),
+        missing: t.missing.map((f) => FIELD_AR[f]), status: t.status as 'asking' | 'confirming',
+        reply: d && pending(d.code) ? { code: d.code, text: finalText(drafts.get(d.code)!), step: d.step } : null,
+      }
+    })
+    const acks: ExtFeed['acks'] = []
+    try {
+      const rows = (getDbHandle() as any).prepare(`SELECT code, chat_id FROM drafts WHERE status = 'pending' AND expires_at > ? AND note LIKE '⚡%' ORDER BY created_at DESC LIMIT 10`).all(nowS) as any[]
+      for (const r of rows) if (isTaskChat(r.chat_id)) acks.push({ code: r.code, text: finalText(drafts.get(r.code)!), chat: chat(r.chat_id) })
+    } catch {}
+    return { tasks, acks, privacy: tvFeed.privacy, at: new Date().toISOString() }
+  }
+  // After a restart the screen starts from the last 7 days, not from nothing.
+  try { tvFeed.seed(archiveView.recent()) } catch (err) { syslog(`tv: could not refill from the archive: ${err}`) }
   const isPending = (code: string): boolean => {
     const d = draftStore?.get(code)
     return !!d && d.status === 'pending' && d.expires_at > Math.floor(Date.now() / 1000)
   }
   try {
     tvFeed.speakOn = cfg.speak !== 'off'
-    const tvOpts = { host: cfg.host, token, pin, snapshot: () => tvFeed.snapshot(isPending), audio: (id: string) => tvFeed.speech.get(id), log: syslog }
+    const tvOpts = { host: cfg.host, token, pin, archive, extTasks, snapshot: () => tvFeed.snapshot(isPending), audio: (id: string) => tvFeed.speech.get(id), log: syslog }
     await startTvServer({ port, ...tvOpts })
     // Also the plain address (port 80) when the computer allows it, so the TV
     // needs only «http://192.168.1.5». Optional: 8787 keeps working.
@@ -3121,6 +3237,7 @@ async function sendApprovedDraft(code: string, opts: { mode?: SendMode } = {}): 
     }
     const id = sent?.key?.id ?? messageId
     store.markSent(code, id)
+    try { if (taskStore?.isTaskDraft(code)) taskStore.sent(code, body) } catch {}
     indexMessage({
       id,
       chat_id: draft.chat_id,
@@ -3395,6 +3512,7 @@ function allowStrangerTurn(senderId: string): boolean {
 // ---------------------------------------------------------------------------
 
 async function applyOwnerAssistantCommand(text: string | null, by: string): Promise<boolean> {
+  try { if (await applyTasksCommand(text)) return true } catch (err) { syslog(`tasks: command failed: ${err}`) }
   const cmd = parseAssistantOwnerCommand(text)
   if (!cmd || !draftStore) return false
   const store = requireAssistantStore()
@@ -3502,7 +3620,191 @@ function observeChannelNotification(n: { method: string; params?: { content?: st
     tvFeed.urgent({ name: label, text: content, reasons })
     notifyOwners(formatUrgentAlert(label, content, reasons)).catch(() => {})
   }
+  // CR-15: the head of department's chat goes to the task clarifier, not the
+  // general brain (one consolidated set of questions, not a reply per message).
+  if (isTaskChat(chatId)) {
+    try { requireTaskStore().meet(senderId, label, 'boss') } catch {}
+    taskBursts.add({ chatId, contact: localPart(senderId), label, startedAt: Math.floor(Date.now() / 1000) }, isVoice ? `🎤 ${content}` : content)
+    return
+  }
   if (DAEMON_MODE) enqueueBrain({ chatId, senderId, messageId: meta.message_id, content, label, ruleLevel: level, stranger: meta.stranger === 'true' })
+}
+
+// ---------------------------------------------------------------------------
+// CR-15: task clarifier (tasks.ts)
+// ---------------------------------------------------------------------------
+
+let taskStore: TaskStore | null = null
+function requireTaskStore(): TaskStore {
+  if (taskStore) return taskStore
+  const db = getDbHandle()
+  if (!db) throw new Error('message store unavailable')
+  taskStore = new TaskStore(db)
+  return taskStore
+}
+function isTaskChat(chatId: string): boolean {
+  const list = loadConfig().tasks?.contacts
+  return Array.isArray(list) && list.includes(chatId)
+}
+const taskBursts = new Bursts({
+  quietMs: () => Math.max(1, Math.min(120, Number(loadConfig().tasks?.quietMinutes) || 3)) * 60_000,
+  onStart: (meta) => { void taskAck(meta).catch((err) => syslog(`tasks: ack failed: ${err}`)) },
+  onFlush: (meta, msgs) => { void runTask(meta as TaskMeta, msgs).catch((err) => syslog(`tasks: ${meta.chatId} failed: ${err}`)) },
+})
+type TaskMeta = BurstMeta & { startedAt?: number }
+
+/** Group path (use case 23–24 Dec): only his messages meant for the owner. Returns true when taken. */
+function routeGroupTask(msg: any, text: string): boolean {
+  const chatId = msg.key?.remoteJid
+  if (!chatId || msg.key?.fromMe || !isTaskChat(chatId)) return false
+  const sender = msg.key.participant || ''
+  if (!sender || selfJids().some((j) => localPart(j) === localPart(sender))) return false
+  const store = requireTaskStore()
+  const cfg = loadConfig().tasks ?? {}
+  const name = msg.pushName ? sanitizeDisplayName(msg.pushName) : localPart(sender)
+  const listed = (cfg.from ?? []).some((f) => localPart(f) === localPart(sender))
+  const fresh = store.meet(sender, name, listed ? 'boss' : 'asked')
+  // Ask the owner once about every new person in the chat.
+  if (fresh && !listed) notifyOwners(newPersonQuestion(fresh)).catch(() => {})
+  const from = [...(cfg.from ?? []), ...store.bosses()]
+  if (!groupTaskMessage({ sender, from, mentioned: extractMentions(msg).mentioned, self: selfJids() })) return false
+  taskBursts.add({ chatId, contact: localPart(sender), label: name, startedAt: Math.floor(Number(msg.messageTimestamp) || Date.now() / 1000) } as TaskMeta, text)
+  return true
+}
+
+/** Send now (auto allowed) or propose a draft. Returns the draft code. */
+async function taskSend(chatId: string, contact: string, text: string, note: string): Promise<{ code: string; auto: boolean }> {
+  const cfg = loadConfig()
+  const now = Math.floor(Date.now() / 1000)
+  if (mayAutoSend(requireTaskStore().autoState(contact, now), cfg.tasks ?? {}, now, cfg.tv?.timeZone)) {
+    const draft = requireDraftStore().create({ chat_id: chatId, text, note: 'CR-15 auto', ttlSec: draftTtlSec() })
+    if (requireDraftStore().decide(draft.code, 'approve', 'salma-auto (CR-15)').ok) {
+      await sendApprovedDraft(draft.code)
+      await notifyOwners(`🤖 أَرْسَلَتْ سَلْمَى تِلْقَائِيًّا:\n${text}\n\n${note}\n\nلِلْإِيقَافِ: «مهام توقف»`)
+    }
+    return { code: draft.code, auto: true }
+  }
+  const { draft } = await proposeDraft({ chat_id: chatId, text, note })
+  return { code: draft.code, auto: false }
+}
+
+/** The instant "on it" reply, so he does not have to ask «؟؟؟؟». */
+async function taskAck(meta: BurstMeta): Promise<void> {
+  if (loadConfig().tasks?.ack === false) return
+  const p = requireTaskStore().person(meta.contact)
+  await taskSend(meta.chatId, meta.contact, ackText(p?.title), '⚡ مُوَضِّحُ المَهَامِّ: رَدٌّ فَوْرِيٌّ قَصِيرٌ، وَالأَسْئِلَةُ تَأْتِي بَعْدَ أَنْ يَفْرُغَ مِنَ الكِتَابَةِ.')
+}
+
+async function runTask(meta: TaskMeta, msgs: string[]): Promise<void> {
+  const { chatId, contact, label } = meta
+  const cfg = loadConfig()
+  const r = resolveBrain(cfg.brain)
+  if (!r.ok) { syslog(`tasks: no model (${r.why}); ${msgs.length} message(s) left in the digest`); return }
+  const cacheKey = `${r.provider}|${r.model}|${r.key.slice(-6)}`
+  if (!brainComplete || brainComplete.key !== cacheKey) brainComplete = { key: cacheKey, fn: makeComplete(r.provider, r.model, r.key) }
+  const store = requireTaskStore()
+  const open = store.open(chatId, contact)
+  const person = store.person(contact)
+  // Earlier messages in the chat, to resolve «ده» / «دول».
+  let context: string[] = []
+  try {
+    context = (getMessages({ chat_id: chatId, limit: 25, before_ts: meta.startedAt } as any) as any[])
+      .reverse()
+      .map((m) => `${m.direction === 'out' ? 'OWNER' : (m.push_name ? sanitizeDisplayName(m.push_name) : 'THEM')}: ${String(m.text ?? '')}`)
+  } catch {}
+  let raw = ''
+  try {
+    raw = await brainComplete.fn(taskSystemPrompt(cfg.ownerName), taskUserPrompt({
+      senderLabel: label, messages: msgs, open: open?.card ?? null, examples: store.examples(), context, title: person?.title,
+      today: new Date().toISOString().slice(0, 10),
+    }))
+  } catch (err) { syslog(`tasks: model call failed: ${String(err).slice(0, 160)}`); return }
+  const d = parseTaskDecision(raw)
+  if (d.step === 'none') {
+    if (open?.status === 'confirming') {
+      store.setStatus(open.id, 'confirmed')
+      await notifyOwners(`✅ أَكَّدَ ${label} المُهِمَّةَ:\n${formatCard(open.card)}`)
+    }
+    syslog(`tasks: nothing to ask (${d.reason ?? 'no task'})`)
+    return
+  }
+  const taskId = store.save(chatId, d, open?.id, contact)
+  const st = store.autoState(contact)
+  const now = Math.floor(Date.now() / 1000)
+  const day = st.trainingStart ? Math.min(TRAINING_DAYS, Math.floor((now - st.trainingStart) / 86_400) + 1) : 1
+  const note = `${formatCard(d.card, d.missing)}\n🎓 مُوَضِّحُ المَهَامِّ: ${d.step === 'confirm' ? 'تَأْكِيدُ الفَهْمِ' : 'أَسْئِلَةٌ'} · ${label} · يَوْمُ التَّدْرِيبِ ${day} مِنْ ${TRAINING_DAYS}. عَدِّلْهَا كَمَا تُحِبُّ؛ سَلْمَى تَتَعَلَّمُ مِنْ تَعْدِيلِكَ.`
+  const sent = await taskSend(chatId, contact, d.message, note)
+  store.linkDraft(sent.code, taskId, d.step, d.message, sent.auto)
+}
+
+// End-of-day note to the owner (default 18:00 local), once a day.
+let taskSummaryDay = ''
+setInterval(() => {
+  try {
+    const cfg = loadConfig()
+    const hour = cfg.tasks?.summaryHour ?? 18
+    if (!cfg.tasks?.contacts?.length || hour < 0 || !getDbHandle()) return
+    const now = Math.floor(Date.now() / 1000)
+    const day = new Date().toISOString().slice(0, 10)
+    if (localHour(now, cfg.tv?.timeZone) !== hour || taskSummaryDay === day) return
+    taskSummaryDay = day
+    const text = dailySummary(requireTaskStore().openAll())
+    if (text) notifyOwners(text).catch(() => {})
+  } catch {}
+}, 5 * 60_000).unref()
+
+async function applyTasksCommand(text: string | null): Promise<boolean> {
+  const cmd = parseTasksCommand(text)
+  if (!cmd) return false
+  const store = requireTaskStore()
+  const contacts = loadConfig().tasks?.contacts ?? []
+  const now = Math.floor(Date.now() / 1000)
+  switch (cmd.action) {
+    case 'add_person':
+    case 'ignore_person': {
+      const p = store.setPerson(cmd.n, { status: cmd.action === 'add_person' ? 'boss' : 'ignored' })
+      await notifyOwners(!p ? `ℹ️ لَا أَعْرِفُ الرَّقْمَ ${cmd.n}.` : cmd.action === 'add_person'
+        ? `✅ صَارَ ${p.name} مِمَّنْ يُسْنِدُونَ إِلَيْكَ مَهَامَّ، وَبَدَأَ لَهُ تَدْرِيبٌ ${TRAINING_DAYS} أَيَّامٍ. لِلَقَبِهِ: «مهام لقب ${p.n}: يا باشمهندس»`
+        : `🙈 لَنْ تَعُدَّ سَلْمَى رَسَائِلَ ${p.name} مَهَامَّ.`)
+      return true
+    }
+    case 'title': {
+      const p = store.setPerson(cmd.n, { title: cmd.title })
+      await notifyOwners(p ? `✅ تُخَاطِبُ سَلْمَى ${p.name} بِـ«${cmd.title}».` : `ℹ️ لَا أَعْرِفُ الرَّقْمَ ${cmd.n}.`)
+      return true
+    }
+    case 'status': {
+      const st = store.autoState('', now)
+      const block = autoBlocker(st, now)
+      const people = store.bosses().map((c) => { const p = store.person(c)!; const b = autoBlocker(store.autoState(c, now), now); return `👤 ${p.name}${p.title ? ` (${p.title})` : ''}: ${b ?? 'انْتَهَى التَّدْرِيبُ'}` })
+      const rows = store.list(5).map((t) => `• ${t.card.title || 'مُهِمَّةٌ'} — ${t.status === 'confirmed' ? '✅ مُؤَكَّدَةٌ' : t.status === 'confirming' ? '⏳ تَنْتَظِرُ تَأْكِيدَهُ' : '❓ أَسْئِلَةٌ'}`)
+      await notifyOwners([
+        `📋 مُوَضِّحُ المَهَامِّ: ${contacts.length ? `يُرَاقِبُ ${contacts.length} مُحَادَثَةً` : 'لَا مُحَادَثَةَ مُرَاقَبَةً (tasks.contacts فِي الإِعْدَادَاتِ)'}`,
+        `الإِرْسَالُ التِّلْقَائِيُّ: ${st.autoOn ? 'مُشْتَغِلٌ لِمَنِ انْتَهَى تَدْرِيبُهُ' : 'مُطْفَأٌ'}`,
+        ...people,
+        ...rows,
+      ].join('\n'))
+      return true
+    }
+    case 'template': {
+      if (contacts.length !== 1) { await notifyOwners('ℹ️ حَدِّدْ مُحَادَثَةً وَاحِدَةً فِي tasks.contacts أَوَّلًا.'); return true }
+      await proposeDraft({ chat_id: contacts[0], text: TEMPLATE_MESSAGE, note: '📋 مُوَضِّحُ المَهَامِّ: رِسَالَةُ النَّمُوذَجِ، مَرَّةً وَاحِدَةً. عَدِّلْهَا قَبْلَ المُوَافَقَةِ إِنْ شِئْتَ.' })
+      return true
+    }
+    case 'auto_on': {
+      const people = store.bosses()
+      const blocks = (people.length ? people : ['']).map((c) => autoBlocker(store.autoState(c, now), now)).filter(Boolean)
+      const block = blocks[0] ?? null
+      if (block) { await notifyOwners(`⏳ لَا يُمْكِنُ تَشْغِيلُ الإِرْسَالِ التِّلْقَائِيِّ بَعْدُ: ${block}.`); return true }
+      store.setSetting('auto', 'on')
+      await notifyOwners('🤖 الإِرْسَالُ التِّلْقَائِيُّ يَعْمَلُ لِمُحَادَثَةِ المَهَامِّ وَحْدَهَا. لِلْإِيقَافِ: «مهام توقف»')
+      return true
+    }
+    case 'auto_off':
+      store.setSetting('auto', 'off')
+      await notifyOwners('✋ أُوقِفَ الإِرْسَالُ التِّلْقَائِيُّ: كُلُّ رِسَالَةٍ مُسَوَّدَةٌ تَنْتَظِرُ مُوَافَقَتَكَ.')
+      return true
+  }
 }
 
 // Daemon brain: one message at a time, so a burst cannot fan out into
@@ -3557,7 +3859,7 @@ async function runBrain(job: BrainJob): Promise<void> {
   if ((cfg.brain as BrainConfig | undefined)?.historyScope === 'all') {
     const q = relatedQuery(job.content)
     if (q) {
-      const skip = new Set([job.chatId, ...selfJids()])
+      const skip = new Set([job.chatId, 'status@broadcast', ...selfJids()])
       try {
         related = searchMessages({ query: q, limit: 20 } as any)
           .filter((m) => !skip.has(m.chat_id) && m.text)
@@ -3624,11 +3926,60 @@ function ownerMessageParts(msg: any): { text: string | null; reaction: string | 
 }
 
 /**
+ * What the owner writes from his phone, kept so the archive shows both sides.
+ * Not the self-chat (commands and prompts), not status posts, and not a
+ * message the plugin sent and already indexed.
+ */
+function archiveOwnMessage(msg: any): void {
+  try {
+    const chatId = msg?.key?.remoteJid
+    const id = msg?.key?.id
+    if (!isAssistantMode() || !chatId || !id || isNotAChat(chatId)) return
+    const self = selfJids()
+    if (!self.length || matchesBot(chatId) || assistantIds.has(id)) return
+    if (getMessageText(id, [chatId]) !== null) return
+    const text = passiveText(msg)
+    if (text !== null) archivePassive(msg, text, 'out')
+  } catch (err) { syslog(`own message not archived: ${err}`) }
+}
+
+/**
+ * B6: the owner pressed Send in WhatsApp Web (the extension filled the box).
+ * The matching pending draft is closed as sent by him, and what he really
+ * sent becomes a training example. Nothing is sent from here.
+ */
+function ownerSentTaskReply(msg: any): void {
+  const chatId = msg.key?.remoteJid
+  if (!chatId || !isTaskChat(chatId) || assistantIds.has(msg.key?.id)) return
+  const text = passiveText(msg)
+  if (!text || !getDbHandle()) return
+  const nowS = Math.floor(Date.now() / 1000)
+  const rows = (getDbHandle() as any).prepare(`SELECT code FROM drafts WHERE chat_id = ? AND status = 'pending' AND expires_at > ? ORDER BY created_at DESC LIMIT 5`).all(chatId, nowS) as any[]
+  const drafts = requireDraftStore()
+  let best: { code: string; score: number } | null = null
+  for (const r of rows) {
+    const d = drafts.get(r.code); if (!d) continue
+    const score = replyOverlap(finalText(d), text)
+    if (!best || score > best.score) best = { code: r.code, score }
+  }
+  if (!best || best.score < OWNER_SENT_MATCH) return
+  const res = drafts.decide(best.code, 'approve', 'owner (WhatsApp Web)', text)
+  if (!res.ok) return
+  drafts.claimForSend(best.code)
+  drafts.markSent(best.code, msg.key.id)
+  tvFeed.draftClosed(best.code)
+  if (taskStore?.isTaskDraft(best.code)) taskStore.sent(best.code, text)
+  syslog(`tasks: ${best.code} sent by the owner himself (match ${best.score.toFixed(2)})`)
+}
+
+/**
  * A fromMe message: decide whether the owner wrote it in his self-chat, and if
  * so whether it decides a draft. Every other fromMe message is dropped as
  * before — the owner's own chats never reach the agent.
  */
 async function handleFromMe(msg: any): Promise<void> {
+  archiveOwnMessage(msg)
+  try { ownerSentTaskReply(msg) } catch (err) { syslog(`tasks: own reply: ${err}`) }
   const verdict = classifySelfChat({
     fromMe: true,
     remoteJid: msg.key?.remoteJid,
@@ -7305,6 +7656,15 @@ async function main() {
       return deliver(n)
     }
   }
+
+  // A PC clock that is hours wrong breaks quiet hours, the 18:00 summary and
+  // draft expiry: ask trusted servers for the time before anything is stamped.
+  // Waits a few seconds at most, and never stops the start.
+  await startClock({
+    log: syslog,
+    onState: (st) => { try { fs.writeFileSync(CLOCK_FILE, JSON.stringify(st), { mode: 0o600 }) } catch {} },
+    onShift: () => { lastDigestAt = Date.now() },
+  }).catch((err) => syslog(`clock: check failed: ${err}`))
 
   // Try to load Baileys and other heavy deps
   const ready = await loadDeps()

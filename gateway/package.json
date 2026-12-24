@@ -1,0 +1,17 @@
+{
+  "name": "salma-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sign-in gate for whatsupsalma.crocobite.com (B5). Runs on the VPS; stores only sign-in keys, never messages.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node --experimental-strip-types server.ts",
+    "init": "node --experimental-strip-types cli.ts init",
+    "test": "node --experimental-strip-types --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@simplewebauthn/server": "14.1.0"
+  }
+}

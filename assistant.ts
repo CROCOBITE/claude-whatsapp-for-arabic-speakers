@@ -12,7 +12,7 @@ type Database = any
 /**
  * Status updates (status@broadcast), broadcast lists (@broadcast) and
  * channels (@newsletter) are not conversations: the assistant never indexes,
- * shows, ranks or answers them.
+ * ranks or answers them. Status posts have their own section on the TV.
  */
 export function isNotAChat(jid: string | null | undefined): boolean {
   if (!jid) return true
@@ -429,4 +429,22 @@ export class AssistantStore {
   prune(olderThanSec = 30 * 24 * 3600): number {
     return this.db.prepare(`DELETE FROM assistant_digest WHERE ts < ?`).run(this.now() - olderThanSec).changes
   }
+}
+
+// ---------------------------------------------------------------------------
+// Messages that are only kept and shown, never answered
+// ---------------------------------------------------------------------------
+
+/**
+ * In assistant mode some inbound messages are only for reading and never reach
+ * the agent, the digest, the urgent alert or the model:
+ *  - 'status': WhatsApp status posts (chat "status@broadcast"), TV only;
+ *  - 'group': archived and on the TV; groups the owner has not configured. Configured groups keep
+ *    their own rules (allowFrom, requireMention) and are not touched here.
+ * null = handle the message the normal way.
+ */
+export function passiveKind(chatId: string, o: { assistantMode: boolean; groupConfigured: boolean }): 'status' | 'group' | null {
+  if (chatId === 'status@broadcast') return 'status'
+  if (o.assistantMode && chatId.endsWith('@g.us') && !o.groupConfigured) return 'group'
+  return null
 }
