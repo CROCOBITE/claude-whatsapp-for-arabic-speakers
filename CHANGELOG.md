@@ -123,6 +123,7 @@ The archive tab, the task clarifier, Salma for Chrome (1.0.0), the B5 sign-in ga
 
 ### Message archive and wider brain context (CR-04, CR-05)
 
+- **Security:** the TV/phone screen answers only home-network addresses (private, link-local, loopback), so a laptop on public Wi-Fi never shows it or its PIN page. The control panel refuses requests that browsers mark cross-site, so another web page cannot read the archive. CodeQL code scanning and Dependabot are configured; SECURITY.md lists where data goes.
 - **The screen on a phone (CR-08):** the TV page works on a phone too and keeps the screen on after one tap (muted looping clip, plus Wake Lock where offered); a hint asks to turn the phone sideways.
 - **Salma speaks on the TV (CR-07):** every new direct message is said in Salma's voice (name and text; name only in privacy mode; groups never). `tv.speak`: `all` (default), `urgent`, `off`. Press OK once on the remote to allow sound.
 - **Short TV address (CR-06):** open `http://<computer-ip>` on the TV and type a six-digit PIN once with the remote; a cookie remembers the TV. Port 80 is used when free (8787 otherwise). Five wrong PINs in ten minutes lock the PIN.

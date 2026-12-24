@@ -1000,6 +1000,8 @@ export interface TvServerOptions {
   /** Six-digit PIN for the short address; without it only the full link works. */
   pin?: string
   snapshot: () => TvSnapshot
+  /** Which client addresses may connect; default isHomeAddress (tests override). */
+  allowAddress?: (addr: string | undefined) => boolean
   /** Spoken-notice clips by id (TvFeed.speech.get). */
   audio?: (id: string) => Buffer | null
   log?: (s: string) => void
@@ -1030,6 +1032,24 @@ const SECURITY_HEADERS = {
   'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 }
 
+/**
+ * The screen is for the home network only: loopback, private (RFC 1918),
+ * link-local and IPv6 unique-local addresses. A computer on public Wi-Fi
+ * (café, hotel) never shows the screen or the PIN page to strangers.
+ */
+export function isHomeAddress(addr: string | undefined): boolean {
+  if (!addr) return false
+  let a = addr.toLowerCase()
+  if (a.startsWith('::ffff:')) a = a.slice(7)
+  if (a === '::1') return true
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(a)
+  if (v4) {
+    const [x, y] = [Number(v4[1]), Number(v4[2])]
+    return x === 127 || x === 10 || (x === 172 && y >= 16 && y <= 31) || (x === 192 && y === 168) || (x === 169 && y === 254)
+  }
+  return /^f[cd][0-9a-f]{2}:/.test(a) || /^fe[89ab][0-9a-f]:/.test(a)
+}
+
 const PIN_MAX_FAILS = 5
 const PIN_WINDOW_MS = 10 * 60_000
 
@@ -1039,6 +1059,10 @@ export function tvHandler(opts: Omit<TvServerOptions, 'port' | 'host'>): http.Re
     res.writeHead(code, { ...SECURITY_HEADERS, 'Content-Type': 'text/html; charset=utf-8' }); res.end(head ? undefined : body)
   }
   return (req, res) => {
+    if (!(opts.allowAddress ?? isHomeAddress)(req.socket.remoteAddress)) {
+      opts.log?.(`tv: refused a request from outside the home network (${req.socket.remoteAddress})`)
+      res.writeHead(403, SECURITY_HEADERS); res.end(); return
+    }
     const url = new URL(req.url ?? '/', 'http://tv.local')
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405, { ...SECURITY_HEADERS, Allow: 'GET' }); res.end(); return
