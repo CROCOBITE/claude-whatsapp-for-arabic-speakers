@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.24.1] — 24 Dec 2026
+
 ### From the CR-15 setup report (24 Dec)
 - **Instant replies:** at most one pending per chat. Each now expires after 10 minutes, so a late 👍 cannot send a stale "on it". None is proposed for a burst that is only a link, dots or question marks.
 - **Panel:** a real **Stop / Start** button (asks before stopping); the status shows «مُتَوَقِّفٌ» whenever the assistant is not running.
