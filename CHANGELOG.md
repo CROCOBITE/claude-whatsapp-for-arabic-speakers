@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Easy update, phone QR, phone controls (CR-10, CR-11, CR-12)
+
+- **Update from the panel (CR-10):** the panel shows the installed version and commit (from `build.json`, written by the build) and, when the `windows-preview` release holds a different build, an **Update available** card. Two clicks download the installer from this repository's release only (GitHub hosts, https), check its SHA-256 against the release's `latest.json`, and run it with a progress window (`/SILENT`, never hidden). The panel then stops the assistant and exits; the installer closes anything still holding its files (`CloseApplicationsFilter` now includes `.node` addons) and starts the new version. A development copy (no `build.json`) is never updated. The workflow now publishes `latest.json` and a `.sha256` beside the installer, still only when run with **publish**.
+- **QR for the phone (CR-11):** the panel's screen section shows a QR code of the screen link, made on the PC with the `qrcode` package and served on 127.0.0.1 only, plus a **Copy link** button. The short address and PIN stay for TVs.
+- **Phone controls (CR-12):** a full-width «اِضْغَطْ هُنَا لِتَشْغِيلِ الصَّوْتِ» button (64 px) that plays a short test chime on the first tap, which also unlocks sound on iOS Safari; an always-visible sound on/off switch that shows its state and is remembered on the device; and a red **connection lost** bar with a **Try again** button.
+- **Phone layout in both orientations:** a phone held sideways now gets a two-column flowing layout instead of the shrunken TV board, and the "turn the phone sideways" hint is gone. TVs, computers and tablets keep the 1920×1080 board.
+
 ### Groups, status posts, scrolling, a mind map and a phone layout (CR-09)
 
 - **Fixed: new group messages were not saved.** In assistant mode, messages from groups that are not configured are now archived and shown on the TV, for reading only: no agent, digest, urgent alert, model call or typing indicator. Configured groups keep their own rules, and other modes still drop unknown groups.

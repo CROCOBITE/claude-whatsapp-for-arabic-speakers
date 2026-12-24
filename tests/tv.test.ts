@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
 import fs from 'node:fs'
-import { TvFeed, maskLabel, tvPage, tvHandler, tokenOk, newTvToken, reasonLabels, newTvPin, cookieToken, pinPage, speechScript, TvSpeech } from '../tv.ts'
+import { TvFeed, maskLabel, tvPage, tvHandler, tokenOk, newTvToken, reasonLabels, newTvPin, cookieToken, pinPage, speechScript, TvSpeech, TEST_TONE_WAV } from '../tv.ts'
 import { parseAssistantOwnerCommand, passiveKind } from '../assistant.ts'
 
 function clock(start = Date.UTC(2026, 11, 20, 8, 0)) {
@@ -310,6 +310,35 @@ test('passive messages: status posts always, unconfigured groups only in assista
 test('phone layout: no fixed stage, readable sizes, and the PIN pad fits a narrow screen', () => {
   const html = tvPage()
   assert.match(html, /\.phone #stage\{position:static;width:auto;height:auto/)
-  assert.match(html, /innerWidth < 900/)
+  assert.match(html, /Math\.min\(w, h\) < 600/, 'a phone lying down still gets the phone layout')
+  assert.match(html, /\.land main\{flex-direction:row/, 'two columns in landscape')
+  assert.match(html, /orientationchange/)
   assert.match(pinPage(), /orientation:portrait/)
+})
+
+test('phone controls: a big sound button, a sound switch and a retry button', () => {
+  const html = tvPage()
+  assert.match(html, /<button id="snd" type="button">🔊 اِضْغَطْ هُنَا لِتَشْغِيلِ الصَّوْتِ<\/button>/)
+  assert.match(html, /#snd\{position:fixed;[^}]*min-height:64px/, 'full width, at least 48 px high')
+  assert.match(html, /<button id="sw" type="button" aria-pressed="true">/)
+  assert.match(html, /الصَّوْتُ: مُطْفَأٌ/)
+  assert.match(html, /<button id="retry" type="button">أَعِدِ المُحَاوَلَةَ<\/button>/)
+  assert.match(html, /au\.src = 'beep\.wav\?k='/, 'the first tap plays the test tone on the same audio element')
+  assert.match(html, /localStorage\.setItem\('salma-muted'/)
+})
+
+test('test tone: a short valid WAV, served only with the key', async () => {
+  assert.equal(TEST_TONE_WAV.toString('ascii', 0, 4), 'RIFF')
+  assert.equal(TEST_TONE_WAV.toString('ascii', 8, 12), 'WAVE')
+  assert.equal(TEST_TONE_WAV.readUInt32LE(24), 22050)
+  assert.ok(TEST_TONE_WAV.length > 15000 && TEST_TONE_WAV.length < 30000)
+  const token = 'b'.repeat(32)
+  const h = tvHandler({ token, feed: new TvFeed() } as any)
+  const call = (u: string) => new Promise<{ status: number; type: string }>((ok) => {
+    const res: any = { writeHead(c: number, hd: any) { this.c = c; this.t = hd['Content-Type'] }, end() { ok({ status: this.c, type: this.t }) } }
+    h({ url: u, method: 'GET', headers: {}, socket: { remoteAddress: '127.0.0.1' } } as any, res)
+  })
+  assert.equal((await call('/tv/beep.wav')).status, 403)
+  const r = await call(`/tv/beep.wav?k=${token}`)
+  assert.equal(r.status, 200); assert.equal(r.type, 'audio/wav')
 })
