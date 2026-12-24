@@ -253,6 +253,17 @@ test('gateway: cross-site posts and other methods are refused; headers are stric
   } finally { h.server.close() }
 })
 
+test('gateway: check sends browser pages to /login, keeps 401 for the feed and for scripts', async () => {
+  const h = await harness()
+  try {
+    await setUp(h); h.clear()
+    const page = await h.call('GET', '/auth/check', undefined, { Accept: 'text/html,application/xhtml+xml', 'X-Forwarded-Uri': '/tv/' })
+    assert.equal(page.status, 302); assert.equal(page.headers.get('location'), '/login')
+    assert.equal((await h.call('GET', '/auth/check', undefined, { Accept: 'text/html', 'X-Forwarded-Uri': '/tv/ext/tasks' })).status, 401)
+    assert.equal((await h.call('GET', '/auth/check', undefined, { Accept: 'application/json', 'X-Forwarded-Uri': '/tv/state' })).status, 401)
+  } finally { h.server.close() }
+})
+
 test('gateway: revoking every extension key closes them at once', async () => {
   const h = await harness()
   try {

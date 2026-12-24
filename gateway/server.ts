@@ -129,6 +129,10 @@ export function gatewayHandler(o: GatewayOptions): http.RequestListener {
           }
           lock.fail(); audit('device key refused')
         }
+        // A page in a browser goes to the sign-in page (Caddy copies this
+        // answer to the browser); the extension's feed keeps a plain 401.
+        const fwd = String(req.headers['x-forwarded-uri'] ?? '')
+        if (!auth && !fwd.startsWith('/tv/ext/') && /text\/html/.test(String(req.headers.accept ?? ''))) return send(res, 302, 'text/plain', '', { Location: '/login' })
         return send(res, 401, 'text/plain', '')
       }
 

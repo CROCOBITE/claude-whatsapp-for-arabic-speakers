@@ -2,6 +2,34 @@
 
 ## [Unreleased]
 
+### B5 doorway, ready for the VPS (WBS 5.2, 5.3, 5.5)
+
+- **`deploy/vps/setup.sh`** sets up Ubuntu 24.04, is safe to run again, and holds no messages:
+  - automatic security updates;
+  - keys-only SSH with no root login, applied only when the admin's key is present, so it cannot lock anyone out;
+  - a firewall open only on 22, 80, 443 and 51820/udp;
+  - fail2ban;
+  - WireGuard at 10.66.0.1, with no forwarding;
+  - Node 22 and the sign-in gate as a locked-down systemd service;
+  - Caddy with automatic HTTPS.
+- **`deploy/vps/Caddyfile`:**
+  - the sign-in pages go to the gate, and everything else must pass `forward_auth` first;
+  - traffic then goes through the tunnel to the PC, with the screen key added, and the cookie and `Authorization` headers removed;
+  - an offline page «سَلْمَى فِي البَيْتِ لَا تُجِيبُ» shows when the PC is off.
+- **`deploy/vps/add-pc.sh`** adds the PC's tunnel key.
+- **`deploy/pc/salma-tunnel.ps1`** sets up the Windows side:
+  - it makes the PC's key in an admin-only folder;
+  - only 10.66.0.1 goes through the tunnel, with keepalive;
+  - it installs the tunnel as a Windows service;
+  - it adds one firewall rule: 8787 from 10.66.0.1 only.
+- **Gate:** for browser pages, `/auth/check` now answers a redirect to `/login`; the extension's feed and scripts still get 401.
+- Runbook and the G1 checklist are in `deploy/README.md`. The Caddyfile passes `caddy validate`.
+- A local rehearsal with real Caddy, the gate and the screen server passed every check:
+  - not signed in → `/login`;
+  - the extension key reaches the feed and nothing else;
+  - the screen key is added on the way to the PC;
+  - with the PC off, the offline page shows (502).
+
 ### Salma for Chrome, at work (B6, CR-16)
 
 - **`extension/` (Manifest V3):** an Arabic side panel that shows the open tasks, their cards and the replies Salma prepared at home, read through the B5 doorway with a device key.

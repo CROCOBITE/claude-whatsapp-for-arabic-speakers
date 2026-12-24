@@ -48,9 +48,9 @@ Home PC — Salma panel, screen and archive (127.0.0.1 and the tunnel only)
 | 5.0 | Charter and approval (CR-13), gate G0 | — | ✅ 23 Dec |
 | 5.1 | ⏳ quote requested by the owner 23 Dec · LDC quote and purchase (Ubuntu 24.04 LTS, 1 vCPU, 1–2 GB RAM, public IPv4); DNS A record at Hostinger | 7 (vendor wait) | 24–30 Dec |
 | 5.4 | ✅ code and tests 23 Dec ([gateway/](../../gateway/README.md)) · Sign-in: WebAuthn passkey (Face ID), password (scrypt, built into Node: no native addon on the VPS; OWASP-accepted), 10 recovery codes, 12-hour sessions, lockout after 5 failures. Built and tested without the server | 10 (float) | 24 Dec – 2 Jan |
-| 5.2 | Harden: SSH keys only, no root login, firewall (443 and WireGuard only), automatic security updates, fail2ban | 2 | 31 Dec – 1 Jan |
-| 5.3 | WireGuard tunnel PC → VPS; Caddy with automatic HTTPS; HSTS | 4 | 2–5 Jan |
-| 5.5 | Screen and archive through the tunnel, read-only; "PC is off" page | 4 | 6–9 Jan |
+| 5.2 | ✅ script ready 24 Dec ([deploy/](../../deploy/README.md)), runs when the VPS arrives · Harden: SSH keys only, no root login, firewall (443 and WireGuard only), automatic security updates, fail2ban | 2 | 31 Dec – 1 Jan |
+| 5.3 | ✅ scripts ready 24 Dec (VPS + PC), Caddyfile checked with Caddy and rehearsed locally · WireGuard tunnel PC → VPS; Caddy with automatic HTTPS; HSTS | 4 | 2–5 Jan |
+| 5.5 | ✅ routing and «PC is off» page ready 24 Dec · Screen and archive through the tunnel, read-only; "PC is off" page | 4 | 6–9 Jan |
 | 5.6 | Security tests: OWASP ASVS L2 checklist, TLS scan (A+), port scan, CodeQL, a short manual penetration test | 4 | 10–13 Jan, gate G1 |
 | 5.7 | Owner acceptance on the iPhone outside the house (after B0 sign-off) | 2 | 16–17 Jan |
 | M | **B5 go-live** | — | **18 Jan 2027** |

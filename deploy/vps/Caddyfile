@@ -1,0 +1,42 @@
+# B5: Salma's encrypted doorway. Automatic HTTPS (Let's Encrypt).
+# Sign-in pages go to the gate on 127.0.0.1:9080. Everything else is asked
+# of the gate first (forward_auth), then passed through the tunnel to the
+# home PC (10.66.0.2:8787), with the screen key added here.
+whatsupsalma.crocobite.com {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+
+	@gate path /login /setup /setup/* /auth/* /account /account/* /static/*
+	handle @gate {
+		reverse_proxy 127.0.0.1:9080
+	}
+
+	handle {
+		forward_auth 127.0.0.1:9080 {
+			uri /auth/check
+		}
+		reverse_proxy 10.66.0.2:8787 {
+			header_up X-Salma-Tv-Key {env.SALMA_TV_KEY}
+			header_up -Authorization
+			header_up -Cookie
+			transport http {
+				dial_timeout 4s
+			}
+		}
+	}
+
+	# The home PC is off or the tunnel is down.
+	handle_errors {
+		@down expression `{err.status_code} in [502, 503, 504]`
+		handle @down {
+			root * /srv/salma
+			rewrite * /offline.html
+			file_server
+		}
+	}
+}
