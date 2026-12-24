@@ -8,6 +8,7 @@ Instructions that Claude Code wrote for Cowork, which runs on the owner's home P
 | [2026-12-22-device-test-2.md](2026-12-22-device-test-2.md) | Second device test |
 | [2026-12-24-cr15-use-case-export.md](2026-12-24-cr15-use-case-export.md) | Export one day of task messages, **anonymized**, kept on the PC |
 | [2026-12-24-cr15-setup.md](2026-12-24-cr15-setup.md) | Install the CR-15 build and set up the task clarifier |
+| [2026-12-24-update-1.24.1-check.md](2026-12-24-update-1.24.1-check.md) | After the clock fix: update to 1.24.1, check Stop/Start, instant replies, network, archive |
 | [2026-12-24-chrome-extension-install.md](2026-12-24-chrome-extension-install.md) | Install «Salma for Chrome» in developer mode and check that it opens (B6) |
 
 Tools: [../../windows/tools/salma-check.ps1](../../windows/tools/salma-check.ps1) is a read-only diagnostic for the PC. It checks the build, Node, the panel, the LAN IP, the network profile, ports, firewall rules and ffmpeg, and prints masked logs.
