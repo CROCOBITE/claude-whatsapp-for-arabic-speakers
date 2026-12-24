@@ -9,6 +9,8 @@ Salma is a personal assistant that runs on **your own PC**, linked to **your own
 
 ---
 
+**Starting a new session?** Read [pm/NEXT-SESSION.md](pm/NEXT-SESSION.md) first.
+
 ## 1. Status update · تَقْرِيرُ الحَالَةِ (24 Dec 2026)
 
 ### Baselines · الخُطُوطُ المَرْجِعِيَّةُ

@@ -501,11 +501,17 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     <button type="button" data-v="groups">المَجْمُوعَاتُ<b id="ng"></b></button>
     <button type="button" data-v="status">الحَالَاتُ<b id="ns"></b></button>
     <button type="button" data-v="map">الخَرِيطَةُ الذِّهْنِيَّةُ</button>
+    <button type="button" data-v="tasks">📋 المَهَامُّ</button>
     <button type="button" data-v="arch">🔒 الأَرْشِيفُ</button>
   </nav>
   <section id="groups" class="pane glass" aria-label="رسائل المجموعات"><h2>رَسَائِلُ المَجْمُوعَاتِ — لِلاطِّلَاعِ فَقَطْ</h2><div id="glist" class="scr" tabindex="0"></div></section>
   <section id="status" class="pane glass" aria-label="الحالات"><h2>الحَالَاتُ — لِلاطِّلَاعِ فَقَطْ</h2><div id="stlist" class="scr" tabindex="0"></div></section>
   <section id="map" class="pane glass" aria-label="خريطة ذهنية لما يحدث اليوم"></section>
+  <section id="tasks" class="pane glass" aria-label="المهام">
+    <h2>المَهَامُّ وَالرُّدُودُ الجَاهِزَةُ — انْسَخِ الرَّدَّ وَأَرْسِلْهُ أَنْتَ</h2>
+    <p id="tmsg" class="none" style="padding:6px 0"></p>
+    <div id="tlist" class="scr" tabindex="0"></div>
+  </section>
   <section id="arch" class="pane glass" aria-label="الأرشيف">
     <h2 id="ah">الأَرْشِيفُ — آخِرُ ٧ أَيَّامٍ، لِلاطِّلَاعِ فَقَطْ</h2>
     <div id="alock" class="lockbox">
@@ -698,7 +704,7 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     body.appendChild(el('div', 'mx', m.text));
     row.appendChild(body); box.appendChild(row);
   }
-  var VIEWS = ['now', 'groups', 'status', 'map', 'arch'], view = 'now', last = null, seen = -1;
+  var VIEWS = ['now', 'groups', 'status', 'map', 'tasks', 'arch'], view = 'now', last = null, seen = -1;
   function show(v) {
     if (view === 'arch' && v !== 'arch') archLock('');
     view = v;
@@ -706,6 +712,53 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     var bs = $('nav').getElementsByTagName('button');
     for (var j = 0; j < bs.length; j++) bs[j].className = bs[j].getAttribute('data-v') === v ? 'on' : '';
     if (v === 'map' && last) drawMap(last);
+    if (v === 'tasks') loadTasks();
+  }
+  // B6 without the Web Store: the same tasks feed as the Chrome extension.
+  // Copy a reply and paste it in WhatsApp Web yourself; nothing is sent here.
+  function copyText(ta, btn) {
+    ta.focus(); ta.select();
+    var ok = false;
+    try { if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(ta.value); ok = true; } } catch (e) {}
+    if (!ok) { try { ok = document.execCommand('copy'); } catch (e2) {} }
+    btn.textContent = ok ? 'نُسِخَ ✓' : 'حُدِّدَ النَّصُّ: انْسَخْهُ';
+  }
+  function taskCard(box, head, sub, lines, reply) {
+    var c = el('div', 'msg'), b = el('div', 'mb');
+    b.appendChild(el('div', 'mh', head)); if (sub) b.appendChild(el('div', 'ms', sub));
+    for (var i = 0; i < lines.length; i++) b.appendChild(el('div', 'mx', lines[i]));
+    if (reply) {
+      var ta = el('textarea'); ta.value = reply; ta.rows = 5; ta.setAttribute('dir', 'rtl');
+      ta.style.cssText = 'width:100%;box-sizing:border-box;margin-top:8px;background:#0d1117;color:#f1f5f9;border:1px solid rgba(212,175,55,.4);border-radius:10px;padding:8px;font:inherit';
+      var btn = el('button', '', 'انْسَخِ الرَّدَّ'); btn.type = 'button';
+      btn.style.cssText = 'margin-top:6px;min-height:44px;padding:4px 18px;border:0;border-radius:10px;background:#d4af37;color:#06080c;font-weight:700;cursor:pointer';
+      btn.onclick = function () { copyText(ta, btn); };
+      b.appendChild(ta); b.appendChild(btn);
+    }
+    c.appendChild(b); box.appendChild(c);
+  }
+  function loadTasks() {
+    var x = new XMLHttpRequest();
+    x.open('GET', 'ext/tasks?k=' + encodeURIComponent(key) + '&_=' + Date.now(), true);
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      var box = $('tlist'); clear(box); $('tmsg').textContent = '';
+      if (x.status === 404) { $('tmsg').textContent = 'مُوَضِّحُ المَهَامِّ غَيْرُ مُشْتَغِلٍ.'; return; }
+      if (x.status === 403) { $('tmsg').textContent = 'وَضْعُ الخُصُوصِيَّةِ مُشْتَغِلٌ.'; return; }
+      if (x.status !== 200) { $('tmsg').textContent = 'تَعَذَّرَ جَلْبُ المَهَامِّ.'; return; }
+      var f = {}; try { f = JSON.parse(x.responseText); } catch (e) {}
+      var acks = f.acks || [], tasks = f.tasks || [], i, j;
+      for (i = 0; i < acks.length; i++) taskCard(box, '⚡ رَدٌّ سَرِيعٌ', (acks[i].chat.names[0] || ''), [], acks[i].text);
+      for (i = 0; i < tasks.length; i++) {
+        var t = tasks[i], lines = [];
+        for (j = 0; j < t.fields.length; j++) lines.push(t.fields[j].label + ': ' + t.fields[j].value);
+        if (t.missing.length) lines.push('❓ يَنْقُصُ: ' + t.missing.join('، '));
+        if (t.status === 'confirming') lines.push('⏳ يَنْتَظِرُ تَأْكِيدَهُ');
+        taskCard(box, '📋 ' + (t.title || 'مُهِمَّةٌ'), (t.from ? t.from + ' · ' : '') + (t.chat.names[0] || ''), lines, t.reply ? t.reply.text : '');
+      }
+      if (!box.firstChild) box.appendChild(el('div', 'none', 'لَا مَهَامَّ مَفْتُوحَةً الآنَ ✨'));
+    };
+    x.send();
   }
   // Remote control and keyboard: left/right change the section, up/down scroll.
   function mainList() { return view === 'groups' ? $('glist') : view === 'status' ? $('stlist') : view === 'now' ? $('ilist') : null; }

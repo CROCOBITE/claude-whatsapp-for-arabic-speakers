@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### The tasks tab on the screen (B6 without the Web Store)
+- **«📋 المَهَامُّ»** on the TV, phone and `whatsupsalma` screen shows the open tasks, what each lacks, and the prepared replies, each with a copy button. It reads the same feed as the Chrome extension and sends nothing; you paste the reply into WhatsApp Web yourself.
+
 ## [1.24.1] — 24 Dec 2026
 
 ### From the CR-15 setup report (24 Dec)
