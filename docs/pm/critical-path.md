@@ -31,7 +31,7 @@ gantt
   Owner acceptance outside the house (after B0 sign-off) :crit, Q7, 2027-01-16, 2d
   B5 go-live :crit, milestone, M3, 2027-01-18, 0d
   section B6 · Chrome extension at work
-  B6 approved (CR-16) - Chrome extension instead of TV and phone at work :done, crit, X0, 2026-12-24, 1d
+  B6 approved (CR-17) - Chrome extension instead of TV and phone at work :done, crit, X0, 2026-12-24, 1d
   Extension code and tests - device key, tasks feed, side panel, fill the box :done, crit, X1, 2026-12-24, 1d
   Developer-mode test on the work PC with WhatsApp Web (owner) :X2, 2026-12-27, 3d
   Web Store - developer account, listing, privacy page, review (days) :X3, 2026-12-27, 14d
@@ -63,7 +63,7 @@ gantt
 | Q6 | Security tests (gate G1) | اخْتِبَارَاتُ الأَمَانِ | 10 Jan – 13 Jan | ⏳ planned | ● |
 | Q7 | Owner acceptance outside the house (after B0 sign-off) | قَبُولُ المَالِكِ خَارِجَ البَيْتِ | 16 Jan – 17 Jan | ⏳ planned | ● |
 | M3 | B5 go-live | تَشْغِيلُ الخَطِّ ٥ | 18 Jan | ⏳ planned | ● |
-| X0 | B6 approved (CR-16): Chrome extension instead of TV and phone at work | اعْتِمَادُ الخَطِّ ٦: إِضَافَةُ كُرُومْ | 24 Dec | ✅ done | ● |
+| X0 | B6 approved (CR-17): Chrome extension instead of TV and phone at work | اعْتِمَادُ الخَطِّ ٦: إِضَافَةُ كُرُومْ | 24 Dec | ✅ done | ● |
 | X1 | Extension code and tests: device key, tasks feed, side panel, fill the box | كُودُ الإِضَافَةِ وَاخْتِبَارَاتُهَا | 24 Dec | ✅ done | ● |
 | X2 | Developer-mode test on the work PC with WhatsApp Web (owner) | تَجْرِبَتُهَا عَلَى حَاسُوبِ العَمَلِ | 27 Dec – 29 Dec | ⏳ planned |  |
 | X3 | Web Store: developer account, listing, privacy page, review (days) | مَتْجَرُ كُرُومْ وَالمُرَاجَعَةُ | 27 Dec – 09 Jan | ⏳ planned |  |
@@ -71,6 +71,6 @@ gantt
 | X5 | Owner acceptance at work (after B0 sign-off) | قَبُولُ المَالِكِ فِي العَمَلِ | 16 Jan – 17 Jan | ⏳ planned | ● |
 | M4 | B6 go-live | تَشْغِيلُ الخَطِّ ٦ | 18 Jan | ⏳ planned | ● |
 
-**Why this is the critical path:** every B0 task after the first device test waits for the one before it, and the 15 Jan sign-off waits for owner acceptance on the real TV and iPhone. B5 runs in parallel (owner's decision, 23 Dec). Its own critical path is the server: quote and purchase → hardening → tunnel → screen through the tunnel → security tests. The sign-in work (Q4) needs no server and has float. Owner acceptance of B5 is placed after B0 sign-off, so the two acceptance tests do not compete for the owner's time. B6 (the Chrome extension, CR-16, 24 Dec) is coded already; going live needs the B5 tunnel (Q5), so it shares B5's critical path. The Web Store review and the developer-mode test run beside it with float.
+**Why this is the critical path:** every B0 task after the first device test waits for the one before it, and the 15 Jan sign-off waits for owner acceptance on the real TV and iPhone. B5 runs in parallel (owner's decision, 23 Dec). Its own critical path is the server: quote and purchase → hardening → tunnel → screen through the tunnel → security tests. The sign-in work (Q4) needs no server and has float. Owner acceptance of B5 is placed after B0 sign-off, so the two acceptance tests do not compete for the owner's time. B6 (the Chrome extension, CR-17, 24 Dec) is coded already; going live needs the B5 tunnel (Q5), so it shares B5's critical path. The Web Store review and the developer-mode test run beside it with float.
 
 **لِمَاذَا هَذَا هُوَ المَسَارُ الحَرِجُ:** كُلُّ مُهِمَّةٍ بَعْدَ أَوَّلِ تَجْرِبَةٍ تَنْتَظِرُ الَّتِي قَبْلَهَا، وَإِقْفَالُ الخَطِّ «صِفْر» فِي ١٥ يَنَايِرَ يَنْتَظِرُ قَبُولَكَ عَلَى التِّلْفَازِ وَالآيْفُونِ. وَالخَطُّ ٥ يَسِيرُ مُوَازِيًا، وَمَسَارُهُ الحَرِجُ هُوَ الخَادِمُ: الشِّرَاءُ ثُمَّ التَّحْصِينُ ثُمَّ النَّفَقُ ثُمَّ الاخْتِبَارُ؛ وَقَبُولُكَ لَهُ بَعْدَ إِقْفَالِ «صِفْر». وَالخَطُّ ٦، أَيْ إِضَافَةُ كُرُومْ، مَكْتُوبٌ الآنَ، وَتَشْغِيلُهُ يَنْتَظِرُ نَفَقَ الخَطِّ ٥، فَمَسَارُهُ الحَرِجُ مَسَارُهُ؛ وَمُرَاجَعَةُ المَتْجَرِ وَتَجْرِبَةُ وَضْعِ المُطَوِّرِ بِجَانِبِهِ لَهُمَا فُسْحَةٌ.
