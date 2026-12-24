@@ -1341,7 +1341,7 @@ async function connectWhatsAppInner() {
     if (delayMs > 0 && jid) {
       const lastTs = lastSendByChatId.get(jid) || 0
       const elapsed = Date.now() - lastTs
-      if (elapsed < delayMs) {
+      if (elapsed >= 0 && elapsed < delayMs) { // negative: the clock moved back
         await new Promise((r) => setTimeout(r, delayMs - elapsed))
       }
       lastSendByChatId.set(jid, Date.now())
@@ -7583,7 +7583,7 @@ async function main() {
   await startClock({
     log: syslog,
     onState: (st) => { try { fs.writeFileSync(CLOCK_FILE, JSON.stringify(st), { mode: 0o600 }) } catch {} },
-    onShift: () => { lastDigestAt = Date.now(); lastSendByChatId.clear() },
+    onShift: () => { lastDigestAt = Date.now() },
   }).catch((err) => syslog(`clock: check failed: ${err}`))
 
   // Try to load Baileys and other heavy deps
