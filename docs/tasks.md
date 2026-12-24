@@ -15,6 +15,7 @@ Add the watched chat to `config.json`. Usually there is one: the head of departm
 }
 ```
 - `contacts` takes a direct chat or a **group**. In a group, only messages from people who assign tasks count, and only when they mention you or mention nobody. Those people come from `from` (a list of JIDs), or from your answer when Salma asks about someone new (below). Leave the group unconfigured in access settings, so that it stays read-only for everything else.
+- In a group, the approved instant reply and the questions go **to the group** (owner's decision, 24 Dec), where the task was written.
 - `ack` (default on) proposes «حاضر يا [لقب] ✅ بشوفها وهرجع لحضرتك حالًا» as soon as a burst starts.
 - `summaryHour` (default 18; -1 turns it off) sends **you** a list of open tasks and what they lack.
 - The task clarifier needs a model, the same `brain` setting and key the assistant already uses.
