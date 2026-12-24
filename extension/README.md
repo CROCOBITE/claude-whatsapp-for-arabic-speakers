@@ -1,4 +1,4 @@
-# Salma for Chrome · إِضَافَةُ سَلْمَى لِكُرُومْ (B6, CR-16)
+# Salma for Chrome · إِضَافَةُ سَلْمَى لِكُرُومْ (B6, CR-17)
 
 At work, where you only have Chrome and WhatsApp Web, this extension takes the place of the TV and the phone screen. It shows your **open tasks** and the **replies Salma prepared** at home: the task card, what is missing, and the questions or the confirmation. One click puts a reply into **WhatsApp Web's message box**. **You read it, edit it, and press Send yourself.**
 

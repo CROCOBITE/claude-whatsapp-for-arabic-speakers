@@ -11,7 +11,7 @@
 | B2 | Meta apps (Instagram…) | تَطْبِيقَاتُ «مِيتَا» | Not started · لَمْ يَبْدَأْ |
 | B3 | Google apps (Gmail, Chat…) | تَطْبِيقَاتُ «جُوجِل» | Not started · لَمْ يَبْدَأْ |
 | B4 | Any channel via API or MCP | أَيُّ قَنَاةٍ بِوَاجِهَةٍ أَوْ مُوَصِّلٍ | Not started · لَمْ يَبْدَأْ |
-| B6 | Salma for Chrome at work (CR-16) | **Approved 24 Dec, in parallel; go-live 18 Jan 2027** · إِضَافَةُ كُرُومْ |
+| B6 | Salma for Chrome at work (CR-17) | **Approved 24 Dec, in parallel; go-live 18 Jan 2027** · إِضَافَةُ كُرُومْ |
 | B5 | Salma on `whatsupsalma.crocobite.com`: secure access from anywhere, data stays on the PC (CR-13, [plan](b5-web-plan.md)) | سَلْمَى عَلَى النِّطَاقِ الفَرْعِيِّ، وَالبَيَانَاتُ عَلَى الحَاسُوبِ | **Approved 23 Dec, in parallel; VPS bought 24 Dec, deploy Sun 27 Dec; go-live 18 Jan 2027** · اعْتُمِدَ مُوَازِيًا لِـ«صِفْر» |
 
 Schedule and critical path: [critical-path.md](critical-path.md) · المَسَارُ الحَرِجُ.
@@ -72,7 +72,7 @@ Schedule and critical path: [critical-path.md](critical-path.md) · المَسَ
 **CR-15 · approved 24 Dec 2026 — task clarifier.** The owner receives tasks from his head of department as many short, unclear messages and has to ask many questions. Salma collects a burst, builds a task card, and proposes one polite message with at most 5 questions. A confirm-back message follows, and there is a one-time polite template proposing how to assign tasks. The first 10 days are training: drafts only, and the owner's edits become examples. Automatic sending follows only after 10 days, 10 approvals and an explicit command, with a daily cap and quiet hours. Reaching it from work goes through B5 (Chrome only; the company PC allows no installs). Risks: a wrong or impolite message to his manager, mitigated by training, the per-day cap and the off command; company policy on work messages, which the owner checks. The use case comes from the owner's PC through Cowork, anonymized, and never enters this public repository.
 طَلَبُ التَّغْيِيرِ CR-15: مُوَضِّحُ المَهَامِّ لِرَسَائِلِ رَئِيسِ القِسْمِ: بِطَاقَةُ مُهِمَّةٍ، وَأَسْئِلَةٌ فِي رِسَالَةٍ وَاحِدَةٍ، وَتَأْكِيدُ الفَهْمِ، وَعَشَرَةُ أَيَّامٍ مِنَ التَّدْرِيبِ قَبْلَ أَيِّ إِرْسَالٍ تِلْقَائِيٍّ.
 
-**CR-16 · approved 24 Dec 2026 — new baseline B6: Salma for Chrome.**
+**CR-17 · approved 24 Dec 2026 — new baseline B6: Salma for Chrome.**
 - At work the owner has only Chrome and WhatsApp Web, and cannot install programs. The extension takes the place of the TV and the phone there: it shows the open tasks and the replies Salma prepared at home (CR-15), through the B5 doorway, and fills WhatsApp Web's message box. The owner presses Send.
 - It runs in parallel, and its own critical path joins B5's at the tunnel (go-live 18 Jan 2027).
 - Security:
@@ -84,7 +84,7 @@ Schedule and critical path: [critical-path.md](critical-path.md) · المَسَ
   - company IT may block developer mode or extensions; checked first, with the Web Store version as the fallback;
   - WhatsApp Web's page changes and breaks the box filling; a copy button is the fallback.
 
-طَلَبُ التَّغْيِيرِ CR-16: خَطٌّ مَرْجِعِيٌّ جَدِيدٌ B6، إِضَافَةُ كُرُومْ تَعْرِضُ المَهَامَّ وَالرُّدُودَ المُعَدَّةَ، وَتَضَعُ الرَّدَّ فِي صُنْدُوقِ WhatsApp Web، وَأَنْتَ تَضْغَطُ «إِرْسَالٌ».
+طَلَبُ التَّغْيِيرِ CR-17: خَطٌّ مَرْجِعِيٌّ جَدِيدٌ B6، إِضَافَةُ كُرُومْ تَعْرِضُ المَهَامَّ وَالرُّدُودَ المُعَدَّةَ، وَتَضَعُ الرَّدَّ فِي صُنْدُوقِ WhatsApp Web، وَأَنْتَ تَضْغَطُ «إِرْسَالٌ».
 
 
 **Decision · 22 Dec 2026 — the brain without paid keys.** For now the brain is Claude Code on the owner's subscription, model Haiku by default; urgent, long or delicate messages are drafted by an Opus helper. Future updates keep this default. Gemini, DeepSeek and a local model (Ollama) stay as they are and are reviewed next week (around 28 Dec 2026). The Azure DevOps connection is never used in this project.

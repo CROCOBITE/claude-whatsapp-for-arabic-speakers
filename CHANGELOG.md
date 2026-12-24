@@ -39,7 +39,7 @@
   - the screen key is added on the way to the PC;
   - with the PC off, the offline page shows (502).
 
-### Salma for Chrome, at work (B6, CR-16)
+### Salma for Chrome, at work (B6, CR-17)
 
 - **`extension/` (Manifest V3):** an Arabic side panel that shows the open tasks, their cards and the replies Salma prepared at home, read through the B5 doorway with a device key.
   - «ضَعْهُ فِي صُنْدُوقِ الرِّسَالَةِ» puts a reply into WhatsApp Web's box, but only if the open chat matches; otherwise it asks first. It never presses Send.
