@@ -63,3 +63,15 @@ test('screen server: /tv/ext/tasks with the B5 header key; privacy and off', asy
     feed = null; assert.equal(await get({ 'X-Salma-Tv-Key': token }), 404)
   } finally { server.close() }
 })
+
+test('publishing: the zip leaves out docs and store images; publish needs a matching tag and secrets', () => {
+  const zip = fs.readFileSync(new URL('../.github/workflows/extension-zip.yml', import.meta.url), 'utf8')
+  const pub = fs.readFileSync(new URL('../.github/workflows/extension-publish.yml', import.meta.url), 'utf8')
+  for (const w of [zip, pub]) assert.match(w, /-x 'store\/\*'/)
+  assert.match(pub, /tags: \['ext-v\*'\]/)
+  assert.match(pub, /does not match manifest version/)
+  assert.match(pub, /environment: chrome-web-store/)
+  assert.match(pub, /::add-mask::\$TOKEN/)
+  assert.match(pub, /BASE="https:\/\/chromewebstore\.googleapis\.com"/); assert.match(pub, /\$BASE\/upload\/v2\/\$ITEM:upload/)
+  assert.ok(!/secrets\.[A-Z_]+ *\}\}.*echo/.test(pub), 'secrets are never echoed')
+})

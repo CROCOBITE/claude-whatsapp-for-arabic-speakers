@@ -219,3 +219,4 @@ The upload has to come from **your own** Chrome Web Store developer account, so 
 2. **New item** → upload the zip.
 3. Copy the texts from `extension/store/listing.md`, add the screenshots and the 440×280 tile, and paste the privacy policy link.
 4. Set visibility to **Unlisted**, then submit for review. The review takes from a few days to a few weeks.
+5. **Automatic updates afterwards:** add five secrets to GitHub once. From then on, every tag `ext-vX.Y.Z` uploads and publishes that version. → [../extension/PUBLISHING.md](../extension/PUBLISHING.md)
