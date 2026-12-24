@@ -24,6 +24,7 @@ import {
   type LockResult,
   describeContactCards,
 } from './lib.js'
+import { startClock } from './clock.js'
 import {
   initDb,
   isDbReady,
@@ -1114,6 +1115,8 @@ const QR_IMAGE_PATH = path.join(CHANNEL_DIR, 'qr.png')
 /** The pairing code issued on the current socket (one per connection). */
 let pairingCodeFor: { sock: unknown; phone: string; code: string } | null = null
 const STATUS_FILE = path.join(CHANNEL_DIR, 'status.json')
+// { offsetMs, checkedAt }: how far the PC clock is from the real time (clock.ts).
+const CLOCK_FILE = path.join(CHANNEL_DIR, 'clock.json')
 
 // Reconnect backoff state — see connection.update handler below.
 let consecutiveFailures = 0
@@ -1338,7 +1341,7 @@ async function connectWhatsAppInner() {
     if (delayMs > 0 && jid) {
       const lastTs = lastSendByChatId.get(jid) || 0
       const elapsed = Date.now() - lastTs
-      if (elapsed < delayMs) {
+      if (elapsed >= 0 && elapsed < delayMs) { // negative: the clock moved back
         await new Promise((r) => setTimeout(r, delayMs - elapsed))
       }
       lastSendByChatId.set(jid, Date.now())
@@ -7653,6 +7656,15 @@ async function main() {
       return deliver(n)
     }
   }
+
+  // A PC clock that is hours wrong breaks quiet hours, the 18:00 summary and
+  // draft expiry: ask trusted servers for the time before anything is stamped.
+  // Waits a few seconds at most, and never stops the start.
+  await startClock({
+    log: syslog,
+    onState: (st) => { try { fs.writeFileSync(CLOCK_FILE, JSON.stringify(st), { mode: 0o600 }) } catch {} },
+    onShift: () => { lastDigestAt = Date.now() },
+  }).catch((err) => syslog(`clock: check failed: ${err}`))
 
   // Try to load Baileys and other heavy deps
   const ready = await loadDeps()
