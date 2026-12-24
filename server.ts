@@ -101,6 +101,7 @@ import {
 import { resolveBrain, makeComplete, decide, relatedQuery, type BrainConfig, type CompleteFn } from './brain.js'
 import { TvFeed, startTvServer, newTvToken, newTvPin, speechScript } from './tv.js'
 import { ArchiveView, ArchiveLock } from './tv-archive.js'
+import { type TasksConfig, type BurstMeta, TaskStore, Bursts, taskSystemPrompt, taskUserPrompt, parseTaskDecision, formatCard, mayAutoSend, autoBlocker, parseTasksCommand, TEMPLATE_MESSAGE, TRAINING_DAYS, localPart, groupTaskMessage, ackText, dailySummary, newPersonQuestion, localHour } from './tasks.js'
 import { render as renderKhataba, replyVoiceOptions, type ReplyVoiceConfig } from './voice-khataba.js'
 import { writeRequestEnvelope } from './envelope.js'
 import { buildChannelMeta } from './channel-meta.js'
@@ -476,6 +477,8 @@ interface PluginConfig {
   // digestHours: summary of non-urgent messages every N hours (default 3, 0 off).
   // fushaCheck: warn on drafts with little tashkeel (default true).
   brain?: BrainConfig
+  /** CR-15: the task clarifier for one watched chat (the head of department). */
+  tasks?: TasksConfig
   ownerName?: string
   // TV screen (work package 6): a read-only page on the home network.
   // {port} turns it on (e.g. 8787); host defaults to 0.0.0.0 so TVs can reach
@@ -2168,6 +2171,7 @@ function keepGroupMessage(msg: any): void {
   const text = passiveText(msg)
   if (text === null) return
   archivePassive(msg, text, 'in')
+  try { routeGroupTask(msg, text) } catch (err) { syslog(`tasks: group message: ${err}`) }
   tvFeed.group({ id: chatId, name: getChatName(chatId) || chatId.split('@')[0], who: msg.pushName ? sanitizeDisplayName(msg.pushName) : senderId.split('@')[0], text })
 }
 
@@ -3180,6 +3184,7 @@ async function sendApprovedDraft(code: string, opts: { mode?: SendMode } = {}): 
     }
     const id = sent?.key?.id ?? messageId
     store.markSent(code, id)
+    try { if (taskStore?.isTaskDraft(code)) taskStore.sent(code, body) } catch {}
     indexMessage({
       id,
       chat_id: draft.chat_id,
@@ -3454,6 +3459,7 @@ function allowStrangerTurn(senderId: string): boolean {
 // ---------------------------------------------------------------------------
 
 async function applyOwnerAssistantCommand(text: string | null, by: string): Promise<boolean> {
+  try { if (await applyTasksCommand(text)) return true } catch (err) { syslog(`tasks: command failed: ${err}`) }
   const cmd = parseAssistantOwnerCommand(text)
   if (!cmd || !draftStore) return false
   const store = requireAssistantStore()
@@ -3561,7 +3567,191 @@ function observeChannelNotification(n: { method: string; params?: { content?: st
     tvFeed.urgent({ name: label, text: content, reasons })
     notifyOwners(formatUrgentAlert(label, content, reasons)).catch(() => {})
   }
+  // CR-15: the head of department's chat goes to the task clarifier, not the
+  // general brain (one consolidated set of questions, not a reply per message).
+  if (isTaskChat(chatId)) {
+    try { requireTaskStore().meet(senderId, label, 'boss') } catch {}
+    taskBursts.add({ chatId, contact: localPart(senderId), label, startedAt: Math.floor(Date.now() / 1000) }, isVoice ? `🎤 ${content}` : content)
+    return
+  }
   if (DAEMON_MODE) enqueueBrain({ chatId, senderId, messageId: meta.message_id, content, label, ruleLevel: level, stranger: meta.stranger === 'true' })
+}
+
+// ---------------------------------------------------------------------------
+// CR-15: task clarifier (tasks.ts)
+// ---------------------------------------------------------------------------
+
+let taskStore: TaskStore | null = null
+function requireTaskStore(): TaskStore {
+  if (taskStore) return taskStore
+  const db = getDbHandle()
+  if (!db) throw new Error('message store unavailable')
+  taskStore = new TaskStore(db)
+  return taskStore
+}
+function isTaskChat(chatId: string): boolean {
+  const list = loadConfig().tasks?.contacts
+  return Array.isArray(list) && list.includes(chatId)
+}
+const taskBursts = new Bursts({
+  quietMs: () => Math.max(1, Math.min(120, Number(loadConfig().tasks?.quietMinutes) || 3)) * 60_000,
+  onStart: (meta) => { void taskAck(meta).catch((err) => syslog(`tasks: ack failed: ${err}`)) },
+  onFlush: (meta, msgs) => { void runTask(meta as TaskMeta, msgs).catch((err) => syslog(`tasks: ${meta.chatId} failed: ${err}`)) },
+})
+type TaskMeta = BurstMeta & { startedAt?: number }
+
+/** Group path (use case 23–24 Dec): only his messages meant for the owner. Returns true when taken. */
+function routeGroupTask(msg: any, text: string): boolean {
+  const chatId = msg.key?.remoteJid
+  if (!chatId || msg.key?.fromMe || !isTaskChat(chatId)) return false
+  const sender = msg.key.participant || ''
+  if (!sender || selfJids().some((j) => localPart(j) === localPart(sender))) return false
+  const store = requireTaskStore()
+  const cfg = loadConfig().tasks ?? {}
+  const name = msg.pushName ? sanitizeDisplayName(msg.pushName) : localPart(sender)
+  const listed = (cfg.from ?? []).some((f) => localPart(f) === localPart(sender))
+  const fresh = store.meet(sender, name, listed ? 'boss' : 'asked')
+  // Ask the owner once about every new person in the chat.
+  if (fresh && !listed) notifyOwners(newPersonQuestion(fresh)).catch(() => {})
+  const from = [...(cfg.from ?? []), ...store.bosses()]
+  if (!groupTaskMessage({ sender, from, mentioned: extractMentions(msg).mentioned, self: selfJids() })) return false
+  taskBursts.add({ chatId, contact: localPart(sender), label: name, startedAt: Math.floor(Number(msg.messageTimestamp) || Date.now() / 1000) } as TaskMeta, text)
+  return true
+}
+
+/** Send now (auto allowed) or propose a draft. Returns the draft code. */
+async function taskSend(chatId: string, contact: string, text: string, note: string): Promise<{ code: string; auto: boolean }> {
+  const cfg = loadConfig()
+  const now = Math.floor(Date.now() / 1000)
+  if (mayAutoSend(requireTaskStore().autoState(contact, now), cfg.tasks ?? {}, now, cfg.tv?.timeZone)) {
+    const draft = requireDraftStore().create({ chat_id: chatId, text, note: 'CR-15 auto', ttlSec: draftTtlSec() })
+    if (requireDraftStore().decide(draft.code, 'approve', 'salma-auto (CR-15)').ok) {
+      await sendApprovedDraft(draft.code)
+      await notifyOwners(`🤖 أَرْسَلَتْ سَلْمَى تِلْقَائِيًّا:\n${text}\n\n${note}\n\nلِلْإِيقَافِ: «مهام توقف»`)
+    }
+    return { code: draft.code, auto: true }
+  }
+  const { draft } = await proposeDraft({ chat_id: chatId, text, note })
+  return { code: draft.code, auto: false }
+}
+
+/** The instant "on it" reply, so he does not have to ask «؟؟؟؟». */
+async function taskAck(meta: BurstMeta): Promise<void> {
+  if (loadConfig().tasks?.ack === false) return
+  const p = requireTaskStore().person(meta.contact)
+  await taskSend(meta.chatId, meta.contact, ackText(p?.title), '⚡ مُوَضِّحُ المَهَامِّ: رَدٌّ فَوْرِيٌّ قَصِيرٌ، وَالأَسْئِلَةُ تَأْتِي بَعْدَ أَنْ يَفْرُغَ مِنَ الكِتَابَةِ.')
+}
+
+async function runTask(meta: TaskMeta, msgs: string[]): Promise<void> {
+  const { chatId, contact, label } = meta
+  const cfg = loadConfig()
+  const r = resolveBrain(cfg.brain)
+  if (!r.ok) { syslog(`tasks: no model (${r.why}); ${msgs.length} message(s) left in the digest`); return }
+  const cacheKey = `${r.provider}|${r.model}|${r.key.slice(-6)}`
+  if (!brainComplete || brainComplete.key !== cacheKey) brainComplete = { key: cacheKey, fn: makeComplete(r.provider, r.model, r.key) }
+  const store = requireTaskStore()
+  const open = store.open(chatId, contact)
+  const person = store.person(contact)
+  // Earlier messages in the chat, to resolve «ده» / «دول».
+  let context: string[] = []
+  try {
+    context = (getMessages({ chat_id: chatId, limit: 25, before_ts: meta.startedAt } as any) as any[])
+      .reverse()
+      .map((m) => `${m.direction === 'out' ? 'OWNER' : (m.push_name ? sanitizeDisplayName(m.push_name) : 'THEM')}: ${String(m.text ?? '')}`)
+  } catch {}
+  let raw = ''
+  try {
+    raw = await brainComplete.fn(taskSystemPrompt(cfg.ownerName), taskUserPrompt({
+      senderLabel: label, messages: msgs, open: open?.card ?? null, examples: store.examples(), context, title: person?.title,
+      today: new Date().toISOString().slice(0, 10),
+    }))
+  } catch (err) { syslog(`tasks: model call failed: ${String(err).slice(0, 160)}`); return }
+  const d = parseTaskDecision(raw)
+  if (d.step === 'none') {
+    if (open?.status === 'confirming') {
+      store.setStatus(open.id, 'confirmed')
+      await notifyOwners(`✅ أَكَّدَ ${label} المُهِمَّةَ:\n${formatCard(open.card)}`)
+    }
+    syslog(`tasks: nothing to ask (${d.reason ?? 'no task'})`)
+    return
+  }
+  const taskId = store.save(chatId, d, open?.id, contact)
+  const st = store.autoState(contact)
+  const now = Math.floor(Date.now() / 1000)
+  const day = st.trainingStart ? Math.min(TRAINING_DAYS, Math.floor((now - st.trainingStart) / 86_400) + 1) : 1
+  const note = `${formatCard(d.card, d.missing)}\n🎓 مُوَضِّحُ المَهَامِّ: ${d.step === 'confirm' ? 'تَأْكِيدُ الفَهْمِ' : 'أَسْئِلَةٌ'} · ${label} · يَوْمُ التَّدْرِيبِ ${day} مِنْ ${TRAINING_DAYS}. عَدِّلْهَا كَمَا تُحِبُّ؛ سَلْمَى تَتَعَلَّمُ مِنْ تَعْدِيلِكَ.`
+  const sent = await taskSend(chatId, contact, d.message, note)
+  store.linkDraft(sent.code, taskId, d.step, d.message, sent.auto)
+}
+
+// End-of-day note to the owner (default 18:00 local), once a day.
+let taskSummaryDay = ''
+setInterval(() => {
+  try {
+    const cfg = loadConfig()
+    const hour = cfg.tasks?.summaryHour ?? 18
+    if (!cfg.tasks?.contacts?.length || hour < 0 || !getDbHandle()) return
+    const now = Math.floor(Date.now() / 1000)
+    const day = new Date().toISOString().slice(0, 10)
+    if (localHour(now, cfg.tv?.timeZone) !== hour || taskSummaryDay === day) return
+    taskSummaryDay = day
+    const text = dailySummary(requireTaskStore().openAll())
+    if (text) notifyOwners(text).catch(() => {})
+  } catch {}
+}, 5 * 60_000).unref()
+
+async function applyTasksCommand(text: string | null): Promise<boolean> {
+  const cmd = parseTasksCommand(text)
+  if (!cmd) return false
+  const store = requireTaskStore()
+  const contacts = loadConfig().tasks?.contacts ?? []
+  const now = Math.floor(Date.now() / 1000)
+  switch (cmd.action) {
+    case 'add_person':
+    case 'ignore_person': {
+      const p = store.setPerson(cmd.n, { status: cmd.action === 'add_person' ? 'boss' : 'ignored' })
+      await notifyOwners(!p ? `ℹ️ لَا أَعْرِفُ الرَّقْمَ ${cmd.n}.` : cmd.action === 'add_person'
+        ? `✅ صَارَ ${p.name} مِمَّنْ يُسْنِدُونَ إِلَيْكَ مَهَامَّ، وَبَدَأَ لَهُ تَدْرِيبٌ ${TRAINING_DAYS} أَيَّامٍ. لِلَقَبِهِ: «مهام لقب ${p.n}: يا باشمهندس»`
+        : `🙈 لَنْ تَعُدَّ سَلْمَى رَسَائِلَ ${p.name} مَهَامَّ.`)
+      return true
+    }
+    case 'title': {
+      const p = store.setPerson(cmd.n, { title: cmd.title })
+      await notifyOwners(p ? `✅ تُخَاطِبُ سَلْمَى ${p.name} بِـ«${cmd.title}».` : `ℹ️ لَا أَعْرِفُ الرَّقْمَ ${cmd.n}.`)
+      return true
+    }
+    case 'status': {
+      const st = store.autoState('', now)
+      const block = autoBlocker(st, now)
+      const people = store.bosses().map((c) => { const p = store.person(c)!; const b = autoBlocker(store.autoState(c, now), now); return `👤 ${p.name}${p.title ? ` (${p.title})` : ''}: ${b ?? 'انْتَهَى التَّدْرِيبُ'}` })
+      const rows = store.list(5).map((t) => `• ${t.card.title || 'مُهِمَّةٌ'} — ${t.status === 'confirmed' ? '✅ مُؤَكَّدَةٌ' : t.status === 'confirming' ? '⏳ تَنْتَظِرُ تَأْكِيدَهُ' : '❓ أَسْئِلَةٌ'}`)
+      await notifyOwners([
+        `📋 مُوَضِّحُ المَهَامِّ: ${contacts.length ? `يُرَاقِبُ ${contacts.length} مُحَادَثَةً` : 'لَا مُحَادَثَةَ مُرَاقَبَةً (tasks.contacts فِي الإِعْدَادَاتِ)'}`,
+        `الإِرْسَالُ التِّلْقَائِيُّ: ${st.autoOn ? 'مُشْتَغِلٌ لِمَنِ انْتَهَى تَدْرِيبُهُ' : 'مُطْفَأٌ'}`,
+        ...people,
+        ...rows,
+      ].join('\n'))
+      return true
+    }
+    case 'template': {
+      if (contacts.length !== 1) { await notifyOwners('ℹ️ حَدِّدْ مُحَادَثَةً وَاحِدَةً فِي tasks.contacts أَوَّلًا.'); return true }
+      await proposeDraft({ chat_id: contacts[0], text: TEMPLATE_MESSAGE, note: '📋 مُوَضِّحُ المَهَامِّ: رِسَالَةُ النَّمُوذَجِ، مَرَّةً وَاحِدَةً. عَدِّلْهَا قَبْلَ المُوَافَقَةِ إِنْ شِئْتَ.' })
+      return true
+    }
+    case 'auto_on': {
+      const people = store.bosses()
+      const blocks = (people.length ? people : ['']).map((c) => autoBlocker(store.autoState(c, now), now)).filter(Boolean)
+      const block = blocks[0] ?? null
+      if (block) { await notifyOwners(`⏳ لَا يُمْكِنُ تَشْغِيلُ الإِرْسَالِ التِّلْقَائِيِّ بَعْدُ: ${block}.`); return true }
+      store.setSetting('auto', 'on')
+      await notifyOwners('🤖 الإِرْسَالُ التِّلْقَائِيُّ يَعْمَلُ لِمُحَادَثَةِ المَهَامِّ وَحْدَهَا. لِلْإِيقَافِ: «مهام توقف»')
+      return true
+    }
+    case 'auto_off':
+      store.setSetting('auto', 'off')
+      await notifyOwners('✋ أُوقِفَ الإِرْسَالُ التِّلْقَائِيُّ: كُلُّ رِسَالَةٍ مُسَوَّدَةٌ تَنْتَظِرُ مُوَافَقَتَكَ.')
+      return true
+  }
 }
 
 // Daemon brain: one message at a time, so a burst cannot fan out into

@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+### Task clarifier for the head of department's chat (CR-15)
+
+- New `tasks.ts`. One watched chat (`tasks.contacts`) is collected until the sender has been quiet for 10 minutes, then turned into a **task card**: what, why, deliverable, format, deadline, priority, inputs, whom to ask, when it is done.
+  - What is missing becomes **one** polite message with at most 5 numbered questions, written in his language.
+  - When the card is complete, a short "I understood that … by …" message asks him to confirm.
+  - His confirmation closes the task, and you are told.
+- **Training first:**
+  - For 10 days every message is a draft you edit or approve, and your edits become examples for the next drafts.
+  - Automatic sending needs 10 days, at least 10 approved drafts, and «مهام تلقائي».
+  - Automatic sending is limited per day, silent in quiet hours, and turned off with «مهام توقف».
+- Commands: «المهام» (status), «مهام نموذج» (a one-time polite template proposing how to assign tasks), «مهام تلقائي», «مهام توقف».
+- **From the owner's use case (23–24 Dec):**
+  - **Team groups:** a group message counts when it comes from someone who assigns tasks and mentions the owner or nobody.
+  - **An instant «حاضر … ✅» reply:** proposed when a burst starts, and the questions follow after 3 quiet minutes, not 10.
+  - **"ده" / "دول" resolved:** the model sees the 25 earlier messages, and asks which item when more than one fits.
+  - **An end-of-day summary to the owner.**
+  - **Training per person:** Salma asks once about each new sender («مهام من N», «مهام تجاهل N», «مهام لقب N: …»).
+- User stories: `docs/pm/cr-15-user-stories.md`. They contain patterns only, never the real chats.
+- Guide: `docs/tasks.md`. Tests use an invented example only.
+
 ### The screen's archive and a refilled inbox (CR-14)
 
 - **The inbox refills after a restart.** When the screen starts, it fills «الرَّسَائِلُ الوَارِدَةُ» and the groups list from the archive: the last 7 days, up to 100 each. A message you have answered is marked as answered, and today's counts come back with them. Older rows show the day name, for example «الاثْنَيْنِ 15:41». Status posts and the `[message received]` stand-in are left out.
