@@ -1,0 +1,21 @@
+name: Chrome extension zip
+on:
+  workflow_dispatch:
+  push:
+    paths: ['extension/**', '.github/workflows/extension-zip.yml']
+permissions:
+  contents: read
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the manifest
+        run: node -e "const m=require('./extension/manifest.json'); if(m.manifest_version!==3) process.exit(1); console.log(m.name, m.version)"
+      - name: Zip
+        run: cd extension && zip -r -X ../salma-extension.zip . -x 'README.md'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: salma-extension
+          path: salma-extension.zip
+          retention-days: 30

@@ -997,7 +997,22 @@ export interface TvServerOptions {
   log?: (s: string) => void
   /** CR-14: the archive tab (last 7 days), behind the archive PIN. */
   archive?: { view: ArchiveView; lock: ArchiveLock; privacy: () => boolean; tz?: string }
+  /** B6: the Chrome extension's read-only feed of open tasks and their prepared replies. */
+  extTasks?: () => ExtFeed | null
 }
+
+export interface ExtTask {
+  id: number
+  /** Names the chat may carry in WhatsApp Web's header (saved name, group subject, push name). */
+  chat: { names: string[]; group: boolean }
+  from: string
+  title: string
+  fields: Array<{ label: string; value: string }>
+  missing: string[]
+  status: 'asking' | 'confirming'
+  reply: { code: string; text: string; step: string } | null
+}
+export interface ExtFeed { tasks: ExtTask[]; acks: Array<{ code: string; text: string; chat: { names: string[]; group: boolean } }>; privacy: boolean; at: string }
 
 const SECURITY_HEADERS = {
   'Cache-Control': 'no-store',
@@ -1020,7 +1035,9 @@ export function tvHandler(opts: Omit<TvServerOptions, 'port' | 'host'>): http.Re
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405, { ...SECURITY_HEADERS, Allow: 'GET' }); res.end(); return
     }
-    const authed = tokenOk(url.searchParams.get('k'), opts.token) || tokenOk(cookieToken(req.headers.cookie), opts.token)
+    // Through B5, Caddy adds the screen key as a header after the sign-in gate.
+    const hk = req.headers['x-salma-tv-key']
+    const authed = tokenOk(url.searchParams.get('k'), opts.token) || tokenOk(cookieToken(req.headers.cookie), opts.token) || (typeof hk === 'string' && tokenOk(hk, opts.token))
     if (!authed) {
       const pin = opts.pin && /^\d{6}$/.test(opts.pin) ? opts.pin : ''
       const now = Date.now()
@@ -1071,6 +1088,12 @@ export function tvHandler(opts: Omit<TvServerOptions, 'port' | 'host'>): http.Re
       res.end(req.method === 'HEAD' ? undefined : mp3); return
     }
     if (url.pathname.startsWith('/tv/archive/')) return archiveRoute(opts, url, res)
+    if (url.pathname === '/tv/ext/tasks') {
+      const feed = opts.extTasks?.() ?? null
+      const code = !feed ? 404 : feed.privacy ? 403 : 200
+      res.writeHead(code, { ...SECURITY_HEADERS, 'Content-Type': 'application/json; charset=utf-8' })
+      res.end(req.method === 'HEAD' ? undefined : JSON.stringify(code === 200 ? feed : { error: code === 403 ? 'privacy' : 'off' })); return
+    }
     if (url.pathname === '/tv/state') {
       let body: string
       try { body = JSON.stringify(opts.snapshot()) } catch (err) {

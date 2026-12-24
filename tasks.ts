@@ -367,6 +367,10 @@ export class TaskStore {
     this.db.prepare(`UPDATE task_people SET training_start = ? WHERE contact = ? AND training_start IS NULL`).run(this.now(), c)
     if (!this.setting(`training_start:${c}`)) this.setSetting(`training_start:${c}`, String(this.now()))
   }
+  /** The newest reply drafted for a task (the extension shows it if still pending). */
+  latestDraft(taskId: number): { code: string; draft: string; step: TaskStep } | null {
+    return (this.db.prepare(`SELECT code, draft, step FROM task_drafts WHERE task_id = ? ORDER BY rowid DESC LIMIT 1`).get(taskId) as any) ?? null
+  }
   isTaskDraft(code: string): boolean { return !!this.db.prepare(`SELECT 1 FROM task_drafts WHERE code = ?`).get(code) }
   /** A task draft went out: keep what the owner really sent, as a training example. */
   sent(code: string, final: string): void {
@@ -429,3 +433,18 @@ export function newPersonQuestion(p: Person): string {
     `• وَكَيْفَ تُخَاطِبُهُ؟ «مهام لقب ${p.n}: يا باشمهندس»`,
   ].join('\n')
 }
+
+/**
+ * B6: the owner sent a reply himself (WhatsApp Web, after the extension
+ * filled the box, maybe edited). Word overlap between the draft and what he
+ * sent tells whether it was that draft. 0..1.
+ */
+export function replyOverlap(draft: string, sent: string): number {
+  const words = (t: string) => new Set(String(t).toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g, '').split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1))
+  const a = words(draft), b = words(sent)
+  if (!a.size || !b.size) return 0
+  let common = 0
+  for (const w of a) if (b.has(w)) common++
+  return common / Math.min(a.size, b.size)
+}
+export const OWNER_SENT_MATCH = 0.5

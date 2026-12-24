@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Salma for Chrome, at work (B6, CR-17)
+
+- **`extension/` (Manifest V3):** an Arabic side panel that shows the open tasks, their cards and the replies Salma prepared at home, read through the B5 doorway with a device key.
+  - «ضَعْهُ فِي صُنْدُوقِ الرِّسَالَةِ» puts a reply into WhatsApp Web's box, but only if the open chat matches; otherwise it asks first. It never presses Send.
+  - A copy button is the fallback.
+- **Permissions:** `sidePanel` and `storage`, plus two hosts: `web.whatsapp.com` and `whatsupsalma.crocobite.com`.
+- **Gateway:** extension device keys (`slm_…`, 90 days, at most 5, stored as hashes, revocable). They pass `/auth/check` for `/tv/ext/*` only.
+- **Home Salma:**
+  - `/tv/ext/tasks`, a read-only feed of open tasks and pending replies, which follows privacy mode.
+  - Caddy adds the screen key header after sign-in.
+  - When the owner sends a reply himself, the matching draft is closed and his text becomes a training example.
+- **Publishing:** a "Chrome extension zip" workflow, a privacy policy (`docs/extension-privacy.md`), and Web Store steps in `extension/README.md`.
+- 5 new tests, plus an end-to-end Playwright run of the real extension against mocks.
 ### A wrong PC clock no longer breaks Salma (CR-16)
 
 - New `clock.ts`. At start, and every 30 minutes, Salma reads the time from WhatsApp, Google and GitHub (the `Date` header of a HEAD request, no personal data). When the PC is off by more than a minute and two servers agree, **she uses the right time** for quiet hours, the end-of-day summary, draft expiry, "today" and the log.
@@ -56,6 +69,16 @@
 - TV screen: sections for now, groups, status and a **mind map** of today; every list scrolls and keeps its place when new messages arrive. Remote or keyboard: left/right changes section, up/down scrolls.
 - The same screen now fits a phone held upright (checked at iPhone 11 size): one column, normal text sizes, sections at the top. Turned sideways it shows the TV view. The PIN pad fits too.
 - Group names are read once per connection, so the archive shows names sooner. Status posts are left out of the brain's related messages.
+### B5 sign-in gate for whatsupsalma.crocobite.com (CR-13, WBS 5.4)
+
+- New `gateway/` package, which runs on the VPS behind Caddy and stores no messages:
+  - **Face ID passkey** sign-in (WebAuthn via `@simplewebauthn/server` 14.1.0, MIT, user verification required).
+  - A fallback that needs the **password and** a one-time **recovery code**.
+  - scrypt password hashes; 5 failures per 15 minutes lock sign-in; 12-hour `__Host-` sessions.
+  - A one-time setup link (`npm run init`, valid 30 minutes); a `forward_auth` check for Caddy; a sign-in log.
+- Arabic pages with no inline script, written in ES5 for older iPhones.
+- 14 tests, including a software passkey for the full flow.
+- The Windows installer leaves `gateway/` out.
 
 ### Message archive and wider brain context (CR-04, CR-05)
 
