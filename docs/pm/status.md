@@ -11,6 +11,12 @@
 | B2 | Meta apps (Instagram…) | تَطْبِيقَاتُ «مِيتَا» | Not started · لَمْ يَبْدَأْ |
 | B3 | Google apps (Gmail, Chat…) | تَطْبِيقَاتُ «جُوجِل» | Not started · لَمْ يَبْدَأْ |
 | B4 | Any channel via API or MCP | أَيُّ قَنَاةٍ بِوَاجِهَةٍ أَوْ مُوَصِّلٍ | Not started · لَمْ يَبْدَأْ |
+| B5 | Salma on `whatsupsalma.crocobite.com`: secure access from anywhere, data stays on the PC (CR-13, [plan](b5-web-plan.md)) | سَلْمَى عَلَى النِّطَاقِ الفَرْعِيِّ، وَالبَيَانَاتُ عَلَى الحَاسُوبِ | **Approved 23 Dec, in parallel with B0; go-live 18 Jan 2027** · اعْتُمِدَ مُوَازِيًا لِـ«صِفْر» |
+
+Schedule and critical path: [critical-path.md](critical-path.md) · المَسَارُ الحَرِجُ.
+
+**CR-13 · approved 23 Dec 2026 — baseline B5, in parallel with B0.** Salma reachable at `whatsupsalma.crocobite.com`: data stays on the home PC; an Egyptian VPS (Link Datacenter) is an encrypted doorway only; Face ID passkey sign-in; read-only first. Gates G0 (open) and G1 (security tests). Go-live 18 Jan 2027. See [b5-web-plan.md](b5-web-plan.md).
+طَلَبُ التَّغْيِيرِ CR-13: خَطٌّ مَرْجِعِيٌّ جَدِيدٌ B5 مُوَازٍ لِـ«صِفْر»: سَلْمَى عَلَى النِّطَاقِ الفَرْعِيِّ، وَالبَيَانَاتُ عَلَى الحَاسُوبِ.
 
 ## Baseline 0 work packages · حُزَمُ الخَطِّ «صِفْر»
 

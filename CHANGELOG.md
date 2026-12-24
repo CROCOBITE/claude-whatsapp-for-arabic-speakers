@@ -49,6 +49,16 @@
 - TV screen: sections for now, groups, status and a **mind map** of today; every list scrolls and keeps its place when new messages arrive. Remote or keyboard: left/right changes section, up/down scrolls.
 - The same screen now fits a phone held upright (checked at iPhone 11 size): one column, normal text sizes, sections at the top. Turned sideways it shows the TV view. The PIN pad fits too.
 - Group names are read once per connection, so the archive shows names sooner. Status posts are left out of the brain's related messages.
+### B5 sign-in gate for whatsupsalma.crocobite.com (CR-13, WBS 5.4)
+
+- New `gateway/` package, which runs on the VPS behind Caddy and stores no messages:
+  - **Face ID passkey** sign-in (WebAuthn via `@simplewebauthn/server` 14.1.0, MIT, user verification required).
+  - A fallback that needs the **password and** a one-time **recovery code**.
+  - scrypt password hashes; 5 failures per 15 minutes lock sign-in; 12-hour `__Host-` sessions.
+  - A one-time setup link (`npm run init`, valid 30 minutes); a `forward_auth` check for Caddy; a sign-in log.
+- Arabic pages with no inline script, written in ES5 for older iPhones.
+- 14 tests, including a software passkey for the full flow.
+- The Windows installer leaves `gateway/` out.
 
 ### Message archive and wider brain context (CR-04, CR-05)
 
