@@ -98,3 +98,12 @@ test('firewall (device test item 6): one narrow rule, plain advice', () => {
   assert.equal(firewallAdvice({ profiles: [{ name: 'Home', category: 'Private' }], rule: true }).level, 'ok')
   assert.ok(FIREWALL_RULE.length > 5)
 })
+
+test('panel Stop and Start (device test 24 Dec, item 3)', () => {
+  const app = fs.readFileSync(path.join(ROOT, 'windows/app.mjs'), 'utf8')
+  const html = fs.readFileSync(path.join(ROOT, 'windows/panel.html'), 'utf8')
+  assert.match(app, /u\.pathname === '\/api\/stop'[\s\S]{0,80}await stopDaemon\(\)/)
+  assert.match(app, /u\.pathname === '\/api\/start'/)
+  assert.match(app, /status: child \?/, 'no child process means "stopped"')
+  assert.match(html, /id="runstop"/); assert.match(html, /\/api\/stop/); assert.match(html, /confirm\(/)
+})

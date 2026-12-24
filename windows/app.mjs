@@ -129,7 +129,7 @@ function state() {
   return {
     configured: configured(),
     running: !!child,
-    status: st.status || (child ? 'starting' : 'stopped'),
+    status: child ? (st.status === 'stopped' ? 'starting' : st.status || 'starting') : 'stopped',
     pairingCode: st.pairingCode || null,
     hasQr: st.status === 'qr_ready' && fs.existsSync(path.join(CH, 'qr.png')),
     tvUrl,
@@ -389,6 +389,16 @@ const server = http.createServer(async (req, res) => {
     await stopDaemon()
     setup(phone, name)
     startDaemon()
+    return send(res, 200, 'application/json', JSON.stringify(state()))
+  }
+  // Device test 24 Dec, item 3: a real Stop (the panel stays open) and Start.
+  if (req.method === 'POST' && u.pathname === '/api/stop') {
+    await stopDaemon()
+    writeJson(path.join(CH, 'status.json'), { ...readJson(path.join(CH, 'status.json'), {}), status: 'stopped' })
+    return send(res, 200, 'application/json', JSON.stringify(state()))
+  }
+  if (req.method === 'POST' && u.pathname === '/api/start') {
+    if (configured()) startDaemon()
     return send(res, 200, 'application/json', JSON.stringify(state()))
   }
   if (req.method === 'POST' && u.pathname === '/api/restart') {

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### From the CR-15 setup report (24 Dec)
+- **Instant replies:** at most one pending per chat. Each now expires after 10 minutes, so a late 👍 cannot send a stale "on it". None is proposed for a burst that is only a link, dots or question marks.
+- **Panel:** a real **Stop / Start** button (asks before stopping); the status shows «مُتَوَقِّفٌ» whenever the assistant is not running.
+
 ## [1.24.0] — 24 Dec 2026
 
 The archive tab, the task clarifier, Salma for Chrome (1.0.0), the B5 sign-in gate and deploy scripts, and the device-test fixes. The full guide is in [docs/handbook.md](docs/handbook.md).

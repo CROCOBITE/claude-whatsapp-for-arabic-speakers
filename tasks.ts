@@ -196,8 +196,20 @@ export const TEMPLATE_MESSAGE = [
 
 export interface BurstMeta { chatId: string; contact: string; label: string }
 
+/**
+ * Device test 24 Dec: an instant reply was proposed even for a link or a few
+ * dots. Worth an "on it" only when the message has words: two or more
+ * letters outside links.
+ */
+export function ackWorthy(text: string): boolean {
+  const t = String(text ?? '').replace(/https?:\/\/\S+|www\.\S+/gi, ' ').replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+  return (t.match(/\p{L}/gu) ?? []).length >= 2
+}
+/** An instant reply that waited this long is stale: it expires, a late 👍 sends nothing. */
+export const ACK_TTL_SEC = 10 * 60
+
 export class Bursts {
-  private map = new Map<string, { msgs: string[]; meta: BurstMeta; timer: ReturnType<typeof setTimeout> | null }>()
+  private map = new Map<string, { msgs: string[]; meta: BurstMeta; timer: ReturnType<typeof setTimeout> | null; started: boolean }>()
   private quietMs: () => number
   private onFlush: (meta: BurstMeta, msgs: string[]) => void
   private onStart?: (meta: BurstMeta) => void
@@ -208,14 +220,14 @@ export class Bursts {
   add(meta: BurstMeta, text: string): void {
     const key = `${meta.chatId}|${meta.contact}`
     let b = this.map.get(key)
-    const first = !b
-    if (!b) { b = { msgs: [], meta, timer: null }; this.map.set(key, b) }
+    if (!b) { b = { msgs: [], meta, timer: null, started: false }; this.map.set(key, b) }
     b.msgs.push(text); b.meta = meta
     if (b.msgs.length > 60) b.msgs.shift()
     if (b.timer) clearTimeout(b.timer)
     b.timer = setTimeout(() => this.flush(key), this.quietMs())
     ;(b.timer as any).unref?.()
-    if (first) this.onStart?.(meta)
+    // One start per burst, at its first message with words in it.
+    if (!b.started && ackWorthy(text)) { b.started = true; this.onStart?.(meta) }
   }
   flush(key: string): void {
     const b = this.map.get(key); if (!b) return
