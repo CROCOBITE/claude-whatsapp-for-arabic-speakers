@@ -28,6 +28,9 @@ To cut the link at any time, press «افْصِلْ كُلَّ الإِضَاف�
 This needs B5 to be live: the VPS, the tunnel, and the screen through the tunnel. Until then the panel says «سَلْمَى فِي البَيْتِ لَا تُجِيبُ».
 
 ## Publish on the Chrome Web Store (the owner's own account)
+
+The full steps, including connecting GitHub so that every new version is published automatically, are in [PUBLISHING.md](PUBLISHING.md).
+
 1. Make a Chrome Web Store developer account. There is a one-time fee, paid by you; the account must be yours.
 2. Upload the zip.
    - **Single purpose:** "Show the user's own assistant's tasks and prepared replies, and fill WhatsApp Web's message box; the user sends."

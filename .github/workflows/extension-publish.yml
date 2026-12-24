@@ -1,0 +1,67 @@
+name: Publish Chrome extension
+# Pushing a tag like ext-v1.0.1 uploads and publishes that version to the
+# Chrome Web Store (API v2). The first version must be uploaded by hand in
+# the Developer Dashboard; see extension/PUBLISHING.md for the five secrets.
+on:
+  push:
+    tags: ['ext-v*']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish after upload (otherwise upload only, as a draft)'
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: chrome-web-store
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: chrome-web-store
+    env:
+      CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+      CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+      REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+      PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+      EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check secrets and version
+        run: |
+          for v in CLIENT_ID CLIENT_SECRET REFRESH_TOKEN PUBLISHER_ID EXTENSION_ID; do
+            [ -n "${!v}" ] || { echo "::error::Secret CWS_$v is missing (see extension/PUBLISHING.md)"; exit 1; }
+          done
+          VERSION=$(node -p "require('./extension/manifest.json').version")
+          echo "manifest version $VERSION"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "ext-v$VERSION" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match manifest version $VERSION"; exit 1
+          fi
+      - name: Zip
+        run: cd extension && zip -r -X ../salma-extension.zip . -x 'README.md' -x 'PUBLISHING.md' -x 'store/*'
+      - name: Access token
+        run: |
+          TOKEN=$(curl -sf https://oauth2.googleapis.com/token \
+            --data-urlencode "client_id=$CLIENT_ID" --data-urlencode "client_secret=$CLIENT_SECRET" \
+            --data-urlencode "refresh_token=$REFRESH_TOKEN" --data-urlencode "grant_type=refresh_token" | jq -r .access_token)
+          [ -n "$TOKEN" ] && [ "$TOKEN" != "null" ] || { echo "::error::Could not get an access token"; exit 1; }
+          echo "::add-mask::$TOKEN"
+          echo "TOKEN=$TOKEN" >> "$GITHUB_ENV"
+      - name: Upload
+        run: |
+          BASE="https://chromewebstore.googleapis.com"
+          ITEM="publishers/$PUBLISHER_ID/items/$EXTENSION_ID"
+          curl -sf -X POST -H "Authorization: Bearer $TOKEN" -T salma-extension.zip "$BASE/upload/v2/$ITEM:upload" | tee upload.json
+          for i in $(seq 1 30); do
+            STATE=$(curl -sf -H "Authorization: Bearer $TOKEN" "$BASE/v2/$ITEM:fetchStatus" | tee status.json | jq -r '.lastAsyncUploadState // empty')
+            echo "upload state: ${STATE:-unknown}"
+            case "$STATE" in SUCCEEDED|'') break ;; FAILED) cat status.json; exit 1 ;; esac
+            sleep 10
+          done
+      - name: Publish
+        if: github.event_name == 'push' || inputs.publish
+        run: |
+          curl -sf -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{}' \
+            "https://chromewebstore.googleapis.com/v2/publishers/$PUBLISHER_ID/items/$EXTENSION_ID:publish" | tee publish.json
+          echo "Submitted for review. Google reviews it before users get the update."
