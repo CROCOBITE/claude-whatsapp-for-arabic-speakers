@@ -16,6 +16,8 @@ test('setup.sh: never locks the owner out, firewall is narrow, bash syntax ok', 
   assert.ok(!/ip_forward|MASQUERADE/.test(s), 'no forwarding: the tunnel reaches the PC only')
   execFileSync('bash', ['-n', new URL('../deploy/vps/setup.sh', import.meta.url).pathname])
   execFileSync('bash', ['-n', new URL('../deploy/vps/add-pc.sh', import.meta.url).pathname])
+  execFileSync('bash', ['-n', new URL('../deploy/vps/check.sh', import.meta.url).pathname])
+  assert.ok(!/(^|\s)(ufw (allow|deny)|systemctl (restart|stop)|rm )/m.test(read('vps/check.sh')), 'the check changes nothing')
 })
 
 test('Caddyfile: gate first, screen key added, browser cookie and extension key removed', () => {

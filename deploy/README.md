@@ -32,7 +32,7 @@ iPhone / work Chrome ──HTTPS──▶ VPS (Caddy ─ gate 127.0.0.1:9080) �
 - Not signed in: the gate sends browser pages to `/login`. The Chrome extension's feed and scripts get a plain 401.
 
 ## Gate G1, security tests (5.6)
-Before the owner uses it outside the house:
+First run `sudo bash deploy/vps/check.sh [extension key]` on the VPS. It checks the listening ports, firewall, SSH, forwarding, HTTPS, HSTS, the redirects, the tunnel handshake, and the extension key's reach. Then check by hand. Before the owner uses it outside the house:
 - the TLS scan (SSL Labs) grades A or A+;
 - a port scan from outside shows only 22, 80, 443 and 51820/udp;
 - `/tv/`, `/tv/state` and `/tv/archive/*` without signing in give 302 or 401;

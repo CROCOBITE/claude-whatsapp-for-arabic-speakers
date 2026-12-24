@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { updateHostOk, updateAvailable, sha256Hex, RELEASE_BASE } from '../windows/app.mjs'
+import { updateHostOk, updateAvailable, sha256Hex, RELEASE_BASE, firewallFixScript, firewallAdvice, FIREWALL_RULE } from '../windows/app.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const C1 = 'a'.repeat(40), C2 = 'b'.repeat(40), SHA = 'c'.repeat(64)
@@ -83,4 +83,18 @@ test('panel server: QR made locally from the screen link; update check without a
     const post = await fetch(base + '/api/update', { method: 'POST' })
     assert.equal(post.status, 403, 'needs the panel header')
   } finally { p.kill() }
+})
+
+test('firewall (device test item 6): one narrow rule, plain advice', () => {
+  const f = firewallFixScript([80, 8787])
+  assert.match(f, /-LocalPort 80,8787/); assert.match(f, /-RemoteAddress LocalSubnet/); assert.match(f, /-Profile Private,Domain/)
+  assert.ok(!/Public|Any/.test(f), 'never the public profile')
+  assert.match(f, new RegExp(`Remove-NetFirewallRule`), 'replaces its own rule, no duplicates')
+  assert.equal(firewallFixScript([80, 99999, -1]).match(/-LocalPort (\S+)/)[1], '80')
+  assert.equal(firewallAdvice(null).level, 'unknown')
+  assert.equal(firewallAdvice({ profiles: [{ name: 'Home', category: 'Public' }], rule: false }).level, 'public')
+  assert.match(firewallAdvice({ profiles: [{ name: 'Home', category: 'Public' }], rule: false }).text, /خَاصَّةً/)
+  assert.equal(firewallAdvice({ profiles: [{ name: 'Home', category: 'Private' }], rule: false }).level, 'norule')
+  assert.equal(firewallAdvice({ profiles: [{ name: 'Home', category: 'Private' }], rule: true }).level, 'ok')
+  assert.ok(FIREWALL_RULE.length > 5)
 })

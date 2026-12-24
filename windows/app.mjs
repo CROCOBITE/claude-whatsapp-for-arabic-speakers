@@ -161,6 +161,36 @@ export function updateAvailable(build, latest) {
   return latest.commit !== build.commit
 }
 export const sha256Hex = (buf) => crypto.createHash('sha256').update(buf).digest('hex')
+
+// Device test 22 Dec, item 6: the TV and the phone could not reach the PC
+// until Windows' firewall allowed it. The panel checks, explains and, with
+// the owner's click and Windows' own "Yes" prompt, adds ONE narrow rule:
+// TCP 80 and 8787, from the home network (LocalSubnet) only, Private/Domain.
+export const FIREWALL_RULE = 'Salma screen (home network)'
+export function firewallFixScript(ports = [80, 8787]) {
+  const p = ports.filter((n) => Number.isInteger(n) && n > 0 && n < 65536).join(',')
+  return `Get-NetFirewallRule -DisplayName '${FIREWALL_RULE}' -ErrorAction SilentlyContinue | Remove-NetFirewallRule; ` +
+    `New-NetFirewallRule -DisplayName '${FIREWALL_RULE}' -Direction Inbound -Protocol TCP -LocalPort ${p} -RemoteAddress LocalSubnet -Profile Private,Domain -Action Allow | Out-Null`
+}
+export const FIREWALL_CHECK = `$p = @(Get-NetConnectionProfile | ForEach-Object { @{ name = $_.Name; category = [string]$_.NetworkCategory } }); ` +
+  `$r = [bool](Get-NetFirewallRule -DisplayName '${FIREWALL_RULE}' -ErrorAction SilentlyContinue); ` +
+  `@{ profiles = $p; rule = $r } | ConvertTo-Json -Compress -Depth 4`
+/** What the panel says, from the check's JSON. */
+export function firewallAdvice(state) {
+  if (!state || !Array.isArray(state.profiles)) return { level: 'unknown', text: 'تَعَذَّرَ فَحْصُ الشَّبَكَةِ.' }
+  const pub = state.profiles.filter((x) => /public/i.test(x.category))
+  if (pub.length) return { level: 'public', text: `شَبَكَتُكَ «${pub[0].name}» مَضْبُوطَةٌ «عَامَّةً»، فَيَمْنَعُ وِينْدُوز التِّلْفَازَ وَالهَاتِفَ. اجْعَلْهَا «خَاصَّةً»: الإِعْدَادَاتُ ← الشَّبَكَةُ وَالإِنْتَرْنِتُ ← Wi-Fi أَوْ Ethernet ← اسْمُ الشَّبَكَةِ ← نَوْعُ الشَّبَكَةِ: خَاصَّةٌ.`, rule: !!state.rule }
+  if (!state.rule) return { level: 'norule', text: 'الشَّبَكَةُ خَاصَّةٌ، لَكِنْ لَا قَاعِدَةَ تَسْمَحُ لِلتِّلْفَازِ وَالهَاتِفِ. اضْغَطِ الزِّرَّ، ثُمَّ «نَعَمْ» فِي نَافِذَةِ وِينْدُوز.', rule: false }
+  return { level: 'ok', text: 'الشَّبَكَةُ خَاصَّةٌ، وَالجِدَارُ يَسْمَحُ لِلتِّلْفَازِ وَالهَاتِفِ فِي البَيْتِ ✓', rule: true }
+}
+function powershell(args, timeoutMs = 10_000) {
+  return new Promise((ok) => {
+    const c = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', ...args], { windowsHide: true })
+    let out = ''
+    c.stdout.on('data', (d) => (out += d)); c.on('error', () => ok(null)); c.on('close', () => ok(out))
+    setTimeout(() => { try { c.kill() } catch {} ; ok(null) }, timeoutMs).unref()
+  })
+}
 async function getFromRelease(name, max) {
   const r = await fetch(RELEASE_BASE + name, { redirect: 'follow', signal: AbortSignal.timeout(120000) })
   if (!updateHostOk(r.url)) throw new Error('unexpected host')
@@ -298,6 +328,20 @@ const server = http.createServer(async (req, res) => {
     let pin = null
     try { pin = fs.readFileSync(path.join(CH, 'archive-pin'), 'utf8').trim() } catch {}
     return send(res, 200, 'application/json', JSON.stringify({ pin: /^\d{6}$/.test(pin || '') ? pin : null }))
+  }
+  if (u.pathname === '/api/firewall' && req.method === 'GET') {
+    if (process.platform !== 'win32') return send(res, 200, 'application/json', JSON.stringify({ supported: false }))
+    const out = await powershell(['-Command', FIREWALL_CHECK])
+    let state = null; try { state = JSON.parse(String(out || '').trim()) } catch {}
+    if (state && state.profiles && !Array.isArray(state.profiles)) state.profiles = [state.profiles]
+    return send(res, 200, 'application/json', JSON.stringify({ supported: true, ...firewallAdvice(state) }))
+  }
+  if (u.pathname === '/api/firewall' && req.method === 'POST') {
+    if (process.platform !== 'win32') return send(res, 200, 'application/json', JSON.stringify({ started: false }))
+    // Windows shows its own "Yes/No" prompt; nothing changes without it.
+    const enc = Buffer.from(firewallFixScript([80, Number(readJson(configFile, {}).tv?.port) || 8787]), 'utf16le').toString('base64')
+    spawn('powershell.exe', ['-NoProfile', '-Command', `Start-Process powershell -Verb RunAs -WindowStyle Hidden -ArgumentList '-NoProfile','-EncodedCommand','${enc}'`], { windowsHide: true, detached: true, stdio: 'ignore' }).unref()
+    return send(res, 200, 'application/json', JSON.stringify({ started: true }))
   }
   if (req.method === 'GET' && u.pathname === '/tv-qr.png') {
     // CR-11: the screen link as a QR for the phone camera, made on this PC.

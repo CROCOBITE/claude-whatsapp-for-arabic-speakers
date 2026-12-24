@@ -156,7 +156,7 @@ export class TvFeed {
   private sentList: TvSent[] = []
   private urgentNow: { name: string; text: string; reasons: string[]; ts: number; until: number } | null = null
   private readingNow: { text: string; until: number } | null = null
-  private groupList: Array<{ name: string; who: string; text: string; ts: number }> = []
+  private groupList: Array<{ id?: string; name: string; who: string; text: string; ts: number }> = []
   private statusList: Array<{ name: string; text: string; ts: number }> = []
   private tally = { people: new Map<string, Tally>(), groups: new Map<string, Tally>(), statuses: new Map<string, Tally>() }
   private counts = { day: '', urgent: 0, answered: 0, today: 0 }
@@ -195,7 +195,7 @@ export class TvFeed {
   group(g: { id: string; name: string; who: string; text: string }): void {
     this.bump()
     this.count('groups', g.id, g.name)
-    this.groupList.unshift({ name: this.clip(g.name), who: this.clip(g.who), text: this.clip(g.text), ts: this.now() })
+    this.groupList.unshift({ id: g.id, name: this.clip(g.name), who: this.clip(g.who), text: this.clip(g.text), ts: this.now() })
     if (this.groupList.length > 100) this.groupList.length = 100
   }
 
@@ -255,6 +255,14 @@ export class TvFeed {
 
   setPrivacy(on: boolean): void { this.privacy = on; this.bump() }
 
+  /** A group's real name arrived later: fix the rows already on the screen. */
+  renameGroup(id: string, name: string): void {
+    const n = this.clip(name); let hit = false
+    for (const g of this.groupList) if (g.id === id && g.name !== n) { g.name = n; hit = true }
+    const t = this.tally.groups.get(id); if (t) { t.name = n; hit = true }
+    if (hit) this.bump()
+  }
+
   /**
    * CR-14: after a restart, refill the inbox and the groups list from the
    * archive (last 7 days, ts in seconds, newest first). Only into empty
@@ -273,7 +281,7 @@ export class TvFeed {
     if (!this.groupList.length) {
       for (const g of r.groups.slice(0, 100)) {
         const ts = g.ts * 1000
-        this.groupList.push({ name: this.clip(g.name), who: this.clip(g.who), text: this.clip(g.text), ts })
+        this.groupList.push({ id: g.chatId, name: this.clip(g.name), who: this.clip(g.who), text: this.clip(g.text), ts })
         if (dayKey(ts, this.opts.tz) === today) this.count('groups', g.chatId, g.name)
       }
     }

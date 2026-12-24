@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Device-test fixes (items 4–6 of the 22 Dec report) and the G1 check
+
+- **Item 4:** messages with nothing in them (reactions, receipts, protocol messages) no longer become «[message received]» rows. Stickers, locations and similar messages are still kept.
+- **Item 5:** a group with no name yet (joined after connecting) is looked up once, at most one lookup a minute. The rows already on the screen and on the mind map get its real name.
+- **Item 6:** the Windows panel checks the network and the firewall.
+  - If the network is "Public", it explains how to make it "Private".
+  - With your click and Windows' own "Yes", it adds **one** rule: TCP 80 and 8787, from the home network (LocalSubnet) only, Private/Domain profiles only.
+- **`deploy/vps/check.sh`:** G1 quick checks that change nothing.
+
 ### B5 doorway, ready for the VPS (WBS 5.2, 5.3, 5.5)
 
 - **`deploy/vps/setup.sh`** sets up Ubuntu 24.04, is safe to run again, and holds no messages:
