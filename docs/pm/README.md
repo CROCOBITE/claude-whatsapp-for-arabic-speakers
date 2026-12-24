@@ -15,3 +15,5 @@ The `.ar.html` pages open in a browser (or on the project site). On github.com t
 Licence: MIT, offered as a waqf for the sake of Allah · وَقْفٌ لِلَّهِ تَعَالَى.
 - [critical-path.md](critical-path.md) · the critical path from the first day to B0 sign-off and B5 (opens on any phone)
 - [b5-web-plan.md](b5-web-plan.md) · B5 plan: Salma on whatsupsalma.crocobite.com, data stays on the PC (approved 23 Dec, CR-13)
+
+**The full handbook and status update:** [../handbook.md](../handbook.md) · الدَّلِيلُ الكَامِلُ وَتَقْرِيرُ الحَالَةِ.

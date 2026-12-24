@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [1.24.0] — 24 Dec 2026
+
+The archive tab, the task clarifier, Salma for Chrome (1.0.0), the B5 sign-in gate and deploy scripts, and the device-test fixes. The full guide is in [docs/handbook.md](docs/handbook.md).
+
 ### Device-test fixes (items 4–6 of the 22 Dec report) and the G1 check
 
 - **Item 4:** messages with nothing in them (reactions, receipts, protocol messages) no longer become «[message received]» rows. Stickers, locations and similar messages are still kept.
