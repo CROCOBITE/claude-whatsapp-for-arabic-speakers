@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### A wrong PC clock no longer breaks Salma (CR-16)
+
+- New `clock.ts`. At start, and every 30 minutes, Salma reads the time from WhatsApp, Google and GitHub (the `Date` header of a HEAD request, no personal data). When the PC is off by more than a minute and two servers agree, **she uses the right time** for quiet hours, the end-of-day summary, draft expiry, "today" and the log.
+- When the PC clock is fixed while she runs, the correction is dropped within 10 seconds. Offline, she uses the PC clock and tries again every minute.
+- The panel shows a card with how far off the PC is, and a button that opens the Windows time settings. Salma never changes the PC clock herself.
+- Limit: if the clock is wrong by months or years, secure connections fail and WhatsApp itself cannot connect until the PC clock is set.
+
 ### Task clarifier for the head of department's chat (CR-15)
 
 - New `tasks.ts`. One watched chat (`tasks.contacts`) is collected until the sender has been quiet for 10 minutes, then turned into a **task card**: what, why, deliverable, format, deadline, priority, inputs, whom to ask, when it is done.

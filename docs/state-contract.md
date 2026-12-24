@@ -146,6 +146,10 @@ All plugin configuration — flat schema, no nested objects.
 
 Companions can read this to know whether voice transcription is on, or to adapt their own delivery (e.g. matching `chunkMode`).
 
+### `clock.json`
+
+`{ "offsetMs": number, "checkedAt": number }`: real time minus PC time, as last measured (`clock.ts`). `0` means the PC clock is right. `ts` values in the other files already include the correction.
+
 ### `transcriber-status.json`
 
 Live state of the transcriber (whatever provider is active).
