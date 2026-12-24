@@ -22,12 +22,12 @@ gantt
   B0 sign-off :crit, milestone, M2, 2027-01-15, 0d
   section B5 · whatsupsalma.crocobite.com
   B5 charter approved (CR-13), in parallel with B0 :done, crit, Q0, 2026-12-23, 1d
-  LDC quote, buy the Egyptian VPS, point the subdomain :crit, Q1, 2026-12-24, 7d
-  Sign-in - Face ID passkey, password, recovery codes (no server needed) :Q4, 2026-12-24, 10d
-  Harden the server :crit, Q2, 2026-12-31, 2d
-  Encrypted tunnel PC ↔ server, HTTPS certificate :crit, Q3, 2027-01-02, 4d
-  Screen and archive through the tunnel (read-only first) :crit, Q5, 2027-01-06, 4d
-  Security tests (gate G1) :crit, Q6, 2027-01-10, 4d
+  LDC VPS bought (deal done 24 Dec); DNS on deploy day :done, crit, Q1, 2026-12-24, 1d
+  Sign-in - Face ID passkey, password, recovery codes (no server needed) :done, Q4, 2026-12-23, 2d
+  Deploy day (Sun 27 Dec) - harden the server with deploy/vps/setup.sh :crit, Q2, 2026-12-27, 1d
+  Encrypted tunnel PC ↔ server, HTTPS certificate :crit, Q3, 2026-12-27, 2d
+  Screen and archive through the tunnel (read-only first) :crit, Q5, 2026-12-29, 4d
+  Security tests (gate G1) :crit, Q6, 2027-01-02, 4d
   Owner acceptance outside the house (after B0 sign-off) :crit, Q7, 2027-01-16, 2d
   B5 go-live :crit, milestone, M3, 2027-01-18, 0d
   section B6 · Chrome extension at work
@@ -35,7 +35,7 @@ gantt
   Extension code and tests - device key, tasks feed, side panel, fill the box :done, crit, X1, 2026-12-24, 1d
   Developer-mode test on the work PC with WhatsApp Web (owner) :X2, 2026-12-27, 3d
   Web Store - developer account, listing, privacy page, review (days) :X3, 2026-12-27, 14d
-  Live through B5 - device key, real tasks feed at work :crit, X4, 2027-01-10, 4d
+  Live through B5 - device key, real tasks feed at work :crit, X4, 2027-01-06, 3d
   Owner acceptance at work (after B0 sign-off) :crit, X5, 2027-01-16, 2d
   B6 go-live :crit, milestone, M4, 2027-01-18, 0d
 ```
@@ -55,19 +55,19 @@ gantt
 | P9 | Owner acceptance | قَبُولُ المَالِكِ | 11 Jan – 14 Jan | ⏳ planned | ● |
 | M2 | B0 sign-off | إِقْفَالُ الخَطِّ صِفْر | 15 Jan | ⏳ planned | ● |
 | Q0 | B5 charter approved (CR-13), in parallel with B0 | اعْتِمَادُ مِيثَاقِ الخَطِّ ٥ | 23 Dec | ✅ done | ● |
-| Q1 | LDC quote, buy the Egyptian VPS, point the subdomain | عَرْضُ السِّعْرِ وَشِرَاءُ الخَادِمِ وَالنِّطَاقُ | 24 Dec – 30 Dec | ⏳ planned | ● |
-| Q4 | Sign-in: Face ID passkey, password, recovery codes (no server needed) | الدُّخُولُ بِبَصْمَةِ الوَجْهِ | 24 Dec – 02 Jan | ⏳ planned |  |
-| Q2 | Harden the server | تَحْصِينُ الخَادِمِ | 31 Dec – 01 Jan | ⏳ planned | ● |
-| Q3 | Encrypted tunnel PC ↔ server, HTTPS certificate | النَّفَقُ المُشَفَّرُ وَشَهَادَةُ HTTPS | 02 Jan – 05 Jan | ⏳ planned | ● |
-| Q5 | Screen and archive through the tunnel (read-only first) | الشَّاشَةُ وَالأَرْشِيفُ عَبْرَ النَّفَقِ | 06 Jan – 09 Jan | ⏳ planned | ● |
-| Q6 | Security tests (gate G1) | اخْتِبَارَاتُ الأَمَانِ | 10 Jan – 13 Jan | ⏳ planned | ● |
+| Q1 | LDC VPS bought (deal done 24 Dec); DNS on deploy day | عَرْضُ السِّعْرِ وَشِرَاءُ الخَادِمِ وَالنِّطَاقُ | 24 Dec | ✅ done | ● |
+| Q4 | Sign-in: Face ID passkey, password, recovery codes (no server needed) | الدُّخُولُ بِبَصْمَةِ الوَجْهِ | 23 Dec – 24 Dec | ✅ done |  |
+| Q2 | Deploy day (Sun 27 Dec): harden the server with deploy/vps/setup.sh | تَحْصِينُ الخَادِمِ | 27 Dec | ⏳ planned | ● |
+| Q3 | Encrypted tunnel PC ↔ server, HTTPS certificate | النَّفَقُ المُشَفَّرُ وَشَهَادَةُ HTTPS | 27 Dec – 28 Dec | ⏳ planned | ● |
+| Q5 | Screen and archive through the tunnel (read-only first) | الشَّاشَةُ وَالأَرْشِيفُ عَبْرَ النَّفَقِ | 29 Dec – 01 Jan | ⏳ planned | ● |
+| Q6 | Security tests (gate G1) | اخْتِبَارَاتُ الأَمَانِ | 02 Jan – 05 Jan | ⏳ planned | ● |
 | Q7 | Owner acceptance outside the house (after B0 sign-off) | قَبُولُ المَالِكِ خَارِجَ البَيْتِ | 16 Jan – 17 Jan | ⏳ planned | ● |
 | M3 | B5 go-live | تَشْغِيلُ الخَطِّ ٥ | 18 Jan | ⏳ planned | ● |
 | X0 | B6 approved (CR-16): Chrome extension instead of TV and phone at work | اعْتِمَادُ الخَطِّ ٦: إِضَافَةُ كُرُومْ | 24 Dec | ✅ done | ● |
 | X1 | Extension code and tests: device key, tasks feed, side panel, fill the box | كُودُ الإِضَافَةِ وَاخْتِبَارَاتُهَا | 24 Dec | ✅ done | ● |
 | X2 | Developer-mode test on the work PC with WhatsApp Web (owner) | تَجْرِبَتُهَا عَلَى حَاسُوبِ العَمَلِ | 27 Dec – 29 Dec | ⏳ planned |  |
 | X3 | Web Store: developer account, listing, privacy page, review (days) | مَتْجَرُ كُرُومْ وَالمُرَاجَعَةُ | 27 Dec – 09 Jan | ⏳ planned |  |
-| X4 | Live through B5: device key, real tasks feed at work | التَّشْغِيلُ عَبْرَ الخَطِّ ٥ | 10 Jan – 13 Jan | ⏳ planned | ● |
+| X4 | Live through B5: device key, real tasks feed at work | التَّشْغِيلُ عَبْرَ الخَطِّ ٥ | 06 Jan – 08 Jan | ⏳ planned | ● |
 | X5 | Owner acceptance at work (after B0 sign-off) | قَبُولُ المَالِكِ فِي العَمَلِ | 16 Jan – 17 Jan | ⏳ planned | ● |
 | M4 | B6 go-live | تَشْغِيلُ الخَطِّ ٦ | 18 Jan | ⏳ planned | ● |
 
