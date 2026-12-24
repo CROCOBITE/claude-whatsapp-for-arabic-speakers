@@ -208,6 +208,17 @@ Every option: [configuration.md](configuration.md). Everyday running: [operation
 
 ---
 
+## 10. The pages (the same files as on claude.ai) · الصَّفَحَاتُ
+| Page | In the repository | On claude.ai (PC) |
+|---|---|---|
+| This handbook, as a page with the architecture drawing | [handbook.html](handbook.html) | https://claude.ai/artifact/UmF59C71VLVjtMWs4fj6mu |
+| Critical path | [pm/critical-path.html](pm/critical-path.html) · [md](pm/critical-path.md) | https://claude.ai/artifact/P4e7LrzwgyymAarTRTphE9 |
+| Salma on your TV and iPhone | [setup-tv-iphone.html](setup-tv-iphone.html) · [PDF](setup-tv-iphone.pdf) | https://claude.ai/artifact/VNkMMv8VkGwkVvBjfQAgaW |
+| What's next | [pm/next.html](pm/next.html) | https://claude.ai/artifact/NJWCdntYXFiznzfgwJ3BXk |
+| Charter (Arabic) | [pm/charter.ar.html](pm/charter.ar.html) | https://claude.ai/artifact/BqXCiUe7uqLNb8T2ryHeA5 |
+
+The claude.ai links open only for you. Pages with private chats or company work (the WhatsApp digests, PMO and scrum pages) are **not** in this public repository.
+
 ## 9. Publishing the Chrome extension · نَشْرُ الإِضَافَةِ فِي مَتْجَرِ كُرُومْ
 The upload has to come from **your own** Chrome Web Store developer account, so Claude cannot do it for you. What is ready:
 - the zip (Actions → "Chrome extension zip" → `salma-extension`);

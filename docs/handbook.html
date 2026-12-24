@@ -1,0 +1,501 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Salma · handbook and status</title><style>
+:root{--bg:#06080c;--ink:#f1f5f9;--mut:#94a3b8;--gold:#d4af37;--hi:#fbbf24;--line:rgba(212,175,55,.22)}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.85 "Noto Naskh Arabic",Tahoma,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:28px 20px 60px}
+h1{font-family:Amiri,serif;color:var(--gold);font-size:34px;line-height:1.4}h2{color:var(--gold);border-bottom:1px solid var(--line);padding-bottom:6px;margin-top:40px}h3{color:var(--hi)}
+a{color:#5eead4}code{background:#0d1117;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.9em;direction:ltr;unicode-bidi:isolate}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px;display:block;overflow-x:auto}th,td{border:1px solid var(--line);padding:6px 10px;vertical-align:top}th{background:rgba(212,175,55,.08);color:var(--gold)}
+hr{border:0;border-top:1px solid var(--line);margin:28px 0}em{color:var(--mut)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:22px 0}.kpis div{border:1px solid var(--line);border-radius:14px;padding:14px;background:rgba(255,255,255,.03);text-align:center}.kpis b{display:block;font-size:28px;color:var(--gold)}.kpis span{font-size:13px;color:var(--mut)}
+.arch{margin:16px 0;border:1px solid var(--line);border-radius:14px;padding:10px;background:#090c11}.arch svg{width:100%;height:auto;direction:ltr}
+.note{border:1px solid var(--line);border-radius:12px;padding:10px 14px;color:var(--mut);font-size:14px}
+</style></head><body><main>
+<p class="note" dir="auto">Critical path chart: <a href="https://claude.ai/artifact/P4e7LrzwgyymAarTRTphE9" target="_blank" rel="noopener">المسار الحرج</a> · The same handbook on GitHub (opens on any iPhone): <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/handbook.md" target="_blank" rel="noopener">docs/handbook.md</a></p>
+<h1 dir="auto">Salma — the full handbook · دَلِيلُ سَلْمَى الكَامِلُ</h1>
+<p dir="auto"><em>Status date: 24 December 2026 · تَارِيخُ الحَالَةِ: ٢٤ دِيسَمْبِرَ ٢٠٢٦</em>
+<em>MIT licence, offered as a waqf · رُخْصَةُ MIT، وَقْفًا لِلّٰهِ</em></p>
+<p dir="auto">Salma is a personal assistant that runs on <strong>your own PC</strong>, linked to <strong>your own WhatsApp</strong>. She reads your messages, sorts them by importance, and prepares replies. <strong>Nothing is sent without your approval</strong> (human first). She speaks in an Arabic orator's voice, shows everything on the TV and the phone, keeps a searchable archive, turns unclear tasks into clear questions, and, from January, reaches you anywhere through <code>whatsupsalma.crocobite.com</code> and a Chrome extension at work.</p>
+<p dir="auto">سَلْمَى مُسَاعِدَةٌ شَخْصِيَّةٌ تَعْمَلُ عَلَى حَاسُوبِكَ أَنْتَ، مَرْبُوطَةٌ بِوَاتْسَابِكَ أَنْتَ: تَقْرَأُ، وَتُرَتِّبُ بِالأَهَمِّيَّةِ، وَتُعِدُّ الرُّدُودَ، وَلَا تُرْسِلُ شَيْئًا إِلَّا بِإِذْنِكَ.</p>
+<div class="kpis"><div><b>239 + 17</b><span>tests pass · اختبارات ناجحة</span></div><div><b>10</b><span>PRs ready to merge · طلبات دمج جاهزة</span></div><div><b>17</b><span>change requests · طلبات تغيير</span></div><div><b>15 Jan</b><span>B0 sign-off · إقفال صفر</span></div><div><b>18 Jan</b><span>B5 + B6 go-live · تشغيل ٥ و٦</span></div></div><hr />
+<h2 dir="auto">1. Status update · تَقْرِيرُ الحَالَةِ (24 Dec 2026)</h2>
+<h3 dir="auto">Baselines · الخُطُوطُ المَرْجِعِيَّةُ</h3>
+<table>
+<thead>
+<tr>
+<th dir="auto"></th>
+<th dir="auto">Baseline</th>
+<th dir="auto">Status</th>
+<th dir="auto">Date</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td dir="auto"><strong>B0</strong></td>
+<td dir="auto">WhatsApp, Salma's voice, TV screen, Siri</td>
+<td dir="auto">🔶 Built and unit-tested; device tests on the PC/TV/iPhone in progress</td>
+<td dir="auto">Sign-off <strong>15 Jan 2027</strong> (review 1 Jan)</td>
+</tr>
+<tr>
+<td dir="auto"><strong>B5</strong></td>
+<td dir="auto"><code>whatsupsalma.crocobite.com</code>: reach Salma from anywhere, data stays on the PC</td>
+<td dir="auto">🔶 Plan approved (CR-13). Sign-in gate, tunnel scripts, Caddy and G1 checks are written. <strong>VPS bought 24 Dec</strong>; deploy day set for Sun 27 Dec (to be confirmed)</td>
+<td dir="auto">Go-live <strong>18 Jan 2027</strong></td>
+</tr>
+<tr>
+<td dir="auto"><strong>B6</strong></td>
+<td dir="auto">Salma for Chrome at work</td>
+<td dir="auto">🔶 Approved (CR-17). Extension written, tested end to end on a mock page, zip built; Web Store upload needs the owner's developer account</td>
+<td dir="auto">Go-live <strong>18 Jan 2027</strong></td>
+</tr>
+<tr>
+<td dir="auto">B1</td>
+<td dir="auto">Messenger + Postgres mirror (CR-01)</td>
+<td dir="auto">⏳ not started</td>
+<td dir="auto">after B0</td>
+</tr>
+<tr>
+<td dir="auto">B2 / B3 / B4</td>
+<td dir="auto">Meta apps / Google apps / any channel by API or MCP</td>
+<td dir="auto">⏳ not started</td>
+<td dir="auto">later</td>
+</tr>
+<tr>
+<td dir="auto">—</td>
+<td dir="auto">Android app (CR-03)</td>
+<td dir="auto">📝 logged, a new baseline after B0</td>
+<td dir="auto">later</td>
+</tr>
+</tbody>
+</table>
+<h3 dir="auto">Pull requests, in merge order · طَلَبَاتُ الدَّمْجِ بِتَرْتِيبِهَا</h3>
+<p dir="auto">They are stacked, so each one is built on the one before it. Merge them from the top down; GitHub retargets the next PR each time.</p>
+<table>
+<thead>
+<tr>
+<th dir="auto">Order</th>
+<th dir="auto">PR</th>
+<th dir="auto">What</th>
+<th dir="auto">State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td dir="auto">1</td>
+<td dir="auto">#5</td>
+<td dir="auto">Groups, sent, status, scrolling, mind map, phone layout (CR-09)</td>
+<td dir="auto">ready, from another session</td>
+</tr>
+<tr>
+<td dir="auto">2</td>
+<td dir="auto">#7</td>
+<td dir="auto">Easy update, phone QR, phone controls (CR-10, 11, 12)</td>
+<td dir="auto">ready, Windows build ✓</td>
+</tr>
+<tr>
+<td dir="auto">3</td>
+<td dir="auto">#10</td>
+<td dir="auto">Screen archive (7 days, PIN) + inbox refill (CR-14)</td>
+<td dir="auto">ready, Windows build ✓</td>
+</tr>
+<tr>
+<td dir="auto">4</td>
+<td dir="auto">#11</td>
+<td dir="auto">Task clarifier (CR-15) + use-case adjustments</td>
+<td dir="auto">ready, Windows build ✓</td>
+</tr>
+<tr>
+<td dir="auto">5</td>
+<td dir="auto">#12</td>
+<td dir="auto">Wrong PC clock no longer breaks Salma (CR-16)</td>
+<td dir="auto">ready, from another session</td>
+</tr>
+<tr>
+<td dir="auto">6</td>
+<td dir="auto">#13</td>
+<td dir="auto">Salma for Chrome (B6, CR-17)</td>
+<td dir="auto">ready, zip ✓</td>
+</tr>
+<tr>
+<td dir="auto">7</td>
+<td dir="auto">#14</td>
+<td dir="auto">B5 deploy scripts, G1 checks, device-test fixes 4–6</td>
+<td dir="auto">ready</td>
+</tr>
+<tr>
+<td dir="auto">any time</td>
+<td dir="auto">#6</td>
+<td dir="auto">Security hardening, code scanning, docs</td>
+<td dir="auto">ready</td>
+</tr>
+<tr>
+<td dir="auto">any time</td>
+<td dir="auto">#8 → #9</td>
+<td dir="auto">B5 plan and critical path → B5 sign-in gate</td>
+<td dir="auto">ready</td>
+</tr>
+</tbody>
+</table>
+<h1 dir="auto">2 (security handoff notes) is an older docs PR.</h1>
+<h3 dir="auto">Numbers · بِالأَرْقَامِ</h3>
+<ul>
+<li dir="auto"><strong>Tests:</strong> 239 pass in the main suite, and 17 in the sign-in gate. No failures.</li>
+<li dir="auto"><strong>Windows installer:</strong> the latest builds <code>dcee0b8</code> (CR-15) and <code>9a81aea</code> (CR-14) pass their install check. Nothing has been published; the <code>windows-preview</code> release still waits for your approval.</li>
+<li dir="auto"><strong>Chrome extension zip:</strong> built in Actions, 9 KB.</li>
+</ul>
+<h3 dir="auto">Waiting on you · مَا يَنْتَظِرُكَ</h3>
+<ol>
+<li dir="auto">Merge the PRs above, in order.</li>
+<li dir="auto">Approve publishing the <code>windows-preview</code> release, so that «حَدِّثِ الآنَ» works on the PC.</li>
+<li dir="auto">Cowork: install build <code>dcee0b8</code> and set <code>tasks</code> in <code>config.json</code> (handoff file <code>handoff-cowork-cr15-setup.md</code>).</li>
+<li dir="auto">Deploy day (B5): an SSH key on the VPS user, an A record at Hostinger, and WireGuard for Windows on the PC. Then follow <code>deploy/README.md</code>.</li>
+<li dir="auto">A model key for the brain and the task clarifier. Free options are reviewed on <strong>28 Dec</strong>.</li>
+<li dir="auto">The iPhone's iOS version: Face ID sign-in needs iOS 16 or newer.</li>
+<li dir="auto">Chrome Web Store: a developer account in your name, then upload the zip (section 9).</li>
+</ol>
+<hr />
+<h2 dir="auto">2. How it fits together · المِعْمَارُ</h2>
+<figure class="arch"><svg viewBox="0 0 900 360" role="img" aria-label="Architecture">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#d4af37"/></marker></defs>
+<g font-family="Tahoma" font-size="13" fill="#f1f5f9">
+<rect x="20" y="20" width="330" height="320" rx="16" fill="rgba(212,175,55,.06)" stroke="#d4af37"/><text x="185" y="44" text-anchor="middle" fill="#d4af37" font-size="15">Home PC · حاسوب البيت</text>
+<rect x="40" y="62" width="130" height="40" rx="8" fill="#0d1117" stroke="#5eead4"/><text x="105" y="87" text-anchor="middle">WhatsApp link</text>
+<rect x="200" y="62" width="130" height="40" rx="8" fill="#0d1117" stroke="#d4af37"/><text x="265" y="87" text-anchor="middle">Salma daemon</text>
+<rect x="40" y="122" width="130" height="40" rx="8" fill="#0d1117" stroke="#94a3b8"/><text x="105" y="147" text-anchor="middle">Archive (SQLite)</text>
+<rect x="200" y="122" width="130" height="40" rx="8" fill="#0d1117" stroke="#94a3b8"/><text x="265" y="147" text-anchor="middle">Brain · Task clarifier</text>
+<rect x="200" y="182" width="130" height="40" rx="8" fill="#0d1117" stroke="#d4af37"/><text x="265" y="207" text-anchor="middle">Screen :8787</text>
+<rect x="40" y="182" width="130" height="40" rx="8" fill="#0d1117" stroke="#94a3b8"/><text x="105" y="207" text-anchor="middle">Panel :8790</text>
+<rect x="40" y="262" width="130" height="40" rx="8" fill="#0d1117" stroke="#5eead4"/><text x="105" y="287" text-anchor="middle">TV / phone at home</text>
+<rect x="200" y="262" width="130" height="40" rx="8" fill="#0d1117" stroke="#fbbf24"/><text x="265" y="287" text-anchor="middle">You approve 👍</text>
+<rect x="430" y="110" width="200" height="140" rx="16" fill="rgba(94,234,212,.06)" stroke="#5eead4"/><text x="530" y="134" text-anchor="middle" fill="#5eead4" font-size="15">VPS Cairo · الخادم</text>
+<text x="530" y="164" text-anchor="middle">Caddy HTTPS</text><text x="530" y="190" text-anchor="middle">Sign-in gate (Face ID)</text><text x="530" y="216" text-anchor="middle">WireGuard 10.66.0.1</text>
+<rect x="700" y="60" width="180" height="44" rx="10" fill="#0d1117" stroke="#d4af37"/><text x="790" y="87" text-anchor="middle">iPhone anywhere</text>
+<rect x="700" y="160" width="180" height="44" rx="10" fill="#0d1117" stroke="#d4af37"/><text x="790" y="187" text-anchor="middle">Chrome extension</text>
+<rect x="700" y="260" width="180" height="44" rx="10" fill="#0d1117" stroke="#94a3b8"/><text x="790" y="287" text-anchor="middle">WhatsApp Web</text>
+</g>
+<g stroke="#d4af37" stroke-width="2" fill="none" marker-end="url(#a)">
+<path d="M170 82H198"/><path d="M265 102V120"/><path d="M200 142H172"/><path d="M265 162V180"/><path d="M105 260V224"/><path d="M265 222V260"/>
+<path d="M330 202C380 202 390 200 428 200" stroke-dasharray="6 4"/><path d="M700 82C660 82 650 140 632 150"/><path d="M700 182H632"/><path d="M790 204V258"/>
+</g>
+<text x="360" y="238" font-family="Tahoma" font-size="12" fill="#94a3b8">tunnel · PC dials out</text>
+<text x="800" y="236" font-family="Tahoma" font-size="12" fill="#94a3b8">fills box · you Send</text>
+</svg></figure>
+<ul>
+<li dir="auto"><strong>The PC holds the data.</strong> The VPS is a doorway only: HTTPS, sign-in, and one end of the tunnel. It stores no messages.</li>
+<li dir="auto"><strong>The PC opens the tunnel itself.</strong> Nothing is opened on the home router, and only the VPS goes through the tunnel.</li>
+<li dir="auto"><strong>Every message to another person is a draft</strong> until you approve it. The only exception is the task clarifier's automatic mode, which is off until 10 training days, 10 approvals and your command.</li>
+</ul>
+<hr />
+<h2 dir="auto">3. Change requests · سِجِلُّ طَلَبَاتِ التَّغْيِيرِ</h2>
+<table>
+<thead>
+<tr>
+<th dir="auto">CR</th>
+<th dir="auto">Date</th>
+<th dir="auto">What</th>
+<th dir="auto">Baseline</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td dir="auto">CR-01</td>
+<td dir="auto">20 Dec</td>
+<td dir="auto">Messenger + external Postgres mirror</td>
+<td dir="auto">B1</td>
+</tr>
+<tr>
+<td dir="auto">CR-02</td>
+<td dir="auto">21 Dec</td>
+<td dir="auto">Windows installer (.exe) and control panel</td>
+<td dir="auto">B0</td>
+</tr>
+<tr>
+<td dir="auto">CR-03</td>
+<td dir="auto">21 Dec</td>
+<td dir="auto">Android app (logged)</td>
+<td dir="auto">after B0</td>
+</tr>
+<tr>
+<td dir="auto">CR-04</td>
+<td dir="auto">21 Dec</td>
+<td dir="auto">Message archive</td>
+<td dir="auto">B0</td>
+</tr>
+<tr>
+<td dir="auto">CR-05</td>
+<td dir="auto">21 Dec</td>
+<td dir="auto">The brain reads all chats</td>
+<td dir="auto">B0</td>
+</tr>
+<tr>
+<td dir="auto">CR-06</td>
+<td dir="auto">22 Dec</td>
+<td dir="auto">Short TV address + PIN</td>
+<td dir="auto">B0</td>
+</tr>
+<tr>
+<td dir="auto">CR-07</td>
+<td dir="auto">22 Dec</td>
+<td dir="auto">Salma speaks on the TV</td>
+<td dir="auto">B0</td>
+</tr>
+<tr>
+<td dir="auto">CR-08</td>
+<td dir="auto">22 Dec</td>
+<td dir="auto">The screen on a phone</td>
+<td dir="auto">B0</td>
+</tr>
+<tr>
+<td dir="auto">CR-09</td>
+<td dir="auto">22 Dec</td>
+<td dir="auto">Groups, status, mind map</td>
+<td dir="auto">B0</td>
+</tr>
+<tr>
+<td dir="auto">CR-10/11/12</td>
+<td dir="auto">22 Dec</td>
+<td dir="auto">Easy update, phone QR, phone controls</td>
+<td dir="auto">B0</td>
+</tr>
+<tr>
+<td dir="auto">CR-13</td>
+<td dir="auto">23 Dec</td>
+<td dir="auto">B5: whatsupsalma.crocobite.com</td>
+<td dir="auto">B5</td>
+</tr>
+<tr>
+<td dir="auto">CR-14</td>
+<td dir="auto">23 Dec</td>
+<td dir="auto">The screen's archive (7 days, PIN, PIN per chat)</td>
+<td dir="auto">B0</td>
+</tr>
+<tr>
+<td dir="auto">CR-15</td>
+<td dir="auto">24 Dec</td>
+<td dir="auto">Task clarifier for the head of department (+ the use-case adjustments)</td>
+<td dir="auto">B0/B6</td>
+</tr>
+<tr>
+<td dir="auto">CR-16</td>
+<td dir="auto">24 Dec</td>
+<td dir="auto">A wrong PC clock no longer breaks Salma (PR #12)</td>
+<td dir="auto">B0</td>
+</tr>
+<tr>
+<td dir="auto">CR-17</td>
+<td dir="auto">24 Dec</td>
+<td dir="auto">B6: Salma for Chrome at work</td>
+<td dir="auto">B6</td>
+</tr>
+</tbody>
+</table>
+<p dir="auto">The detail of each request is in <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/pm/status.md" target="_blank" rel="noopener">pm/status.md</a>; the user stories for CR-15 are in <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/pm/cr-15-user-stories.md" target="_blank" rel="noopener">pm/cr-15-user-stories.md</a>.</p>
+<hr />
+<h2 dir="auto">4. What Salma does · مَا تَفْعَلُهُ سَلْمَى</h2>
+<h3 dir="auto">4.1 WhatsApp and human first · الوَاتْسَابُ وَالإِنْسَانُ أَوَّلًا</h3>
+<ul>
+<li dir="auto">She links to your number like WhatsApp Web, keeps the archive on the PC, and never sends without your approval. → <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/human-first.md" target="_blank" rel="noopener">human-first.md</a>, <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/access.md" target="_blank" rel="noopener">access.md</a>, <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/groups.md" target="_blank" rel="noopener">groups.md</a></li>
+<li dir="auto"><strong>Importance:</strong></li>
+<li dir="auto">3 means urgent: you are alerted at once, it shows on the screen, and Salma says it aloud.</li>
+<li dir="auto">2 means today.</li>
+<li dir="auto">1 means normal: it goes into the digest.
+  → <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/assistant-brain.md" target="_blank" rel="noopener">assistant-brain.md</a></li>
+<li dir="auto"><strong>Spam:</strong> you mark a number, Salma sends a short message in Hindi, then blocks it.</li>
+<li dir="auto"><strong>Approved answers (Q&amp;A base):</strong> replies you approved once can be reused. → <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/qa-base.md" target="_blank" rel="noopener">qa-base.md</a></li>
+</ul>
+<h3 dir="auto">4.2 The brain · العَقْلُ</h3>
+<ul>
+<li dir="auto">With Claude Code attached, Claude is the brain. Without it, the daemon asks a model you choose (Claude, Gemini, DeepSeek or OpenAI). The model has <strong>no tools</strong>: it can only choose answer, question, draft, spam or nothing. → <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/assistant-brain.md" target="_blank" rel="noopener">assistant-brain.md</a></li>
+</ul>
+<h3 dir="auto">4.3 Salma's voice · صَوْتُ سَلْمَى</h3>
+<ul>
+<li dir="auto">An Arabic orator's voice (Edge TTS «Salma») with full tashkeel and stereo radio sound. Replies can go as text, voice or both, set per person or per list. → <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/khataba-voice.md" target="_blank" rel="noopener">khataba-voice.md</a>, <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/voice-salma.md" target="_blank" rel="noopener">voice-salma.md</a>, <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/media-voice.md" target="_blank" rel="noopener">media-voice.md</a></li>
+</ul>
+<h3 dir="auto">4.4 The screen: TV and phone · الشَّاشَةُ</h3>
+<ul>
+<li dir="auto">A Dark Golden Night screen with the inbox, drafts, sent messages, groups, statuses and a mind map. It reads new messages aloud, has a privacy mode, a short address with a PIN, a phone layout in both orientations, and sound controls. → <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/tv.md" target="_blank" rel="noopener">tv.md</a></li>
+<li dir="auto"><strong>The archive tab (CR-14):</strong> the last 7 days, with search. It needs the archive PIN to open, the PIN again for each conversation, and it locks after 2 idle minutes.</li>
+</ul>
+<h3 dir="auto">4.5 Search and archive · البَحْثُ وَالأَرْشِيفُ</h3>
+<ul>
+<li dir="auto">Full-text search in Arabic (tashkeel and alef forms ignored) and English, plus export. The Windows panel has its own archive page. → <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/search-export.md" target="_blank" rel="noopener">search-export.md</a></li>
+</ul>
+<h3 dir="auto">4.6 The task clarifier (CR-15) · مُوَضِّحُ المَهَامِّ</h3>
+<ul>
+<li dir="auto">It watches the chats of the people who assign you tasks, including the team group. It waits until they stop writing, then builds a task card: what, why, deliverable, format, deadline, priority, inputs, whom to ask, and when it is done.</li>
+<li dir="auto">What is missing becomes <strong>one</strong> polite message with at most 5 questions. A confirmation follows, and you get a summary at the end of the day.</li>
+<li dir="auto">It proposes a quick «حاضر ✅» as soon as he starts writing, so he does not chase you with «؟؟؟؟».</li>
+<li dir="auto">It works out "ده" and "دول" from the earlier messages.</li>
+<li dir="auto"><strong>Each person gets 10 training days</strong> before any automatic sending. → <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/tasks.md" target="_blank" rel="noopener">tasks.md</a></li>
+</ul>
+<h3 dir="auto">4.7 Windows installer and panel · المُثَبِّتُ وَاللَّوْحَةُ</h3>
+<ul>
+<li dir="auto">One installer with its own Node and ffmpeg. The panel at <code>127.0.0.1:8790</code> covers pairing, start and stop, the screen link with its QR and PIN, the archive PIN (shown for 30 seconds), the archive page, updates with a checksum check, and the network and firewall check. → <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/windows.md" target="_blank" rel="noopener">windows.md</a></li>
+</ul>
+<h3 dir="auto">4.8 B5: Salma from anywhere · سَلْمَى مِنْ أَيِّ مَكَانٍ</h3>
+<ul>
+<li dir="auto">Sign in with a <strong>Face ID passkey</strong>. The fallback is a password <strong>and</strong> a one-time recovery code. Sessions last 12 hours, and 5 failures lock sign-in for 15 minutes. → <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/gateway/README.md" target="_blank" rel="noopener">../gateway/README.md</a></li>
+<li dir="auto">The doorway: a Cairo VPS with Caddy, the sign-in gate and WireGuard. → <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/deploy/README.md" target="_blank" rel="noopener">../deploy/README.md</a>, plan <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/pm/b5-web-plan.md" target="_blank" rel="noopener">pm/b5-web-plan.md</a></li>
+</ul>
+<h3 dir="auto">4.9 B6: Salma for Chrome · إِضَافَةُ كُرُومْ</h3>
+<ul>
+<li dir="auto">At work it shows your tasks and prepared replies in a side panel, and fills WhatsApp Web's box. <strong>You press Send.</strong> It uses a revocable device key that opens the tasks feed only. → <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/extension/README.md" target="_blank" rel="noopener">../extension/README.md</a>, privacy <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/extension-privacy.md" target="_blank" rel="noopener">extension-privacy.md</a></li>
+</ul>
+<h3 dir="auto">4.10 Siri · سِيرِي</h3>
+<ul>
+<li dir="auto">→ <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/siri-carplay.md" target="_blank" rel="noopener">siri-carplay.md</a></li>
+</ul>
+<hr />
+<h2 dir="auto">5. Your commands · أَوَامِرُكَ (in your own chat with Salma)</h2>
+<table>
+<thead>
+<tr>
+<th dir="auto">Command</th>
+<th dir="auto">What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td dir="auto">👍 / «نعم CODE»</td>
+<td dir="auto">Send the draft</td>
+</tr>
+<tr>
+<td dir="auto">👎 / «لا CODE»</td>
+<td dir="auto">Reject it</td>
+</tr>
+<tr>
+<td dir="auto">«تعديل CODE: نَصُّكَ»</td>
+<td dir="auto">Send your corrected text</td>
+</tr>
+<tr>
+<td dir="auto">«نص CODE» · «صوت CODE» · «كلاهما CODE»</td>
+<td dir="auto">This time as text, voice or both</td>
+</tr>
+<tr>
+<td dir="auto">«نص دائما CODE» …</td>
+<td dir="auto">Remember the reply mode for this person</td>
+</tr>
+<tr>
+<td dir="auto">«مزعج +20…» / «فك +20…»</td>
+<td dir="auto">Mark as spam and block / unblock</td>
+</tr>
+<tr>
+<td dir="auto">«مهم +20…» / «عادي +20…»</td>
+<td dir="auto">VIP (instant alert) / normal</td>
+</tr>
+<tr>
+<td dir="auto">«الملخص»</td>
+<td dir="auto">The digest now</td>
+</tr>
+<tr>
+<td dir="auto">«خصوصية»</td>
+<td dir="auto">Privacy mode on the screen (on/off)</td>
+</tr>
+<tr>
+<td dir="auto">«قائمة العائلة: صوت» · «القوائم»</td>
+<td dir="auto">Reply mode per list / show the lists</td>
+</tr>
+<tr>
+<td dir="auto">«طريقة الرد +20…: نص»</td>
+<td dir="auto">Reply mode for one number</td>
+</tr>
+<tr>
+<td dir="auto">«المهام»</td>
+<td dir="auto">Task clarifier status</td>
+</tr>
+<tr>
+<td dir="auto">«مهام نموذج»</td>
+<td dir="auto">Propose, once, a polite template for assigning tasks</td>
+</tr>
+<tr>
+<td dir="auto">«مهام من N» · «مهام تجاهل N» · «مهام لقب N: يا باشمهندس»</td>
+<td dir="auto">Add, ignore, or set how to address a person who assigns tasks</td>
+</tr>
+<tr>
+<td dir="auto">«مهام تلقائي» · «مهام توقف»</td>
+<td dir="auto">Automatic sending on (only after training) / off</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 dir="auto">6. Setting up · الإِعْدَادُ</h2>
+<ol>
+<li dir="auto"><strong>Windows PC:</strong> run the installer, then pair from the panel with the code or QR. → <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/windows.md" target="_blank" rel="noopener">windows.md</a></li>
+<li dir="auto"><strong>TV:</strong> open the short address and type the PIN once with the remote. → <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/tv.md" target="_blank" rel="noopener">tv.md</a></li>
+<li dir="auto"><strong>iPhone at home:</strong> scan the QR in the panel. iOS older than 26.2 works with GitHub pages and the screen, but not with claude.ai artifacts. → <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/tv.md#on-a-phone-instead-of-the-tv" target="_blank" rel="noopener">tv.md</a></li>
+<li dir="auto"><strong>Task clarifier:</strong> add <code>tasks.contacts</code> (and <code>tasks.from</code>) to <code>config.json</code>. → <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/tasks.md" target="_blank" rel="noopener">tasks.md</a></li>
+<li dir="auto"><strong>B5 deploy day:</strong> follow <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/deploy/README.md" target="_blank" rel="noopener">../deploy/README.md</a>, then run <code>deploy/vps/check.sh</code>.</li>
+<li dir="auto"><strong>Chrome extension:</strong> load it in developer mode, or install it from the Web Store; then link it with a key from the account page. → <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/extension/README.md" target="_blank" rel="noopener">../extension/README.md</a></li>
+</ol>
+<p dir="auto">Every option: <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/configuration.md" target="_blank" rel="noopener">configuration.md</a>. Everyday running: <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/operations.md" target="_blank" rel="noopener">operations.md</a>. Problems: <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/troubleshooting.md" target="_blank" rel="noopener">troubleshooting.md</a>.</p>
+<hr />
+<h2 dir="auto">7. Security and privacy · الأَمَانُ وَالخُصُوصِيَّةُ</h2>
+<ul>
+<li dir="auto"><strong>The data stays on your PC:</strong> the archive, task cards and drafts. The VPS keeps only sign-in keys (hashes) and a sign-in log.</li>
+<li dir="auto"><strong>Human first:</strong> a draft for every outgoing message; automatic sending only for the task clarifier, after training and your command.</li>
+<li dir="auto"><strong>The screen:</strong> a long token or a PIN, then a separate archive PIN, and a PIN per conversation. Privacy mode hides all text.</li>
+<li dir="auto"><strong>B5:</strong> passkey sign-in; password plus one-time code; lockout; <code>__Host-</code> cookies; strict CSP; HSTS; a firewall open on only four ports; keys-only SSH; a locked-down service; a tunnel that reaches the PC only.</li>
+<li dir="auto"><strong>B6:</strong> a device key that reaches the tasks feed only; it never presses Send; the smallest permissions.</li>
+<li dir="auto"><strong>Your real chats never go into this public repository.</strong> Tests use invented examples, and use cases are anonymized on your PC.</li>
+<li dir="auto"><strong>Excluded by your rule:</strong> Azure DevOps and company systems and skills.</li>
+<li dir="auto">Reports and code scanning: <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/SECURITY.md" target="_blank" rel="noopener">../SECURITY.md</a>, <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/PRIVACY.md" target="_blank" rel="noopener">../PRIVACY.md</a>.</li>
+</ul>
+<hr />
+<h2 dir="auto">8. Project management · إِدَارَةُ المَشْرُوعِ</h2>
+<ul>
+<li dir="auto">Charter and plan: <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/pm/charter.en.md" target="_blank" rel="noopener">pm/charter.en.md</a>, <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/pm/plan.en.md" target="_blank" rel="noopener">pm/plan.en.md</a></li>
+<li dir="auto">Baselines, CRs and work packages: <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/pm/status.md" target="_blank" rel="noopener">pm/status.md</a></li>
+<li dir="auto">Critical path (Gantt): <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/pm/critical-path.md" target="_blank" rel="noopener">pm/critical-path.md</a></li>
+<li dir="auto">B5 plan: <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/pm/b5-web-plan.md" target="_blank" rel="noopener">pm/b5-web-plan.md</a></li>
+<li dir="auto">Chart generator: <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/pm/tools/critical-path-gen.py" target="_blank" rel="noopener">pm/tools/critical-path-gen.py</a>. Cowork handoffs: <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/handoffs/README.md" target="_blank" rel="noopener">handoffs/</a>. PC diagnostic: <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/windows/tools/salma-check.ps1" target="_blank" rel="noopener">../windows/tools/salma-check.ps1</a>. TV and iPhone guide: <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/setup-tv-iphone.html" target="_blank" rel="noopener">setup-tv-iphone.html</a> · <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/setup-tv-iphone.pdf" target="_blank" rel="noopener">PDF</a></li>
+<li dir="auto"><strong>Standing rule:</strong> every new user gives one anonymized use case. Its patterns become user stories and invented tests; the case itself is never committed.</li>
+</ul>
+<hr />
+<h2 dir="auto">10. The pages (the same files as on claude.ai) · الصَّفَحَاتُ</h2>
+<table>
+<thead>
+<tr>
+<th dir="auto">Page</th>
+<th dir="auto">In the repository</th>
+<th dir="auto">On claude.ai (PC)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td dir="auto">This handbook, as a page with the architecture drawing</td>
+<td dir="auto"><a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/handbook.html" target="_blank" rel="noopener">handbook.html</a></td>
+<td dir="auto">https://claude.ai/artifact/UmF59C71VLVjtMWs4fj6mu</td>
+</tr>
+<tr>
+<td dir="auto">Critical path</td>
+<td dir="auto"><a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/pm/critical-path.html" target="_blank" rel="noopener">pm/critical-path.html</a> · <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/pm/critical-path.md" target="_blank" rel="noopener">md</a></td>
+<td dir="auto">https://claude.ai/artifact/P4e7LrzwgyymAarTRTphE9</td>
+</tr>
+<tr>
+<td dir="auto">Salma on your TV and iPhone</td>
+<td dir="auto"><a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/setup-tv-iphone.html" target="_blank" rel="noopener">setup-tv-iphone.html</a> · <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/setup-tv-iphone.pdf" target="_blank" rel="noopener">PDF</a></td>
+<td dir="auto">https://claude.ai/artifact/VNkMMv8VkGwkVvBjfQAgaW</td>
+</tr>
+<tr>
+<td dir="auto">What's next</td>
+<td dir="auto"><a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/pm/next.html" target="_blank" rel="noopener">pm/next.html</a></td>
+<td dir="auto">https://claude.ai/artifact/NJWCdntYXFiznzfgwJ3BXk</td>
+</tr>
+<tr>
+<td dir="auto">Charter (Arabic)</td>
+<td dir="auto"><a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/pm/charter.ar.html" target="_blank" rel="noopener">pm/charter.ar.html</a></td>
+<td dir="auto">https://claude.ai/artifact/BqXCiUe7uqLNb8T2ryHeA5</td>
+</tr>
+</tbody>
+</table>
+<p dir="auto">The claude.ai links open only for you. Pages with private chats or company work (the WhatsApp digests, PMO and scrum pages) are <strong>not</strong> in this public repository.</p>
+<h2 dir="auto">9. Publishing the Chrome extension · نَشْرُ الإِضَافَةِ فِي مَتْجَرِ كُرُومْ</h2>
+<p dir="auto">The upload has to come from <strong>your own</strong> Chrome Web Store developer account, so Claude cannot do it for you. What is ready:
+- the zip (Actions → "Chrome extension zip" → <code>salma-extension</code>);
+- the store texts and screenshots in <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/extension/store/" target="_blank" rel="noopener">../extension/store/</a>;
+- the privacy policy <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/extension-privacy.md" target="_blank" rel="noopener">extension-privacy.md</a>.</p>
+<p dir="auto"><strong>Steps:</strong>
+1. Make a developer account at chrome.google.com/webstore/devconsole (one-time fee).
+2. <strong>New item</strong> → upload the zip.
+3. Copy the texts from <code>extension/store/listing.md</code>, add the screenshots and the 440×280 tile, and paste the privacy policy link.
+4. Set visibility to <strong>Unlisted</strong>, then submit for review. The review takes from a few days to a few weeks.
+5. <strong>Automatic updates afterwards:</strong> add five secrets to GitHub once. From then on, every tag <code>ext-vX.Y.Z</code> uploads and publishes that version. → <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/extension/PUBLISHING.md" target="_blank" rel="noopener">../extension/PUBLISHING.md</a></p></main></body></html>
