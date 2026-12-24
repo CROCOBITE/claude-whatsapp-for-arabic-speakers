@@ -1,6 +1,8 @@
 name: Chrome extension zip
 on:
   workflow_dispatch:
+  push:
+    paths: ['extension/**', '.github/workflows/extension-zip.yml']
 permissions:
   contents: read
 jobs:
