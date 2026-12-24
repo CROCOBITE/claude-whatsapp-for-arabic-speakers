@@ -137,6 +137,8 @@ function state() {
     tvPin,
     hasArchivePin: fs.existsSync(path.join(CH, 'archive-pin')),
     folder: CH,
+    // Minutes the PC clock is behind (+) or ahead (−); 0 when right or unknown (clock.ts).
+    clockOffMin: child ? Math.round((Number(readJson(path.join(CH, 'clock.json'), {}).offsetMs) || 0) / 60_000) : 0,
   }
 }
 
@@ -343,6 +345,11 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'POST' && u.pathname === '/api/restart') {
     await stopDaemon(); startDaemon()
     return send(res, 200, 'application/json', JSON.stringify(state()))
+  }
+  if (req.method === 'POST' && u.pathname === '/api/clock-settings') {
+    // Opens Windows' own Date & time page; Salma never changes the PC clock.
+    if (process.platform === 'win32') spawn('explorer', ['ms-settings:dateandtime'], { detached: true, stdio: 'ignore' }).unref()
+    return send(res, 200, 'application/json', '{}')
   }
   if (req.method === 'POST' && u.pathname === '/api/folder') {
     const opener = process.platform === 'win32' ? 'explorer' : process.platform === 'darwin' ? 'open' : 'xdg-open'

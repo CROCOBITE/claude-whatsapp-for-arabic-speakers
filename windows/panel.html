@@ -47,6 +47,13 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--hi);outline-offset:
     <p id="updmsg" hidden></p>
   </section>
 
+  <section class="card upd" id="clock" hidden>
+    <h2>سَاعَةُ الحَاسُوبِ غَيْرُ مَضْبُوطَةٍ</h2>
+    <p>هِيَ <b id="clockhow"></b> عَنِ الوَقْتِ الصَّحِيحِ بِمِقْدَارِ <span class="ver" id="clockoff"></span> (سَاعَةٌ:دَقِيقَةٌ). سَلْمَى تَعْمَلُ بِالوَقْتِ الصَّحِيحِ، فَلَا تَقْلَقْ عَلَى المَوَاعِيدِ.</p>
+    <p class="muted">لِإِصْلَاحِ الحَاسُوبِ نَفْسِهِ اضْغَطْ «Sync now» فِي إِعْدَادَاتِ الوَقْتِ. وَإِنْ عَادَ الخَطَأُ كُلَّمَا أُطْفِئَ الحَاسُوبُ، فَالغَالِبُ أَنَّ بَطَّارِيَّةَ اللَّوْحَةِ الأُمِّ (CR2032) فَرَغَتْ.</p>
+    <button class="ghost" id="clockset" type="button">افْتَحْ إِعْدَادَاتِ الوَقْتِ</button>
+  </section>
+
   <section class="card" id="setup" hidden>
     <h2>الإِعْدَادُ الأَوَّلُ</h2>
     <p class="muted">يُحْفَظُ رَقْمُكَ عَلَى هَذَا الحَاسُوبِ وَحْدَهُ.</p>
@@ -102,6 +109,8 @@ var LABEL={connected:["مُتَّصِلٌ","ok"],qr_ready:["يَنْتَظِرُ
 var forceSetup=false,lastTv=null,tvLink="",goneSince=0;
 function post(url,data){return fetch(url,{method:"POST",headers:{"Content-Type":"application/json","X-Salma":"1"},body:JSON.stringify(data||{})})}
 function show(s){
+  var off=Math.abs(s.clockOffMin||0); $("clock").hidden=!off;
+  if(off){$("clockhow").textContent=s.clockOffMin>0?"مُتَأَخِّرَةٌ":"مُتَقَدِّمَةٌ";$("clockoff").textContent=Math.floor(off/60)+":"+("0"+off%60).slice(-2)}
   var setup=!s.configured||forceSetup;
   $("setup").hidden=!setup; $("status").hidden=setup;
   if(setup) return;
@@ -148,6 +157,7 @@ $("save").onclick=function(){
   });
 };
 $("restart").onclick=function(){post("/api/restart").then(tick)};
+$("clockset").onclick=function(){post("/api/clock-settings")};
 $("folder").onclick=function(){post("/api/folder")};
 $("change").onclick=function(){forceSetup=true;tick()};
 tick(); setInterval(tick,2000); checkUpd(false); setInterval(function(){checkUpd(false)},30*60000);
