@@ -30,7 +30,7 @@
 | 6.4 | Test on the real Samsung TV | ⏳ | — |
 | 7.1–7.3 | Salma voice, waqf, broadcast sound, Mushaf spelling of «اللَّٰه» | ✅ | [voice-salma.md](../voice-salma.md) · [khataba-voice.md](../khataba-voice.md) |
 | 7.4 | Samples judged by ear | 🔶 spelling 4 chosen; reply samples pending | — |
-| 8.1 | Tests | ✅ 184/184 | `npm test` |
+| 8.1 | Tests | ✅ 201/201 | `npm test` |
 | 8.2 | Run guide | ✅ | [operations.md](../operations.md) |
 | 8.3 | Siri / CarPlay guide | 🔶 | [siri-carplay.md](../siri-carplay.md) |
 | 8.4 | Release on GitHub | 🔶 PR open | — |
@@ -52,6 +52,9 @@
 
 **CR-08 · approved 22 Dec 2026 — the screen on a phone.** The same page opens on the owner's phone (short address + PIN) and keeps the screen on like a video player after one tap; a hint asks to turn the phone sideways. Inside B0 (effort ≈3).
 طَلَبُ التَّغْيِيرِ CR-08: الشَّاشَةُ عَلَى الهَاتِفِ، وَتَبْقَى مُضَاءَةً كَمَا فِي «يُوتْيُوب».
+
+**CR-09 · approved 22 Dec 2026 — groups, status and the mind map.** Unconfigured groups and the owner's own sent messages are archived (they were lost), status posts move to their own TV section and are not stored, every TV list scrolls, and a mind map shows today at a glance. The screen also has a phone layout (iPhone 11 and up). Reading only: nothing new is sent. Inside B0 (effort ≈10, risk: more messages are stored on the PC).
+طَلَبُ التَّغْيِيرِ CR-09: حِفْظُ رَسَائِلِ المَجْمُوعَاتِ وَمَا يُرْسِلُهُ المَالِكُ، وَقِسْمٌ لِلْحَالَاتِ، وَتَمْرِيرُ القَوَائِمِ، وَخَرِيطَةٌ ذِهْنِيَّةٌ لِلْيَوْمِ، وَشَكْلٌ لِلْهَاتِفِ.
 
 **Decision · 22 Dec 2026 — the brain without paid keys.** For now the brain is Claude Code on the owner's subscription, model Haiku by default; urgent, long or delicate messages are drafted by an Opus helper. Future updates keep this default. Gemini, DeepSeek and a local model (Ollama) stay as they are and are reviewed next week (around 28 Dec 2026). The Azure DevOps connection is never used in this project.
 قَرَارٌ: العَقْلُ الآنَ «Claude Code» بِاشْتِرَاكِ المَالِكِ، بِنَمُوذَجِ «Haiku»، وَ«Opus» لِلرَّسَائِلِ الصَّعْبَةِ؛ وَتُرَاجَعُ «Gemini» وَ«DeepSeek» الأُسْبُوعَ القَادِمَ.

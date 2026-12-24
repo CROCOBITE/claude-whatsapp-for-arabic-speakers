@@ -16,12 +16,20 @@ export interface TvInbound { chatId: string; name: string; text: string; level: 
 export interface TvDraft { code: string; chatId: string; name: string; text: string; inbound: string; ts: number }
 export interface TvSent { name: string; how: 'draft' | 'voice' | 'qa' | 'clarify'; text: string; ts: number }
 
+/** One bubble of the mind map: who, how many today, highest importance. */
+export interface TvLeaf { name: string; count: number; level: TvLevel }
+interface Tally { name: string; count: number; level: TvLevel }
+
 export interface TvSnapshot {
   privacy: boolean
   inbox: Array<{ name: string; text: string; level: TvLevel; status: TvStatus; time: string }>
   draft: { code: string; name: string; text: string; inbound: string; time: string } | null
   pendingDrafts: number
   sent: Array<{ name: string; how: TvSent['how']; text: string; time: string }>
+  groups: Array<{ name: string; who: string; text: string; time: string }>
+  statuses: Array<{ name: string; text: string; time: string }>
+  totals: { groups: number; statuses: number }
+  map: { people: TvLeaf[]; groups: TvLeaf[]; statuses: TvLeaf[] }
   stats: { urgent: number; drafts: number; answered: number; today: number }
   urgent: { name: string; text: string; reasons: string[]; time: string } | null
   reading: { text: string } | null
@@ -123,6 +131,9 @@ export class TvFeed {
   private sentList: TvSent[] = []
   private urgentNow: { name: string; text: string; reasons: string[]; ts: number; until: number } | null = null
   private readingNow: { text: string; until: number } | null = null
+  private groupList: Array<{ name: string; who: string; text: string; ts: number }> = []
+  private statusList: Array<{ name: string; text: string; ts: number }> = []
+  private tally = { people: new Map<string, Tally>(), groups: new Map<string, Tally>(), statuses: new Map<string, Tally>() }
   private counts = { day: '', urgent: 0, answered: 0, today: 0 }
   privacy = false
   version = 0
@@ -141,8 +152,34 @@ export class TvFeed {
   }
   private bump(): void {
     const day = dayKey(this.now(), this.opts.tz)
-    if (this.counts.day !== day) this.counts = { day, urgent: 0, answered: 0, today: 0 }
+    if (this.counts.day !== day) this.newDay(day)
     this.version++
+  }
+  private newDay(day: string): void {
+    this.counts = { day, urgent: 0, answered: 0, today: 0 }
+    this.tally = { people: new Map(), groups: new Map(), statuses: new Map() }
+  }
+  private count(kind: 'people' | 'groups' | 'statuses', id: string, name: string, level: TvLevel = 1): void {
+    const m = this.tally[kind]
+    const t = m.get(id)
+    m.set(id, { name: this.clip(name), count: (t?.count ?? 0) + 1, level: Math.max(level, t?.level ?? 1) as TvLevel })
+    if (m.size > 2000) m.delete(m.keys().next().value!)
+  }
+
+  /** A message in a group: shown under "groups", never answered. */
+  group(g: { id: string; name: string; who: string; text: string }): void {
+    this.bump()
+    this.count('groups', g.id, g.name)
+    this.groupList.unshift({ name: this.clip(g.name), who: this.clip(g.who), text: this.clip(g.text), ts: this.now() })
+    if (this.groupList.length > 100) this.groupList.length = 100
+  }
+
+  /** A status post: shown under "status", never urgent, never answered. */
+  status(s: { id: string; name: string; text: string }): void {
+    this.bump()
+    this.count('statuses', s.id, s.name)
+    this.statusList.unshift({ name: this.clip(s.name), text: this.clip(s.text), ts: this.now() })
+    if (this.statusList.length > 100) this.statusList.length = 100
   }
 
   inbound(i: { chatId: string; name: string; text: string; level: TvLevel }): void {
@@ -150,7 +187,8 @@ export class TvFeed {
     this.counts.today++
     if (i.level === 3) this.counts.urgent++
     this.inbox.unshift({ chatId: i.chatId, name: this.clip(i.name), text: this.clip(i.text), level: i.level, ts: this.now(), status: 'new' })
-    if (this.inbox.length > 30) this.inbox.length = 30
+    if (this.inbox.length > 100) this.inbox.length = 100
+    this.count('people', i.chatId, i.name, i.level)
   }
 
   /** Status of the newest message from a chat. */
@@ -181,7 +219,7 @@ export class TvFeed {
     this.bump()
     this.counts.answered++
     this.sentList.unshift({ name: this.clip(s.name), how: s.how, text: this.clip(s.text), ts: this.now() })
-    if (this.sentList.length > 20) this.sentList.length = 20
+    if (this.sentList.length > 50) this.sentList.length = 50
     this.mark(s.chatId, 'answered')
   }
 
@@ -196,21 +234,27 @@ export class TvFeed {
   snapshot(isPending: (code: string) => boolean = () => true): TvSnapshot {
     const t = this.now()
     const tz = this.opts.tz
-    if (this.counts.day !== dayKey(t, tz)) this.counts = { day: dayKey(t, tz), urgent: 0, answered: 0, today: 0 }
+    if (this.counts.day !== dayKey(t, tz)) this.newDay(dayKey(t, tz))
     for (const code of [...this.drafts.keys()]) if (!isPending(code)) this.drafts.delete(code)
     const p = this.privacy
     const text = (s: string) => (p ? HIDDEN : s)
     const name = (s: string) => maskLabel(s)
+    const sum = (m: Map<string, Tally>) => { let n = 0; for (const x of m.values()) n += x.count; return n }
+    const leaves = (m: Map<string, Tally>): TvLeaf[] => [...m.values()].sort((a, b) => b.level - a.level || b.count - a.count).slice(0, 6).map((x) => ({ name: name(x.name), count: x.count, level: x.level }))
     const pending = [...this.drafts.values()].sort((a, b) => a.ts - b.ts)
     const d = pending[0]
     const u = this.urgentNow && this.urgentNow.until > t ? this.urgentNow : null
     const r = this.readingNow && this.readingNow.until > t ? this.readingNow : null
     return {
       privacy: p,
-      inbox: this.inbox.slice(0, 8).map((m) => ({ name: name(m.name), text: text(m.text), level: m.level, status: m.status, time: hhmm(m.ts, tz) })),
+      inbox: this.inbox.map((m) => ({ name: name(m.name), text: text(m.text), level: m.level, status: m.status, time: hhmm(m.ts, tz) })),
       draft: d ? { code: d.code, name: name(d.name), text: text(d.text), inbound: text(d.inbound), time: hhmm(d.ts, tz) } : null,
       pendingDrafts: pending.length,
-      sent: this.sentList.slice(0, 5).map((s) => ({ name: name(s.name), how: s.how, text: text(s.text), time: hhmm(s.ts, tz) })),
+      sent: this.sentList.map((s) => ({ name: name(s.name), how: s.how, text: text(s.text), time: hhmm(s.ts, tz) })),
+      groups: this.groupList.map((g) => ({ name: name(g.name), who: name(g.who), text: text(g.text), time: hhmm(g.ts, tz) })),
+      statuses: this.statusList.map((x) => ({ name: name(x.name), text: text(x.text), time: hhmm(x.ts, tz) })),
+      totals: { groups: sum(this.tally.groups), statuses: sum(this.tally.statuses) },
+      map: { people: leaves(this.tally.people), groups: leaves(this.tally.groups), statuses: leaves(this.tally.statuses) },
       stats: { urgent: this.counts.urgent, drafts: pending.length, answered: this.counts.answered, today: this.counts.today },
       urgent: u ? { name: name(u.name), text: text(u.text), reasons: u.reasons, time: hhmm(u.ts, tz) } : null,
       reading: r ? { text: text(r.text) } : null,
@@ -280,7 +324,24 @@ h1{margin:0 0 0 20px;font-family:Amiri,serif;font-size:52px;color:#d4af37;line-h
 #date{font-size:26px;color:#cbd5e1;margin-left:24px}
 #clock{font-size:72px;font-weight:700;direction:ltr;line-height:1}
 main{flex:1;min-height:0;display:flex}
-#inbox{width:520px;padding:28px;box-sizing:border-box;overflow:hidden}
+#inbox{width:520px;padding:28px;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column}
+.scr{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-left:12px}
+.scr:focus{outline:2px solid rgba(251,191,36,0.6);outline-offset:4px}
+.scr::-webkit-scrollbar{width:12px}.scr::-webkit-scrollbar-thumb{background:rgba(212,175,55,0.5);border-radius:6px}.scr::-webkit-scrollbar-track{background:rgba(255,255,255,0.05);border-radius:6px}
+nav{display:flex;margin-bottom:20px}
+nav button{font:600 26px Cairo,Tahoma,sans-serif;color:#cbd5e1;background:rgba(255,255,255,0.04);border:1px solid rgba(212,175,55,0.25);border-radius:16px;padding:8px 28px;margin-left:16px;cursor:pointer}
+nav button.on{background:#d4af37;color:#06080c}
+nav button:focus{outline:3px solid #5eead4}
+nav b{font-weight:700;margin-right:10px}
+.pane{flex:1;min-height:0;padding:28px;box-sizing:border-box;display:none;flex-direction:column}
+.pane .mx{white-space:normal;word-wrap:break-word}
+.none{font-size:28px;color:#94a3b8;padding:24px 0}
+#map{position:relative;padding:0;overflow:hidden}
+#map svg{position:absolute;top:0;left:0}
+.node{position:absolute;box-sizing:border-box;text-align:center;border-radius:18px;border:2px solid;background:#0d1118;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hub{font-weight:700;font-size:28px;line-height:60px;height:64px;padding:0 16px}
+.leaf{unicode-bidi:plaintext;font-size:22px;line-height:44px;height:48px;padding:0 14px;border-width:1px;color:#f1f5f9}
+.core{font-family:Amiri,serif;font-size:36px;font-weight:700;line-height:96px;height:100px;border-radius:50px;background:#d4af37;color:#06080c;border-color:#d4af37}
 #center{flex:1;min-width:0;margin:0 28px;display:flex;flex-direction:column}
 aside{width:440px;display:flex;flex-direction:column}
 h2{margin:0 0 16px;font-size:32px;color:#d4af37}
@@ -309,7 +370,7 @@ h2{margin:0 0 16px;font-size:32px;color:#d4af37}
 .stats{display:flex;flex-wrap:wrap;margin:-8px -8px 16px}
 .stat{width:204px;box-sizing:border-box;margin:8px;padding:20px;border-radius:20px}
 .sv{font-size:52px;font-weight:700;line-height:1.1}.sl{font-size:22px;color:#cbd5e1}
-#sent{flex:1;min-height:0;padding:24px 28px;overflow:hidden}
+#sent{flex:1;min-height:0;padding:24px 28px;overflow:hidden;display:flex;flex-direction:column}
 .sr{padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid rgba(212,175,55,0.12)}
 .sw{font-size:22px}.sh{color:#94a3b8}
 .st{font-size:21px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -324,14 +385,32 @@ footer{margin-top:28px;padding:16px 28px;border-radius:20px}
 #ur{font-size:30px;color:#fbbf24}
 #uf{font-size:26px;color:#94a3b8;margin-top:24px}
 #rot{position:fixed;top:0;left:0;right:0;padding:10px;text-align:center;background:#fbbf24;color:#06080c;font:700 18px Cairo,Tahoma,sans-serif;z-index:9;display:none}
-#snd{position:absolute;top:120px;left:50%;transform:translateX(-50%);font-size:30px;padding:14px 28px;border-radius:999px;background:rgba(212,175,55,.92);color:#06080c;font-weight:700;display:none;z-index:5}
+#snd{position:absolute;bottom:130px;left:50%;transform:translateX(-50%);font-size:30px;padding:14px 28px;border-radius:999px;background:rgba(212,175,55,.92);color:#06080c;font-weight:700;display:none;z-index:5}
 #lost{position:absolute;bottom:16px;left:56px;font-size:22px;color:#fb7185;display:none}
 ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;max-height:82px;white-space:nowrap;text-overflow:ellipsis}#dtext{font-size:48px;line-height:1.7}#rt{font-size:28px}` : ''}
 @media (prefers-reduced-motion: reduce){#wave span{animation:none}}
+.phone,.phone body{height:auto;overflow:auto}
+.phone #stage{position:static;width:auto;height:auto;min-height:100vh;padding:14px 14px 30px;transform:none;-webkit-transform:none}
+.phone header{margin-bottom:12px;flex-wrap:wrap}.phone header svg,.phone #date,.phone header .pill+.pill{display:none}
+.phone h1{font-size:26px;margin-left:10px}.phone #clock{font-size:26px}.phone .pill{font-size:14px;padding:3px 12px;margin-left:0}
+.phone nav{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:14px}
+.phone nav button{flex:none;font-size:16px;min-height:44px;padding:6px 14px;margin-left:8px;border-radius:12px}.phone nav b{margin-right:6px}
+.phone main{flex-direction:column}.phone #inbox{width:auto;padding:14px;order:2}.phone #center{margin:0 0 14px;order:1}.phone aside{width:auto;order:3;margin-top:14px}
+.phone .scr{overflow:visible;padding-left:0}.phone .pane{padding:14px}.phone h2,.phone #sent h2{font-size:19px!important;margin-bottom:10px}
+.phone .msg{padding:10px 12px;margin-bottom:8px;border-radius:12px}.phone .dot{width:10px;height:10px;margin:9px 0 0 10px}
+.phone .mn{font-size:17px;word-wrap:break-word;min-width:0}.phone .mt{font-size:14px;margin-right:10px}.phone .mx,.phone .st{font-size:16px;white-space:normal;word-wrap:break-word}.phone .ms,.phone .sw{font-size:14px}
+.phone #current,.phone #draft{padding:16px;margin-bottom:12px}.phone .sub,.phone .dt{font-size:16px}.phone .quote,.phone #dtext{font-size:22px;max-height:none;white-space:normal}.phone #dcode{font-size:18px}
+.phone .how span{font-size:15px;padding:6px 12px;margin:0 0 8px 8px;white-space:normal}.phone #empty{font-size:20px;padding:24px}
+.phone .stats{margin:-4px -4px 10px}.phone .stat{width:auto;flex:1 0 40%;margin:4px;padding:10px 14px}.phone .sv{font-size:28px}.phone .sl{font-size:14px}
+.phone #sent{padding:14px}.phone footer{display:none}.phone .none{font-size:17px}
+.phone #urgent{position:fixed;padding:20px}.phone #urgent svg{width:64px;height:64px}.phone #ut{font-size:22px;margin:10px 0}.phone #un{font-size:26px}.phone #ux{font-size:24px;padding:16px;margin:16px 0;max-width:100%;box-sizing:border-box;word-wrap:break-word}.phone #ur,.phone #uf{font-size:16px}
+.phone #lost{position:static;font-size:15px}
+.phone #rot{position:static;padding:6px;font-size:14px;font-weight:600;background:none;color:#94a3b8}.phone #snd{position:fixed;bottom:16px;top:auto;left:14px;right:14px;transform:none;-webkit-transform:none;font-size:16px;padding:12px 16px;border-radius:16px;text-align:center}
+.phone #map{padding:14px}.tree{margin:0 0 16px;border-right:3px solid;padding-right:14px}.tree b{display:block;font-size:18px}.tree span{display:block;font-size:16px;color:#f1f5f9;padding:4px 0;word-wrap:break-word}
 </style>
 </head>
 <body>
-<div id="rot">📱↻ اقْلِبِ الهَاتِفَ بِالعَرْضِ</div>
+<div id="rot">📱↻ اقْلِبِ الهَاتِفَ بِالعَرْضِ لِشَاشَةٍ كَالتِّلْفَازِ</div>
 <div id="stage">
   <header class="row">
     <div class="row">
@@ -342,8 +421,17 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     </div>
     <div class="row"><div id="date"></div><div id="clock">--:--</div></div>
   </header>
-  <main>
-    <section id="inbox" class="glass" aria-label="الرسائل الواردة"><h2>الرَّسَائِلُ الوَارِدَةُ</h2><div id="ilist"></div></section>
+  <nav id="nav" aria-label="الأقسام">
+    <button type="button" data-v="now">الآنَ</button>
+    <button type="button" data-v="groups">المَجْمُوعَاتُ<b id="ng"></b></button>
+    <button type="button" data-v="status">الحَالَاتُ<b id="ns"></b></button>
+    <button type="button" data-v="map">الخَرِيطَةُ الذِّهْنِيَّةُ</button>
+  </nav>
+  <section id="groups" class="pane glass" aria-label="رسائل المجموعات"><h2>رَسَائِلُ المَجْمُوعَاتِ — لِلاطِّلَاعِ فَقَطْ</h2><div id="glist" class="scr" tabindex="0"></div></section>
+  <section id="status" class="pane glass" aria-label="الحالات"><h2>الحَالَاتُ — لِلاطِّلَاعِ فَقَطْ</h2><div id="stlist" class="scr" tabindex="0"></div></section>
+  <section id="map" class="pane glass" aria-label="خريطة ذهنية لما يحدث اليوم"></section>
+  <main id="now">
+    <section id="inbox" class="glass" aria-label="الرسائل الواردة"><h2>الرَّسَائِلُ الوَارِدَةُ</h2><div id="ilist" class="scr" tabindex="0"></div></section>
     <section id="center">
       <div id="current" class="glass">
         <div class="sub">رِسَالَةٌ مِنْ <b id="cname" style="color:#f1f5f9"></b></div>
@@ -363,7 +451,7 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
         <div class="stat glass"><div class="sv" id="s3" style="color:#5eead4">0</div><div class="sl">رُدُودٌ أُرْسِلَتْ</div></div>
         <div class="stat glass"><div class="sv" id="s4">0</div><div class="sl">رَسَائِلُ اليَوْمِ</div></div>
       </div>
-      <div id="sent" class="glass"><h2 style="font-size:28px">أُرْسِلَ مُؤَخَّرًا</h2><div id="slist"></div></div>
+      <div id="sent" class="glass"><h2 style="font-size:28px">أُرْسِلَ مُؤَخَّرًا</h2><div id="slist" class="scr" tabindex="0"></div></div>
     </aside>
   </main>
   <footer class="row glass">
@@ -394,11 +482,15 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  var phone = false;
   function fit() {
+    $('rot').style.display = window.innerHeight > window.innerWidth * 1.1 ? 'block' : 'none';
+    phone = window.innerWidth < 900 && window.innerHeight > window.innerWidth;
+    document.documentElement.className = phone ? 'phone' : '';
+    if (phone) { $('stage').style.transform = $('stage').style.webkitTransform = 'none'; return; }
     var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
     var st = $('stage'), x = (window.innerWidth - 1920 * s) / 2, y = (window.innerHeight - 1080 * s) / 2;
     st.style.transform = st.style.webkitTransform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
-    $('rot').style.display = window.innerHeight > window.innerWidth * 1.1 ? 'block' : 'none';
   }
   function tick() {
     var d = new Date();
@@ -457,9 +549,102 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     if (ids.length) said = ids[ids.length - 1];
     sayNext();
   }
+  // Lists redraw only when something changed, and keep the reader's place:
+  // at the top new rows show; further down the same rows stay in view.
+  function redraw(box, fill) {
+    var top = box.scrollTop, h = box.scrollHeight;
+    clear(box); fill(box);
+    if (!box.firstChild) box.appendChild(el('div', 'none', 'لَا شَيْءَ بَعْدُ'));
+    box.scrollTop = top > 4 ? top + (box.scrollHeight - h) : 0;
+  }
+  function line(box, m, sub) {
+    var row = el('div', 'msg'), body = el('div', 'mb'), head = el('div', 'mh');
+    head.appendChild(el('span', 'mn', m.name)); head.appendChild(el('span', 'mt', m.time));
+    body.appendChild(head);
+    if (sub) body.appendChild(el('div', 'ms', sub));
+    body.appendChild(el('div', 'mx', m.text));
+    row.appendChild(body); box.appendChild(row);
+  }
+  var VIEWS = ['now', 'groups', 'status', 'map'], view = 'now', last = null, seen = -1;
+  function show(v) {
+    view = v;
+    for (var i = 0; i < VIEWS.length; i++) $(VIEWS[i]).style.display = VIEWS[i] === v ? 'flex' : 'none';
+    var bs = $('nav').getElementsByTagName('button');
+    for (var j = 0; j < bs.length; j++) bs[j].className = bs[j].getAttribute('data-v') === v ? 'on' : '';
+    if (v === 'map' && last) drawMap(last);
+  }
+  // Remote control and keyboard: left/right change the section, up/down scroll.
+  function mainList() { return view === 'groups' ? $('glist') : view === 'status' ? $('stlist') : view === 'now' ? $('ilist') : null; }
+  document.onkeydown = function (e) {
+    var k = e.keyCode, at = 0;
+    for (var i = 0; i < VIEWS.length; i++) if (VIEWS[i] === view) at = i;
+    if (k === 37) { show(VIEWS[(at + 1) % VIEWS.length]); return false; }
+    if (k === 39) { show(VIEWS[(at + VIEWS.length - 1) % VIEWS.length]); return false; }
+    if (k === 38 || k === 40) {
+      var a = document.activeElement, b = a && /scr/.test(a.className || '') && a.offsetParent ? a : mainList();
+      if (b) { b.scrollTop += k === 40 ? 160 : -160; return false; }
+    }
+  };
+  (function () {
+    var bs = $('nav').getElementsByTagName('button');
+    for (var i = 0; i < bs.length; i++) bs[i].onclick = function () { show(this.getAttribute('data-v')); };
+  })();
+  var NS = 'http:' + '//www.w3.org/2000/svg';
+  function drawMap(s) {
+    var box = $('map'), W = box.clientWidth, H = box.clientHeight; clear(box);
+    var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('width', W); svg.setAttribute('height', H); if (!phone) box.appendChild(svg);
+    function link(x1, y1, x2, y2, c, w) {
+      var p = document.createElementNS(NS, 'path'), mx = (x1 + x2) / 2;
+      p.setAttribute('d', 'M' + x1 + ' ' + y1 + ' C' + mx + ' ' + y1 + ' ' + mx + ' ' + y2 + ' ' + x2 + ' ' + y2);
+      p.setAttribute('stroke', c); p.setAttribute('stroke-width', w); p.setAttribute('fill', 'none'); p.setAttribute('opacity', '0.7'); svg.appendChild(p);
+    }
+    function node(cls, text, x, y, w, h, c) {
+      var n = el('div', 'node ' + cls, text); n.style.left = (x - w / 2) + 'px'; n.style.top = (y - h / 2) + 'px'; n.style.width = w + 'px';
+      if (c) { n.style.borderColor = c; if (cls === 'hub') n.style.color = c; } box.appendChild(n);
+    }
+    var sentBy = [], at = {};
+    for (var q = 0; q < s.sent.length; q++) { var nm = s.sent[q].name; if (at[' ' + nm] == null) { at[' ' + nm] = sentBy.length; sentBy.push({ name: nm, count: 0, level: 1 }); } sentBy[at[' ' + nm]].count++; }
+    var wait = s.draft ? [{ name: s.draft.name + ' · ' + s.draft.code, count: 0, level: 2 }] : [];
+    if (s.pendingDrafts > 1) wait.push({ name: 'وَغَيْرُهَا', count: s.pendingDrafts - 1, level: 1 });
+    var right = [{ t: 'الأَفْرَادُ', n: s.stats.today, a: s.map.people, c: '#5eead4' }, { t: 'تَنْتَظِرُ مُوَافَقَتَكَ', n: s.pendingDrafts, a: wait, c: '#fbbf24' }, { t: 'أُرْسِلَ مُؤَخَّرًا', n: s.sent.length, a: sentBy.slice(0, 4), c: '#93c5fd' }];
+    var left = [{ t: 'المَجْمُوعَاتُ', n: s.totals.groups, a: s.map.groups, c: '#c4b5fd' }, { t: 'الحَالَاتُ', n: s.totals.statuses, a: s.map.statuses, c: '#f9a8d4' }];
+    function side(list, dir) {
+      var slots = 0, i, j;
+      for (i = 0; i < list.length; i++) slots += Math.max(1, list[i].a.length) + 0.6;
+      var step = Math.min(66, (H - 40) / slots), y = (H - slots * step) / 2;
+      for (i = 0; i < list.length; i++) {
+        var b = list[i], n = Math.max(1, b.a.length), cy = y + (n + 0.6) * step / 2, hx = W / 2 + dir * 420, lx = W / 2 + dir * 740;
+        link(W / 2 + dir * 150, H / 2, hx - dir * 150, cy, b.c, 4);
+        for (j = 0; j < b.a.length; j++) {
+          var f = b.a[j], ly = y + (j + 0.8) * step, c = f.level === 3 ? '#f43f5e' : b.c;
+          link(hx + dir * 150, cy, lx - dir * 145, ly, c, 2);
+          node('leaf', f.name + (f.count > 1 ? ' (' + f.count + ')' : ''), lx, ly, 290, 48, c);
+        }
+        node('hub', b.t + ' · ' + b.n, hx, cy, 300, 64, b.c);
+        y += (n + 0.6) * step;
+      }
+    }
+    if (phone) {
+      var all = right.concat(left);
+      for (var g = 0; g < all.length; g++) {
+        var t = el('div', 'tree'); t.style.borderColor = t.style.color = all[g].c; t.appendChild(el('b', null, all[g].t + ' · ' + all[g].n));
+        for (var z = 0; z < all[g].a.length; z++) t.appendChild(el('span', null, all[g].a[z].name + (all[g].a[z].count > 1 ? ' (' + all[g].a[z].count + ')' : '')));
+        box.appendChild(t);
+      }
+      return;
+    }
+    if (!W || !H) return;
+    side(right, 1); side(left, -1);
+    node('core', 'مَا يَحْدُثُ اليَوْمَ', W / 2, H / 2, 300, 100);
+  }
   function render(s) {
+    last = s;
+    if (s.version !== seen) { seen = s.version; lists(s); if (view === 'map') drawMap(s); }
+    panel(s);
     hear(s);
-    var il = $('ilist'); clear(il);
+  }
+  function lists(s) {
+    redraw($('ilist'), function (il) {
     for (var i = 0; i < s.inbox.length; i++) {
       var m = s.inbox[i], row = el('div', 'msg l' + m.level), body = el('div', 'mb'), head = el('div', 'mh');
       row.appendChild(el('span', 'dot'));
@@ -468,6 +653,19 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
       body.appendChild(el('div', 'ms', (m.level === 3 && URG[m.status]) || STATUS[m.status] || ''));
       row.appendChild(body); il.appendChild(row);
     }
+    });
+    redraw($('glist'), function (b) { for (var i = 0; i < s.groups.length; i++) line(b, s.groups[i], s.groups[i].who); });
+    redraw($('stlist'), function (b) { for (var i = 0; i < s.statuses.length; i++) line(b, s.statuses[i], ''); });
+    $('ng').textContent = s.totals.groups || ''; $('ns').textContent = s.totals.statuses || '';
+    redraw($('slist'), function (sl) {
+    for (var j = 0; j < s.sent.length; j++) {
+      var r = s.sent[j], sr = el('div', 'sr'), w = el('div', 'sw');
+      w.appendChild(el('b', null, r.name)); w.appendChild(el('span', 'sh', ' · ' + (HOW[r.how] || '') + ' · ' + r.time));
+      sr.appendChild(w); sr.appendChild(el('div', 'st', r.text)); sl.appendChild(sr);
+    }
+    });
+  }
+  function panel(s) {
     var d = s.draft;
     $('draft').style.display = d ? 'flex' : 'none';
     $('current').style.display = d ? 'block' : 'none';
@@ -481,12 +679,6 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     }
     $('s1').textContent = s.stats.urgent; $('s2').textContent = s.stats.drafts;
     $('s3').textContent = s.stats.answered; $('s4').textContent = s.stats.today;
-    var sl = $('slist'); clear(sl);
-    for (var j = 0; j < s.sent.length; j++) {
-      var r = s.sent[j], sr = el('div', 'sr'), w = el('div', 'sw');
-      w.appendChild(el('b', null, r.name)); w.appendChild(el('span', 'sh', ' · ' + (HOW[r.how] || '') + ' · ' + r.time));
-      sr.appendChild(w); sr.appendChild(el('div', 'st', r.text)); sl.appendChild(sr);
-    }
     if (s.reading) { $('rl').textContent = 'سَلْمَى تَقْرَأُ الآنَ'; $('rt').textContent = s.reading.text; wave.style.visibility = 'visible'; }
     else { $('rl').textContent = 'آخِرُ رِسَالَةٍ'; $('rt').textContent = s.inbox.length ? s.inbox[0].name + ': ' + s.inbox[0].text : ''; wave.style.visibility = 'hidden'; }
     $('priv').textContent = 'وَضْعُ الخُصُوصِيَّةِ: ' + (s.privacy ? 'مُشْتَغِلٌ' : 'مُطْفَأٌ');
@@ -516,8 +708,8 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     };
     x.send();
   }
-  window.onresize = fit;
-  fit(); tick(); setInterval(tick, 15000); poll();
+  window.onresize = function () { fit(); if (view === 'map' && last) drawMap(last); };
+  show('now'); fit(); tick(); setInterval(tick, 15000); poll();
 })();
 </script>
 </body>
@@ -548,6 +740,7 @@ p{font-size:3vh;margin:0 0 3vh;color:${opts.bad || opts.locked ? '#f43f5e' : '#9
 .r{display:table-row}
 button{display:table-cell;width:16vh;height:11vh;margin:1vh;font-size:6vh;background:rgba(255,255,255,.06);color:#f1f5f9;border:.4vh solid rgba(212,175,55,.3);border-radius:2vh}
 button:focus{outline:none;border-color:#fbbf24;background:rgba(212,175,55,.3)}
+@media (orientation:portrait){h1{font-size:8vw}p{font-size:4.6vw;padding:0 5vw;text-align:center}#d{font-size:14vw;letter-spacing:2vw;min-height:18vw}button{width:26vw;height:16vw;margin:1.5vw;font-size:8vw}}
 </style></head><body><div class="w">
 <h1>شَاشَةُ سَلْمَى</h1><p>${msg}</p>
 <div id="d">______</div>

@@ -100,3 +100,12 @@ screen (names stay, shortened). Send it again to show text again.
   can never become HTML on your TV.
 - The key travels in the link over your home Wi-Fi (plain HTTP). Do not open
   the port on your router.
+
+## Sections, scrolling and the mind map
+
+The buttons at the top switch between **الآن** (now), **المجموعات** (groups), **الحالات** (status posts) and **الخريطة الذهنية** (mind map). With a remote or keyboard, left/right changes the section and up/down scrolls the list.
+
+- Groups and status posts are for reading only. They never raise an urgent alert, reach the model or produce a draft.
+- Status posts are kept in memory only, not in the archive.
+- The lists hold the newest 100 entries since the assistant started. Older messages are in the archive page of the control panel.
+- The mind map shows today's people, groups, status posters, waiting drafts and recent replies, with counts. Red means urgent.

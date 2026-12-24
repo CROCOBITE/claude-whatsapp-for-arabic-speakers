@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import http from 'node:http'
 import fs from 'node:fs'
 import { TvFeed, maskLabel, tvPage, tvHandler, tokenOk, newTvToken, reasonLabels, newTvPin, cookieToken, pinPage, speechScript, TvSpeech } from '../tv.ts'
-import { parseAssistantOwnerCommand } from '../assistant.ts'
+import { parseAssistantOwnerCommand, passiveKind } from '../assistant.ts'
 
 function clock(start = Date.UTC(2026, 11, 20, 8, 0)) {
   let t = start
@@ -265,4 +265,51 @@ test('speech: clips expire and are served only with the key', async () => {
 test('tripwire: tv.ts cannot reach WhatsApp', () => {
   const src = fs.readFileSync(new URL('../tv.ts', import.meta.url), 'utf8')
   for (const w of ['sendMessage', 'updateBlockStatus', 'sendPermits', 'proposeDraft', 'decide(', 'baileys']) assert.ok(!src.includes(w), `tv.ts must not mention ${w}`)
+})
+
+test('feed: groups and status posts have their own lists, are never urgent and never count as messages', () => {
+  const c = clock()
+  const f = new TvFeed({ tz: 'UTC', now: c.now })
+  f.group({ id: 'g1@g.us', name: 'Family', who: 'Sara', text: 'سر المجموعة' })
+  f.group({ id: 'g1@g.us', name: 'Family', who: 'Ali', text: 'ضروري' })
+  for (let i = 0; i < 5; i++) f.status({ id: 's@lid', name: 'Mona', text: 'سر الحالة' })
+  let s = f.snapshot()
+  assert.equal(s.inbox.length, 0)
+  assert.equal(s.urgent, null)
+  assert.deepEqual(s.stats, { urgent: 0, drafts: 0, answered: 0, today: 0 })
+  assert.deepEqual(s.groups.map((g) => g.who), ['Ali', 'Sara'], 'newest first')
+  assert.equal(s.statuses.length, 5)
+  assert.deepEqual(s.map.groups, [{ name: 'Family', count: 2, level: 1 }])
+  assert.deepEqual(s.map.statuses, [{ name: 'Mona', count: 5, level: 1 }])
+  f.setPrivacy(true)
+  assert.ok(!JSON.stringify(f.snapshot()).includes('سر'), 'privacy mode hides group and status text too')
+  c.advance(24 * 3600_000)
+  s = f.snapshot()
+  assert.deepEqual(s.map, { people: [], groups: [], statuses: [] }, 'the map starts again each day')
+})
+
+test('feed: the whole inbox is sent so the page can scroll, up to 100', () => {
+  const f = new TvFeed()
+  for (let i = 0; i < 130; i++) f.inbound({ chatId: `c${i}`, name: `N${i}`, text: 't', level: i === 0 ? 3 : 1 })
+  const s = f.snapshot()
+  assert.equal(s.inbox.length, 100)
+  assert.equal(s.map.people.length, 6)
+  assert.equal(s.map.people[0].level, 3, 'urgent people come first on the map')
+})
+
+test('passive messages: status posts always, unconfigured groups only in assistant mode', () => {
+  const on = { assistantMode: true, groupConfigured: false }
+  assert.equal(passiveKind('status@broadcast', on), 'status')
+  assert.equal(passiveKind('status@broadcast', { assistantMode: false, groupConfigured: false }), 'status')
+  assert.equal(passiveKind('1@g.us', on), 'group')
+  assert.equal(passiveKind('1@g.us', { ...on, groupConfigured: true }), null, 'a configured group keeps its own rules')
+  assert.equal(passiveKind('1@g.us', { ...on, assistantMode: false }), null, 'other modes still drop unknown groups')
+  assert.equal(passiveKind('1@s.whatsapp.net', on), null)
+})
+
+test('phone layout: no fixed stage, readable sizes, and the PIN pad fits a narrow screen', () => {
+  const html = tvPage()
+  assert.match(html, /\.phone #stage\{position:static;width:auto;height:auto/)
+  assert.match(html, /innerWidth < 900/)
+  assert.match(pinPage(), /orientation:portrait/)
 })

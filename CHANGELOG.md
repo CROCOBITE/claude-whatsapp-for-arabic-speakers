@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Groups, status posts, scrolling, a mind map and a phone layout (CR-09)
+
+- **Fixed: new group messages were not saved.** In assistant mode, messages from groups that are not configured are now archived and shown on the TV, for reading only: no agent, digest, urgent alert, model call or typing indicator. Configured groups keep their own rules, and other modes still drop unknown groups.
+- **Fixed: WhatsApp status posts were treated as direct messages** (urgent alerts, digest, brain). They now show in their own TV section and are not stored. Broadcast lists and channels are ignored.
+- **Fixed: messages the owner sends from his phone were not saved.** The archive now keeps both sides. The self-chat stays out.
+- TV screen: sections for now, groups, status and a **mind map** of today; every list scrolls and keeps its place when new messages arrive. Remote or keyboard: left/right changes section, up/down scrolls.
+- The same screen now fits a phone held upright (checked at iPhone 11 size): one column, normal text sizes, sections at the top. Turned sideways it shows the TV view. The PIN pad fits too.
+- Group names are read once per connection, so the archive shows names sooner. Status posts are left out of the brain's related messages.
+
 ### Message archive and wider brain context (CR-04, CR-05)
 
 - **The screen on a phone (CR-08):** the TV page works on a phone too and keeps the screen on after one tap (muted looping clip, plus Wake Lock where offered); a hint asks to turn the phone sideways.
@@ -9,8 +18,6 @@
 - **Short TV address (CR-06):** open `http://<computer-ip>` on the TV and type a six-digit PIN once with the remote; a cookie remembers the TV. Port 80 is used when free (8787 otherwise). Five wrong PINs in ten minutes lock the PIN.
 - Windows control panel: a read-only **message archive** at `/archive`: all chats and groups with their names, Arabic-aware search (tashkeel, hamza and the article ignored), paging, and export of a chat as an HTML file. Local to the PC.
 - Group and chat names are now stored (`chat_names`) from WhatsApp's chat and group events.
-- Assistant mode now **archives every group message** (index only: no agent turn, no reply in any group). Before, messages from groups not in the allowlist were dropped and never stored.
-- **Status updates, broadcast lists and channels are ignored**: they no longer reach the index, the TV screen or the urgent alerts.
 - Brain: `brain.historyScope: "all"` adds up to 8 related messages from other chats as private context; the prompt forbids quoting them. The Windows installer turns it on once.
 
 ### Personal assistant: TV, voice replies, secretary
