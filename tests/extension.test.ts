@@ -75,3 +75,14 @@ test('publishing: the zip leaves out docs and store images; publish needs a matc
   assert.match(pub, /BASE="https:\/\/chromewebstore\.googleapis\.com"/); assert.match(pub, /\$BASE\/upload\/v2\/\$ITEM:upload/)
   assert.ok(!/secrets\.[A-Z_]+ *\}\}.*echo/.test(pub), 'secrets are never echoed')
 })
+
+test('screen server: the tasks feed works with the screen cookie, never with the key in the URL (security fix)', async () => {
+  const token = 'T'.repeat(24)
+  const server = http.createServer(tvHandler({ token, snapshot: () => new TvFeed().snapshot(), extTasks: () => ({ tasks: [], acks: [], privacy: false, at: 'x' }) }))
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()))
+  const port = (server.address() as any).port
+  try {
+    assert.equal((await fetch(`http://127.0.0.1:${port}/tv/ext/tasks?k=${token}`)).status, 403)
+    assert.equal((await fetch(`http://127.0.0.1:${port}/tv/ext/tasks`, { headers: { cookie: `tvk=${token}` } })).status, 200)
+  } finally { server.close() }
+})

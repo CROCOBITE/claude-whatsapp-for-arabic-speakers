@@ -144,6 +144,17 @@ export function qaSendCheck(opts: {
   return { ok: true }
 }
 
+/** Who a search is for: the chat the agent is answering. */
+export interface QaViewer { chatId: string; isContact: boolean }
+
+/** May this entry be shown to (and so sent to) this chat? Mirrors qaSendCheck's audience and group rules. */
+export function qaVisibleTo(e: Pick<QaEntry, 'audience' | 'status'>, v: QaViewer): boolean {
+  if (e.status !== 'active') return false
+  if (!v.chatId || v.chatId.endsWith('@g.us') || !v.chatId.includes('@')) return false
+  if (e.audience === 'contacts' && !v.isContact) return false
+  return true
+}
+
 export const QA_REFUSAL: Record<Exclude<QaSendVerdict, { ok: true }>['why'], string> = {
   unknown_entry: 'No approved entry with that id.',
   stopped: 'The owner stopped this entry; it cannot be sent.',
@@ -279,9 +290,14 @@ export class QaStore {
     return this.db.prepare(sql).all(...params, opts.limit ?? 500) as QaEntry[]
   }
 
-  /** Active entries ranked against the query; an empty query lists them all. */
-  search(query: string, opts: { kind?: QaKind; limit?: number } = {}): Array<QaEntry & { score: number }> {
-    const all = this.listEntries({ kind: opts.kind })
+  /**
+   * Active entries ranked against the query; an empty query lists them all.
+   * With `viewer`, only entries that chat may receive are returned (security
+   * fix: contacts-only answers must never reach a non-contact, and approved
+   * answers never go to groups). The filter runs before `limit`.
+   */
+  search(query: string, opts: { kind?: QaKind; limit?: number; viewer?: QaViewer } = {}): Array<QaEntry & { score: number }> {
+    const all = this.listEntries({ kind: opts.kind }).filter((e) => !opts.viewer || qaVisibleTo(e, opts.viewer))
     const limit = opts.limit ?? 10
     if (!query.trim()) return all.slice(0, limit).map((e) => ({ ...e, score: 0 }))
     return all

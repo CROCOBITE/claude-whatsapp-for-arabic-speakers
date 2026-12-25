@@ -178,3 +178,27 @@ test('tripwire: Salma reads only the approved text, and a failed voice sends not
   assert.ok(!failBlock.includes('sendMessage'), 'no fall back to text')
   assert.ok(fn.indexOf('renderKhataba(') < fn.indexOf('sock.sendMessage('), 'render happens before the one send')
 })
+
+test('list_drafts scoping (security fix): listForChat returns only that chat', () => {
+  let t = 1_800_000_000
+  const s = new DraftStore(new Database(':memory:'), () => t)
+  const a = s.create({ chat_id: 'a@s.whatsapp.net', text: 'secret for A', ttlSec: 3600 })
+  s.create({ chat_id: 'b@s.whatsapp.net', text: 'secret for B', ttlSec: 3600 })
+  const forA = s.listForChat('a@s.whatsapp.net')
+  assert.deepEqual(forA.map((d) => d.code), [a.code])
+  assert.ok(forA.every((d) => d.chat_id === 'a@s.whatsapp.net'))
+  assert.equal(s.listForChat('a@s.whatsapp.net', 'sent').length, 0)
+  assert.equal(s.listForChat('nobody@s.whatsapp.net').length, 0)
+})
+
+test('server handlers (security fix): list_drafts and search_qa require a chat and check it', () => {
+  const src = fs.readFileSync(new URL('../server.ts', import.meta.url), 'utf8')
+  const ld = src.slice(src.indexOf("case 'list_drafts': {"), src.indexOf("case 'reply': {"))
+  assert.match(ld, /assertAllowedChat\(chatId\)/); assert.match(ld, /store\.listForChat\(/); assert.ok(!/store\.list\(/.test(ld), 'never all drafts')
+  const sq = src.slice(src.indexOf("case 'search_qa': {"), src.indexOf("case 'send_qa_answer': {"))
+  assert.match(sq, /viewer: \{ chatId, isContact: isContactChat\(chatId\) \}/); assert.match(sq, /endsWith\('@g\.us'\)/)
+  const schema = src.slice(src.indexOf("name: 'list_drafts'"), src.indexOf("name: 'reply'"))
+  assert.match(schema, /required: \['chat_id'\]/)
+  const qschema = src.slice(src.indexOf("name: 'search_qa'"), src.indexOf("name: 'send_qa_answer'"))
+  assert.match(qschema, /required: \['chat_id'\]/)
+})

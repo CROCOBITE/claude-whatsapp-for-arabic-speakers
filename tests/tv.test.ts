@@ -114,8 +114,8 @@ test('server: key required, GET only, read-only', async () => {
   const server = http.createServer(tvHandler({ token, snapshot: () => f.snapshot() }))
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()))
   const port = (server.address() as any).port
-  const get = (p: string, method = 'GET') => new Promise<{ status: number; body: string; headers: http.IncomingHttpHeaders }>((resolve, reject) => {
-    const req = http.request({ host: '127.0.0.1', port, path: p, method }, (res) => {
+  const get = (p: string, method = 'GET', cookie?: string) => new Promise<{ status: number; body: string; headers: http.IncomingHttpHeaders }>((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port, path: p, method, headers: cookie ? { cookie } : {} }, (res) => {
       let body = ''
       res.on('data', (d) => (body += d))
       res.on('end', () => resolve({ status: res.statusCode!, body, headers: res.headers }))
@@ -125,20 +125,27 @@ test('server: key required, GET only, read-only', async () => {
   })
   try {
     assert.equal((await get('/tv/')).status, 403)
-    assert.equal((await get('/tv/state?k=wrong')).status, 403)
-    assert.equal((await get(`/tv/state?k=${token}`, 'POST')).status, 405)
-    assert.equal((await get(`/tv/state?k=${token}`, 'DELETE')).status, 405)
-    const redirect = await get(`/tv?k=${token}`)
-    assert.equal(redirect.status, 302)
-    assert.equal(redirect.headers.location, `/tv/?k=${token}`)
-    const page = await get(`/tv/?k=${token}`)
+    assert.equal((await get(`/tv/state?k=${token}`)).status, 403, 'security fix: the key is never accepted in a sub-resource URL')
+    assert.equal((await get('/tv/?k=wrong')).status, 403)
+    assert.equal((await get(`/tv/state`, 'POST')).status, 405)
+    assert.equal((await get(`/tv/state`, 'DELETE')).status, 405)
+    // the QR link is exchanged for an HttpOnly cookie, and the key leaves the address bar
+    const swap = await get(`/tv?k=${token}&big=1`)
+    assert.equal(swap.status, 302)
+    assert.equal(swap.headers.location, '/tv/?big=1')
+    assert.ok(!String(swap.headers.location).includes(token))
+    const setc = String(swap.headers['set-cookie'])
+    assert.match(setc, /HttpOnly/); assert.match(setc, /SameSite=Strict/); assert.ok(!/Secure/.test(setc), 'plain http on the LAN')
+    const cookie = setc.split(';')[0]
+    const page = await get('/tv/', 'GET', cookie)
     assert.equal(page.status, 200)
     assert.match(String(page.headers['content-security-policy']), /default-src 'none'/)
     assert.equal(page.headers['cache-control'], 'no-store')
-    const state = await get(`/tv/state?k=${token}`)
+    assert.ok(!/k=' \+ encodeURIComponent\(key\)|\?k=/.test(page.body), 'the page never puts the key in a URL')
+    const state = await get('/tv/state', 'GET', cookie)
     assert.equal(state.status, 200)
     assert.equal(JSON.parse(state.body).inbox[0].text, 'مرحبا')
-    assert.equal((await get(`/other?k=${token}`)).status, 404)
+    assert.equal((await get('/other', 'GET', cookie)).status, 404)
   } finally {
     server.close()
   }
@@ -152,8 +159,8 @@ test('short address: PIN once, then a cookie; wrong PINs lock out', async () => 
   const server = http.createServer(tvHandler({ token, pin, snapshot: () => f.snapshot() }))
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()))
   const port = (server.address() as any).port
-  const get = (p: string, cookie?: string) => new Promise<{ status: number; body: string; headers: http.IncomingHttpHeaders }>((resolve, reject) => {
-    const req = http.request({ host: '127.0.0.1', port, path: p, headers: cookie ? { cookie } : {} }, (res) => {
+  const get = (p: string, cookie?: string, pinH?: string) => new Promise<{ status: number; body: string; headers: http.IncomingHttpHeaders }>((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port, path: p, headers: { ...(cookie ? { cookie } : {}), ...(pinH ? { 'x-salma-pin': pinH } : {}) } }, (res) => {
       let body = ''
       res.on('data', (d) => (body += d))
       res.on('end', () => resolve({ status: res.statusCode!, body, headers: res.headers }))
@@ -167,26 +174,25 @@ test('short address: PIN once, then a cookie; wrong PINs lock out', async () => 
     assert.match(home.body, /data-k="0"/)
     assert.ok(!home.body.includes(pin) && !home.body.includes(token), 'the PIN page reveals nothing')
     assert.equal((await get('/tv/state')).status, 403)
-    const bad = await get('/pin?p=000000')
-    assert.equal(bad.status, 302)
-    assert.equal(bad.headers.location, '/?bad=1')
+    assert.equal((await get(`/pin?p=${pin}`)).status, 401, 'security fix: a PIN in the URL is ignored')
+    const bad = await get('/pin', undefined, '000000')
+    assert.equal(bad.status, 401)
     assert.equal(bad.headers['set-cookie'], undefined)
-    const ok = await get(`/pin?p=${pin}`)
-    assert.equal(ok.status, 302)
-    assert.equal(ok.headers.location, '/tv/')
+    const ok = await get('/pin', undefined, pin)
+    assert.equal(ok.status, 204, 'the PIN page then goes to /tv/ itself')
     const cookie = String(ok.headers['set-cookie']).split(';')[0]
     assert.match(String(ok.headers['set-cookie']), /HttpOnly/)
     assert.equal(cookieToken(cookie), token)
     assert.equal((await get('/tv/', cookie)).status, 200)
-    assert.equal(JSON.parse((await get('/tv/state?k=&t=1', cookie)).body).inbox[0].text, 'مرحبا')
+    assert.equal(JSON.parse((await get('/tv/state?t=1', cookie)).body).inbox[0].text, 'مرحبا')
     assert.equal((await get('/', cookie)).headers.location, '/tv/')
     // the right PIN cleared the count; 5 wrong PINs lock the short address, even for the right PIN
-    for (let i = 0; i < 5; i++) await get('/pin?p=111111')
+    for (let i = 0; i < 5; i++) await get('/pin', undefined, '111111')
     assert.match((await get('/')).body, /مُحَاوَلَاتٌ كَثِيرَةٌ/)
-    assert.equal((await get(`/pin?p=${pin}`)).status, 429)
+    assert.equal((await get('/pin', undefined, pin)).status, 429)
     // the cookie and the full link still work while locked
     assert.equal((await get('/tv/', cookie)).status, 200)
-    assert.equal((await get(`/tv/?k=${token}`)).status, 200)
+    assert.equal((await get(`/tv/?k=${token}`)).status, 302, 'the full link still links a screen while locked')
   } finally {
     server.close()
   }
@@ -200,6 +206,7 @@ test('short address is off without a valid PIN', async () => {
   try {
     assert.equal(await status('/'), 403)
     assert.equal(await status('/pin?p=12'), 403)
+    assert.equal(await status('/pin'), 403)
   } finally { server.close() }
 })
 
@@ -244,19 +251,21 @@ test('speech: clips expire and are served only with the key', async () => {
   const server = http.createServer(tvHandler({ token, snapshot: () => f.snapshot(), audio: (i) => f.speech.get(i) }))
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()))
   const port = (server.address() as any).port
-  const get = (p: string) => new Promise<{ status: number; body: string; type: string }>((r) => http.get({ host: '127.0.0.1', port, path: p }, (res) => { let b = ''; res.on('data', (d) => (b += d)); res.on('end', () => r({ status: res.statusCode!, body: b, type: String(res.headers['content-type']) })) }))
+  const C = { cookie: `tvk=${token}` }
+  const get = (p: string, h: Record<string, string> = {}) => new Promise<{ status: number; body: string; type: string }>((r) => http.get({ host: '127.0.0.1', port, path: p, headers: h }, (res) => { let b = ''; res.on('data', (d) => (b += d)); res.on('end', () => r({ status: res.statusCode!, body: b, type: String(res.headers['content-type']) })) }))
   try {
     assert.equal((await get(`/tv/say/${clip}.mp3`)).status, 403)
-    const ok = await get(`/tv/say/${clip}.mp3?k=${token}`)
+    assert.equal((await get(`/tv/say/${clip}.mp3?k=${token}`)).status, 403, 'not with the key in the URL')
+    const ok = await get(`/tv/say/${clip}.mp3`, C)
     assert.equal(ok.status, 200)
     assert.equal(ok.type, 'audio/mpeg')
     assert.equal(ok.body, 'MP3DATA')
-    assert.equal((await get(`/tv/say/aaaaaaaaaaaa.mp3?k=${token}`)).status, 404)
-    assert.equal((await get(`/tv/say/../../x.mp3?k=${token}`)).status, 404)
+    assert.equal((await get('/tv/say/aaaaaaaaaaaa.mp3', C)).status, 404)
+    assert.equal((await get('/tv/say/../../x.mp3', C)).status, 404)
     f.speakOn = false
     assert.deepEqual(f.snapshot().say, [])
     assert.equal((await get('/tv/keepawake.mp4')).status, 403)
-    const v = await get(`/tv/keepawake.mp4?k=${token}`)
+    const v = await get('/tv/keepawake.mp4', C)
     assert.equal(v.status, 200)
     assert.equal(v.type, 'video/mp4')
   } finally { server.close() }
@@ -338,7 +347,7 @@ test('phone controls: a big sound button, a sound switch and a retry button', ()
   assert.match(html, /<button id="sw" type="button" aria-pressed="true">/)
   assert.match(html, /الصَّوْتُ: مُطْفَأٌ/)
   assert.match(html, /<button id="retry" type="button">أَعِدِ المُحَاوَلَةَ<\/button>/)
-  assert.match(html, /au\.src = 'beep\.wav\?k='/, 'the first tap plays the test tone on the same audio element')
+  assert.match(html, /au\.src = 'beep\.wav'/, 'the first tap plays the test tone on the same audio element')
   assert.match(html, /localStorage\.setItem\('salma-muted'/)
 })
 
@@ -351,10 +360,11 @@ test('test tone: a short valid WAV, served only with the key', async () => {
   const h = tvHandler({ token, feed: new TvFeed() } as any)
   const call = (u: string) => new Promise<{ status: number; type: string }>((ok) => {
     const res: any = { writeHead(c: number, hd: any) { this.c = c; this.t = hd['Content-Type'] }, end() { ok({ status: this.c, type: this.t }) } }
-    h({ url: u, method: 'GET', headers: {}, socket: { remoteAddress: '127.0.0.1' } } as any, res)
+    h({ url: u, method: 'GET', headers: u.includes('#c') ? { cookie: `tvk=${token}` } : {}, socket: { remoteAddress: '127.0.0.1' } } as any, res)
   })
   assert.equal((await call('/tv/beep.wav')).status, 403)
-  const r = await call(`/tv/beep.wav?k=${token}`)
+  assert.equal((await call(`/tv/beep.wav?k=${token}`)).status, 403, 'not with the key in the URL')
+  const r = await call('/tv/beep.wav#c')
   assert.equal(r.status, 200); assert.equal(r.type, 'audio/wav')
 })
 
