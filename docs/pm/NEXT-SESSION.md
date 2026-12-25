@@ -1,6 +1,6 @@
 # Next session: start here · ابْدَأْ مِنْ هُنَا
 
-*Updated 25 Dec 2026 (Windows 1.25.0 published: easy panel, no black window). Read this first, then [../handbook.md](../handbook.md).*
+*Updated 25 Dec 2026, late: Windows **1.26.1** (easy panel, dark/light and read-aloud, the swipe app, two security reviews). Scrum board: [board.md](board.md). Read this first, then [../handbook.md](../handbook.md).*
 
 ## Where things stand
 - **`main` holds everything.** Windows **1.24.1** is published (`windows-preview`, commit `632fb48`). Tests: 250 main + 17 gateway, all pass.

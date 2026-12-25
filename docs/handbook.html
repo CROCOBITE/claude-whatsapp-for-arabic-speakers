@@ -82,9 +82,24 @@ hr{border:0;border-top:1px solid var(--line);margin:28px 0}em{color:var(--mut)}
 <td dir="auto">Screen key no longer logged (replaced once); the network check fixed; the panel opens from a link</td>
 </tr>
 <tr>
-<td dir="auto"><strong>1.25.0</strong></td>
+<td dir="auto">1.25.0</td>
 <td dir="auto">25 Dec</td>
-<td dir="auto"><strong>An easy panel for older users, with no black window</strong> (CR-18)</td>
+<td dir="auto">An easy panel for older users, with no black window (CR-18)</td>
+</tr>
+<tr>
+<td dir="auto">1.25.1</td>
+<td dir="auto">25 Dec</td>
+<td dir="auto">Security: <code>list_drafts</code> scoped, Q&amp;A audience enforced, no credentials in screen URLs</td>
+</tr>
+<tr>
+<td dir="auto">1.26.0</td>
+<td dir="auto">25 Dec</td>
+<td dir="auto">Dark and light mode, and read-aloud (CR-19); <strong>the swipe app for every device</strong> (CR-20)</td>
+</tr>
+<tr>
+<td dir="auto"><strong>1.26.1</strong></td>
+<td dir="auto">25 Dec</td>
+<td dir="auto"><strong>Security review:</strong> signed one-time challenges for the app; secret files blocked in every agent file tool</td>
 </tr>
 </tbody>
 </table>
@@ -241,6 +256,18 @@ hr{border:0;border-top:1px solid var(--line);margin:28px 0}em{color:var(--mut)}
 <td dir="auto">An easy panel for older users; no black window (1.25.0)</td>
 <td dir="auto">B0</td>
 </tr>
+<tr>
+<td dir="auto">CR-19</td>
+<td dir="auto">25 Dec</td>
+<td dir="auto">Dark and light mode, and read-aloud everywhere (1.26.0)</td>
+<td dir="auto">B0/B6</td>
+</tr>
+<tr>
+<td dir="auto">CR-20</td>
+<td dir="auto">25 Dec</td>
+<td dir="auto">The swipe app (PWA) for every device, old phones included (1.26.0)</td>
+<td dir="auto">B6</td>
+</tr>
 </tbody>
 </table>
 <p dir="auto">The detail of each request is in <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/pm/status.md" target="_blank" rel="noopener">pm/status.md</a>; the user stories for CR-15 are in <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/pm/cr-15-user-stories.md" target="_blank" rel="noopener">pm/cr-15-user-stories.md</a>.</p>
@@ -303,7 +330,13 @@ hr{border:0;border-top:1px solid var(--line);margin:28px 0}em{color:var(--mut)}
 <ul>
 <li dir="auto">At work it shows your tasks and prepared replies in a side panel, and fills WhatsApp Web's box. <strong>You press Send.</strong> It uses a revocable device key that opens the tasks feed only. → <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/extension/README.md" target="_blank" rel="noopener">../extension/README.md</a>, privacy <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/extension-privacy.md" target="_blank" rel="noopener">extension-privacy.md</a></li>
 </ul>
-<h3 dir="auto">4.10 Siri · سِيرِي</h3>
+<h3 dir="auto">4.10 The swipe app (CR-20) · تَطْبِيقُ السَّحْبِ</h3>
+<ul>
+<li dir="auto">It opens on any device (PC, laptop, every phone, old ones too) at <code>/tv/app/</code>. At home you install it with the panel's «👆 تَطْبِيقُ السَّحْبِ» QR and «Add to Home screen»; from outside, it opens on <code>whatsupsalma.crocobite.com</code> after Face ID.</li>
+<li dir="auto"><strong>One reply per card:</strong> <strong>right</strong> to send (5 s to undo), <strong>left</strong> to refuse, <strong>up</strong> for a shorter reply, <strong>down</strong> to ask the sender a clarifying question. Buttons, arrow keys and voice do the same; 🔊 reads the card aloud; ☀️/🌙 switches light and dark.</li>
+<li dir="auto"><strong>Security:</strong> a separate app key that is never sent over the Wi-Fi (each request signs a one-time challenge). The TV can never act. → <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/security-review-2026-12-25.md" target="_blank" rel="noopener">security-review-2026-12-25.md</a></li>
+</ul>
+<h3 dir="auto">4.11 Siri · سِيرِي</h3>
 <ul>
 <li dir="auto">→ <a href="https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/blob/main/docs/siri-carplay.md" target="_blank" rel="noopener">siri-carplay.md</a></li>
 </ul>

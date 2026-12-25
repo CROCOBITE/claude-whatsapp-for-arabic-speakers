@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.26.1] — 25 Dec 2026
+
 ### Security review, 25 Dec (`docs/security-review-2026-12-25.md`)
 - **High:** the swipe app no longer sends its key over the home Wi-Fi. Each request signs a one-time server challenge (HMAC-SHA256 in ES5, so it works on old phones), so captured requests cannot be replayed or changed. The bare key is accepted only from the B5 tunnel (Caddy, after Face ID).
 - **Medium:** every agent file tool now refuses secret places (keys, credentials, browser profiles, `.env`, Salma's own key files). Received media can still be forwarded.

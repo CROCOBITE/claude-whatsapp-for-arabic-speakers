@@ -92,14 +92,14 @@ Highest risks: the voice (65/100) and the quality of the Arabic (60), because gr
 | 2. Foundation and rules | ✅ done: daemon, drafts, Q&A base, brain, importance, spam, tashkeel | 19–20 Dec |
 | 3. TV screen | ✅ done: TV, phone, groups, mind map, archive tab (CR-06…09, CR-14) | 21–23 Dec |
 | 4. Salma's voice | ✅ done; heard on the TV (CR-07) | 21–22 Dec |
-| 5. Running | ✅ Windows installer and panel; releases 1.24.0 → **1.25.0** (easy panel for older users, CR-18) | 21–25 Dec |
+| 5. Running | ✅ Windows installer and panel; releases 1.24.0 → **1.26.1**: easy panel (CR-18), dark/light and read-aloud (CR-19), swipe app for every device (CR-20), two security reviews | 21–25 Dec |
 | 6. Device tests T1–T9 on the real TV and iPhone | 🔶 in progress (Cowork installed 1.24.1) | to 31 Dec |
 | Review gate | ⏳ | **1 Jan 2027** |
 | B0 sign-off | ⏳ | **15 Jan 2027** |
 | B5 deploy (VPS, tunnel, HTTPS) | ⏳ scripts ready | **Sun 27 Dec** |
 | B5 and B6 go-live | ⏳ | **18 Jan 2027** |
 
-Critical path and dates: [critical-path.md](critical-path.md). Working agreements from the 24 Dec retrospective: [NEXT-SESSION.md](NEXT-SESSION.md).
+Critical path and dates: [critical-path.md](critical-path.md). Scrum board: [board.md](board.md). Security review: [../security-review-2026-12-25.md](../security-review-2026-12-25.md). Working agreements from the 24 Dec retrospective: [NEXT-SESSION.md](NEXT-SESSION.md).
 
 ## The model team: each by its cost
 
