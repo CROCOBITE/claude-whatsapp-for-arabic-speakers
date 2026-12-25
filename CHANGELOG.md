@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+## [1.26.0] — 25 Dec 2026
+
+### Salma on every device: the swipe app (CR-20, approved 25 Dec)
+- **An installable web app** at `/tv/app/` (at home), and at `whatsupsalma.crocobite.com/tv/app/` after Face ID, once B5 is live. It works on PCs, laptops and every phone, including old and low-cost ones: plain ES5, XHR, touch plus mouse plus keyboard, no frameworks, about 20 KB, with the manifest, icons and an offline shell.
+- **One reply per card:**
+  - **swipe right** to send (with 5 seconds to undo);
+  - **swipe left** to refuse;
+  - **swipe up** for a new, shorter draft;
+  - **swipe down** to ask the sender a clarifying question before a task is made.
+
+  Buttons, arrow keys and voice commands («أَرْسِلْ / ارْفُضْ / أَقْصَرُ / اسْتَوْضِحْ / اقْرَئِي») do the same. 🔊 reads the card aloud; ☀️/🌙 switches light and dark.
+- **Security:**
+  - acting needs a separate **app key**, never the TV key;
+  - at home, the key comes from the panel's QR after `#`, so it is never sent to the server or logged, and it is kept on the device;
+  - from outside the house, Caddy adds it only after a full Face ID session;
+  - actions go through the normal draft path («نعم/لا CODE»); "shorter" and "clarify" make a new draft that still needs a swipe to send.
+- **Panel:** a «👆 تَطْبِيقُ السَّحْبِ» QR on the phone page. **VPS:** `SALMA_APP_KEY` in `/etc/caddy/salma-tv.env`.
+
 ### Dark and light mode, and read-aloud everywhere (CR-19, approved 25 Dec)
 - **Windows panel:** a ☀️/🌙 button switches between Light Golden Morning and Dark Golden Night. The choice is remembered, and the first time it follows Windows. «🔊 اقْرَئِي لِي» now also reads the settings page.
 - **TV and phone screen:**

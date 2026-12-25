@@ -135,6 +135,7 @@ function state() {
     tvUrl,
     tvShort,
     tvPin,
+    hasAppKey: fs.existsSync(path.join(CH, 'app-key')),
     hasArchivePin: fs.existsSync(path.join(CH, 'archive-pin')),
     folder: CH,
     // Minutes the PC clock is behind (+) or ahead (−); 0 when right or unknown (clock.ts).
@@ -162,6 +163,8 @@ export function updateAvailable(build, latest) {
   if (!/^[0-9a-f]{40}$/.test(String(latest.commit || '')) || !/^[0-9a-f]{64}$/.test(String(latest.sha256 || ''))) return false
   return latest.commit !== build.commit
 }
+/** CR-20: the app link from the screen link: /tv/app/?k=… and the app key after "#". */
+export function appLink(tvUrl, appKey) { return tvUrl.replace('/tv/?k=', '/tv/app/?k=') + '#a=' + appKey }
 export const sha256Hex = (buf) => crypto.createHash('sha256').update(buf).digest('hex')
 
 // Device test 22 Dec, item 6: the TV and the phone could not reach the PC
@@ -358,6 +361,18 @@ const server = http.createServer(async (req, res) => {
     const enc = Buffer.from(firewallFixScript([80, Number(readJson(configFile, {}).tv?.port) || 8787]), 'utf16le').toString('base64')
     spawn('powershell.exe', ['-NoProfile', '-Command', `Start-Process powershell -Verb RunAs -WindowStyle Hidden -ArgumentList '-NoProfile','-EncodedCommand','${enc}'`], { windowsHide: true, detached: true, stdio: 'ignore' }).unref()
     return send(res, 200, 'application/json', JSON.stringify({ started: true }))
+  }
+  // CR-20: the swipe app. The app key rides after "#", which the phone keeps
+  // and never sends to any server or log; the screen key is swapped for a cookie.
+  if (req.method === 'GET' && u.pathname === '/app-qr.png') {
+    const link = state().tvUrl
+    let key = ''
+    try { key = fs.readFileSync(path.join(CH, 'app-key'), 'utf8').trim() } catch {}
+    if (!link || key.length < 20) return send(res, 404, 'text/plain', 'no app')
+    try {
+      const png = await require_('qrcode').toBuffer(appLink(link, key), { margin: 2, width: 320, errorCorrectionLevel: 'M' })
+      return send(res, 200, 'image/png', png)
+    } catch { return send(res, 500, 'text/plain', 'qr failed') }
   }
   if (req.method === 'GET' && u.pathname === '/tv-qr.png') {
     // CR-11: the screen link as a QR for the phone camera, made on this PC.

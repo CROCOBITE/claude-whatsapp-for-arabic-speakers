@@ -16,6 +16,26 @@ whatsupsalma.crocobite.com {
 		reverse_proxy 127.0.0.1:9080
 	}
 
+	# CR-20: the app's feed and actions. Only a full Face ID session reaches
+	# here (extension keys are limited to /tv/ext/* by the gate); the app key
+	# is added here and never stored on the phone.
+	@app path /tv/app/feed /tv/app/act
+	handle @app {
+		forward_auth 127.0.0.1:9080 {
+			uri /auth/check
+		}
+		reverse_proxy 10.66.0.2:8787 {
+			header_up X-Salma-Tv-Key {env.SALMA_TV_KEY}
+			header_up -X-Salma-App-Key
+			header_up X-Salma-App-Key {env.SALMA_APP_KEY}
+			header_up -Authorization
+			header_up -Cookie
+			transport http {
+				dial_timeout 4s
+			}
+		}
+	}
+
 	handle {
 		forward_auth 127.0.0.1:9080 {
 			uri /auth/check
