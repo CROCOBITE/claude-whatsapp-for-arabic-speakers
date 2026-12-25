@@ -6,7 +6,7 @@
 // Pure parts (TvFeed, maskLabel, tvPage) are tested directly; startTvServer
 // is a small node:http wrapper.
 
-import { appPage, APP_MANIFEST, APP_SW, appKeyOk, parseAppAction, type AppAction, type AppFeed } from './app.ts'
+import { appPage, APP_MANIFEST, APP_SW, appKeyOk, appSigOk, AppChallenges, parseAppAction, type AppAction, type AppFeed } from './app.ts'
 import http from 'node:http'
 import fs from 'node:fs'
 import crypto from 'node:crypto'
@@ -1128,7 +1128,7 @@ export interface TvServerOptions {
    * CR-20: the installable app. `key` is the app key (never the TV key);
    * `act` does the work in server.ts through the normal draft path.
    */
-  app?: { key: () => string; feed: () => AppFeed | null; act: (a: AppAction, code: string) => Promise<{ ok: boolean; message: string }> }
+  app?: { key: () => string; feed: () => AppFeed | null; act: (a: AppAction, code: string) => Promise<{ ok: boolean; message: string }>; trustedProxy?: string[] }
   /** B6: the Chrome extension's read-only feed of open tasks and their prepared replies. */
   extTasks?: () => ExtFeed | null
 }
@@ -1177,6 +1177,7 @@ const PIN_WINDOW_MS = 10 * 60_000
 
 export function tvHandler(opts: Omit<TvServerOptions, 'port' | 'host'>): http.RequestListener {
   let fails: number[] = [] // wrong PIN times, shared by every client: 5 per 10 minutes
+  const challenges = new AppChallenges()
   const html = (res: http.ServerResponse, code: number, body: string, head = false) => {
     res.writeHead(code, { ...SECURITY_HEADERS, 'Content-Type': 'text/html; charset=utf-8' }); res.end(head ? undefined : body)
   }
@@ -1191,7 +1192,7 @@ export function tvHandler(opts: Omit<TvServerOptions, 'port' | 'host'>): http.Re
       res.writeHead(405, { ...SECURITY_HEADERS, Allow: 'GET' }); res.end(); return
     }
     // CR-20: the install files hold no data; Android fetches them without cookies.
-    if (opts.app && /^\/tv\/app\/(manifest\.json|sw\.js|icon-(192|512)\.png)$/.test(url.pathname)) return appRoute(opts, url, req, res)
+    if (opts.app && /^\/tv\/app\/(manifest\.json|sw\.js|icon-(192|512)\.png)$/.test(url.pathname)) return appRoute(opts, url, req, res, challenges)
     // Through B5, Caddy adds the screen key as a header after the sign-in gate.
     const hk = req.headers['x-salma-tv-key']
     // Security fix: the key is never accepted in a sub-resource URL. A link
@@ -1255,7 +1256,7 @@ export function tvHandler(opts: Omit<TvServerOptions, 'port' | 'host'>): http.Re
       res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'audio/mpeg', 'Content-Length': String(mp3.length) })
       res.end(req.method === 'HEAD' ? undefined : mp3); return
     }
-    if (url.pathname === '/tv/app' || url.pathname.startsWith('/tv/app/')) return appRoute(opts, url, req, res)
+    if (url.pathname === '/tv/app' || url.pathname.startsWith('/tv/app/')) return appRoute(opts, url, req, res, challenges)
     if (url.pathname.startsWith('/tv/archive/')) return archiveRoute(opts, url, res, req)
     if (url.pathname === '/tv/ext/tasks') {
       const feed = opts.extTasks?.() ?? null
@@ -1285,7 +1286,7 @@ function appIcon(n: string): Buffer | null {
   if (!iconCache[n]) { try { iconCache[n] = fs.readFileSync(new URL(`./assets/app-icon-${n}.png`, import.meta.url)) } catch { return null } }
   return iconCache[n]
 }
-function appRoute(opts: Omit<TvServerOptions, 'port' | 'host'>, url: URL, req: http.IncomingMessage, res: http.ServerResponse): void {
+function appRoute(opts: Omit<TvServerOptions, 'port' | 'host'>, url: URL, req: http.IncomingMessage, res: http.ServerResponse, challenges: AppChallenges): void {
   const json = (code: number, v: unknown) => { res.writeHead(code, { ...APP_HEADERS, 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(v)) }
   const a = opts.app
   if (!a) return json(404, { error: 'off' })
@@ -1296,10 +1297,18 @@ function appRoute(opts: Omit<TvServerOptions, 'port' | 'host'>, url: URL, req: h
   if (p === '/tv/app/sw.js') { res.writeHead(200, { ...APP_HEADERS, 'Content-Type': 'text/javascript; charset=utf-8', 'Service-Worker-Allowed': '/tv/app/' }); res.end(APP_SW); return }
   const icon = /^\/tv\/app\/icon-(192|512)\.png$/.exec(p)
   if (icon) { const b = appIcon(icon[1]); if (!b) { res.writeHead(404, SECURITY_HEADERS); res.end(); return } res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'image/png', 'Cache-Control': 'max-age=86400' }); res.end(b); return }
+  if (p === '/tv/app/challenge') return json(200, { n: challenges.issue() })
   if (p !== '/tv/app/feed' && p !== '/tv/app/act') return json(404, { error: 'not found' })
   if (p === '/tv/app/act' && req.method !== 'POST') { res.writeHead(405, { ...SECURITY_HEADERS, Allow: 'POST' }); res.end(); return }
-  if (!appKeyOk(req.headers['x-salma-app-key'], a.key())) { opts.log?.('tv: app request without a valid app key'); return json(401, { error: 'pair' }) }
+  // Security: a signed one-time challenge from a paired device, or the bare
+  // key only from the B5 proxy (Caddy, through the tunnel, after Face ID).
+  const proxies = a.trustedProxy ?? ['10.66.0.1']
+  const from = String(req.socket.remoteAddress ?? '').replace(/^::ffff:/, '')
+  const viaProxy = proxies.includes(from) && appKeyOk(req.headers['x-salma-app-key'], a.key())
+  const nonce = req.headers['x-salma-app-nonce'], sig = req.headers['x-salma-app-sig']
+  const signedOk = (body: string) => typeof nonce === 'string' && challenges.take(nonce) && appSigOk({ key: a.key(), nonce, method: String(req.method), path: p, body, sig })
   if (p === '/tv/app/feed') {
+    if (!viaProxy && !signedOk('')) { opts.log?.('tv: app request not signed by a paired device'); return json(401, { error: 'pair' }) }
     const feed = a.feed()
     if (!feed) return json(404, { error: 'off' })
     if (feed.privacy) return json(403, { error: 'privacy' })
@@ -1311,6 +1320,7 @@ function appRoute(opts: Omit<TvServerOptions, 'port' | 'host'>, url: URL, req: h
   req.on('data', (c: Buffer) => { size += c.length; if (size > 2048) { done = true; json(413, { error: 'too big' }); req.destroy() } else body += c })
   req.on('end', () => {
     if (done) return
+    if (!viaProxy && !signedOk(body)) { opts.log?.('tv: app action not signed by a paired device'); return json(401, { error: 'pair' }) }
     const r = parseAppAction(body)
     if (!r) return json(400, { error: 'bad request', message: 'طَلَبٌ غَيْرُ صَحِيحٍ' })
     a.act(r.action, r.code).then((out) => json(out.ok ? 200 : 409, out), (err) => { opts.log?.(`tv: app action failed: ${err}`); json(500, { ok: false, message: 'تَعَذَّرَ التَّنْفِيذُ، لَمْ يُرْسَلْ شَيْءٌ' }) })

@@ -27,7 +27,10 @@ Salma is a personal assistant that runs on **your own PC**, linked to **your own
 | 1.24.0 | 24 Dec | Everything merged: the archive tab, the task clarifier, the clock fix, Chrome extension, B5 scripts |
 | 1.24.1 | 24 Dec | One pending instant reply per chat, which expires in 10 minutes; a real Stop/Start |
 | 1.24.2 | 25 Dec | Screen key no longer logged (replaced once); the network check fixed; the panel opens from a link |
-| **1.25.0** | 25 Dec | **An easy panel for older users, with no black window** (CR-18) |
+| 1.25.0 | 25 Dec | An easy panel for older users, with no black window (CR-18) |
+| 1.25.1 | 25 Dec | Security: `list_drafts` scoped, Q&A audience enforced, no credentials in screen URLs |
+| 1.26.0 | 25 Dec | Dark and light mode, and read-aloud (CR-19); **the swipe app for every device** (CR-20) |
+| **1.26.1** | 25 Dec | **Security review:** signed one-time challenges for the app; secret files blocked in every agent file tool |
 
 ### Numbers · بِالأَرْقَامِ
 - **Tests:** 254 pass in the main suite, plus 17 in the sign-in gate. A rule test now fails if any key or PIN appears in a log line.
@@ -89,6 +92,8 @@ flowchart LR
 | CR-16 | 24 Dec | A wrong PC clock no longer breaks Salma (PR #12) | B0 |
 | CR-17 | 24 Dec | B6: Salma for Chrome at work | B6 |
 | CR-18 | 25 Dec | An easy panel for older users; no black window (1.25.0) | B0 |
+| CR-19 | 25 Dec | Dark and light mode, and read-aloud everywhere (1.26.0) | B0/B6 |
+| CR-20 | 25 Dec | The swipe app (PWA) for every device, old phones included (1.26.0) | B6 |
 
 The detail of each request is in [pm/status.md](pm/status.md); the user stories for CR-15 are in [pm/cr-15-user-stories.md](pm/cr-15-user-stories.md).
 
@@ -144,7 +149,12 @@ The detail of each request is in [pm/status.md](pm/status.md); the user stories 
 ### 4.9 B6: Salma for Chrome · إِضَافَةُ كُرُومْ
 - At work it shows your tasks and prepared replies in a side panel, and fills WhatsApp Web's box. **You press Send.** It uses a revocable device key that opens the tasks feed only. → [../extension/README.md](../extension/README.md), privacy [extension-privacy.md](extension-privacy.md)
 
-### 4.10 Siri · سِيرِي
+### 4.10 The swipe app (CR-20) · تَطْبِيقُ السَّحْبِ
+- It opens on any device (PC, laptop, every phone, old ones too) at `/tv/app/`. At home you install it with the panel's «👆 تَطْبِيقُ السَّحْبِ» QR and «Add to Home screen»; from outside, it opens on `whatsupsalma.crocobite.com` after Face ID.
+- **One reply per card:** **right** to send (5 s to undo), **left** to refuse, **up** for a shorter reply, **down** to ask the sender a clarifying question. Buttons, arrow keys and voice do the same; 🔊 reads the card aloud; ☀️/🌙 switches light and dark.
+- **Security:** a separate app key that is never sent over the Wi-Fi (each request signs a one-time challenge). The TV can never act. → [security-review-2026-12-25.md](security-review-2026-12-25.md)
+
+### 4.11 Siri · سِيرِي
 - → [siri-carplay.md](siri-carplay.md)
 
 ---

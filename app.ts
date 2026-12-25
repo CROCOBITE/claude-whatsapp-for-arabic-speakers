@@ -31,7 +31,59 @@ export interface AppFeed { cards: AppCard[]; privacy: boolean; at: string }
 /** A new random app key (separate from the TV key). */
 export function newAppKey(): string { return crypto.randomBytes(24).toString('base64url') }
 
-/** Timing-safe comparison of the app key from a header. */
+/**
+ * Security (review 25 Dec): at home the screen server is plain http, so a
+ * key sent in a header could be captured on the Wi-Fi and replayed. The app
+ * never sends its key: it asks for a one-time challenge and sends
+ * HMAC-SHA256(key, challenge.METHOD.path.body). A captured request cannot be
+ * replayed (the challenge is used up) or turned into another action.
+ */
+export function appSign(key: string, nonce: string, method: string, path: string, body: string): string {
+  return crypto.createHmac('sha256', key).update(`${nonce}.${method}.${path}.${body}`).digest('hex')
+}
+export class AppChallenges {
+  private map = new Map<string, number>()
+  private ttl: number
+  private now: () => number
+  constructor(o: { ttlMs?: number; now?: () => number } = {}) { this.ttl = o.ttlMs ?? 60_000; this.now = o.now ?? Date.now }
+  issue(): string {
+    const t = this.now()
+    for (const [k, exp] of this.map) if (exp < t) this.map.delete(k)
+    if (this.map.size > 500) this.map.delete(this.map.keys().next().value!)
+    const n = crypto.randomBytes(16).toString('hex')
+    this.map.set(n, t + this.ttl)
+    return n
+  }
+  /** Uses the challenge up, whatever the result. */
+  take(n: string | undefined): boolean {
+    if (typeof n !== 'string' || !/^[a-f0-9]{32}$/.test(n)) return false
+    const exp = this.map.get(n); this.map.delete(n)
+    return exp !== undefined && exp >= this.now()
+  }
+}
+export function appSigOk(o: { key: string; nonce: string; method: string; path: string; body: string; sig: string | string[] | undefined }): boolean {
+  if (typeof o.sig !== 'string' || !/^[a-f0-9]{64}$/.test(o.sig) || o.key.length < 20) return false
+  const a = Buffer.from(appSign(o.key, o.nonce, o.method, o.path, o.body), 'hex'), b = Buffer.from(o.sig, 'hex')
+  return a.length === b.length && crypto.timingSafeEqual(a, b)
+}
+
+/**
+ * Minimal SHA-256 + HMAC in ES5 for the page: old phones on plain http have
+ * no WebCrypto (crypto.subtle needs HTTPS). Checked against Node's crypto in
+ * tests/app.test.ts.
+ */
+export const SHA256_JS = `function _u8(s){s=unescape(encodeURIComponent(s));var a=[];for(var i=0;i<s.length;i++)a.push(s.charCodeAt(i));return a;}
+function _sha(b){var K=[1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298];
+var H=[1779033703,3144134277,1013904242,2773480762,1359893119,2600822924,528734635,1541459225];var l=b.length,m=b.slice();m.push(128);while(m.length%64!==56)m.push(0);var bl=l*8;for(var i=7;i>=0;i--){m.push(i>=4?0:(bl>>>(i*8))&255);}
+var W=new Array(64);for(var o=0;o<m.length;o+=64){for(var t=0;t<16;t++)W[t]=(m[o+t*4]<<24)|(m[o+t*4+1]<<16)|(m[o+t*4+2]<<8)|m[o+t*4+3];
+for(t=16;t<64;t++){var x=W[t-15],y=W[t-2];var s0=((x>>>7)|(x<<25))^((x>>>18)|(x<<14))^(x>>>3);var s1=((y>>>17)|(y<<15))^((y>>>19)|(y<<13))^(y>>>10);W[t]=(W[t-16]+s0+W[t-7]+s1)|0;}
+var a=H[0],c=H[1],d=H[2],e=H[3],f=H[4],g=H[5],h=H[6],k=H[7];for(t=0;t<64;t++){var S1=((f>>>6)|(f<<26))^((f>>>11)|(f<<21))^((f>>>25)|(f<<7));var ch=(f&g)^(~f&h);var t1=(k+S1+ch+K[t]+W[t])|0;var S0=((a>>>2)|(a<<30))^((a>>>13)|(a<<19))^((a>>>22)|(a<<10));var mj=(a&c)^(a&d)^(c&d);var t2=(S0+mj)|0;k=h;h=g;g=f;f=(e+t1)|0;e=d;d=c;c=a;a=(t1+t2)|0;}
+H[0]=(H[0]+a)|0;H[1]=(H[1]+c)|0;H[2]=(H[2]+d)|0;H[3]=(H[3]+e)|0;H[4]=(H[4]+f)|0;H[5]=(H[5]+g)|0;H[6]=(H[6]+h)|0;H[7]=(H[7]+k)|0;}
+var out=[];for(i=0;i<8;i++)for(var j=3;j>=0;j--)out.push((H[i]>>>(j*8))&255);return out;}
+function hmacHex(key,msg){var k=_u8(key);if(k.length>64)k=_sha(k);while(k.length<64)k.push(0);var ip=[],op=[];for(var i=0;i<64;i++){ip.push(k[i]^54);op.push(k[i]^92);}
+var r=_sha(op.concat(_sha(ip.concat(_u8(msg)))));var h='';for(i=0;i<r.length;i++)h+=(r[i]<16?'0':'')+r[i].toString(16);return h;}`
+
+/** Timing-safe comparison of the app key from a header (only from the B5 proxy). */
 export function appKeyOk(given: string | string[] | undefined, expected: string): boolean {
   if (typeof given !== 'string' || !expected || expected.length < 20) return false
   const a = Buffer.from(given), b = Buffer.from(expected)
@@ -167,13 +219,25 @@ button:focus{outline:3px solid #5eead4;outline-offset:2px}
   var LABEL = { send: 'أُرْسِلَ ✓', refuse: 'رُفِضَ — لَمْ يُرْسَلْ شَيْءٌ', shorter: 'يَكْتُبُ رَدًّا أَقْصَرَ…', clarify: 'يَكْتُبُ سُؤَالًا لِلِاسْتِيضَاحِ…' };
   function el(t, c, s) { var e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; }
   function status(t, bad) { $('st').textContent = t; $('st').className = bad ? 'bad' : ''; }
-  function xhr(method, url, body, done) {
+  ${SHA256_JS}
+  // Never sends the key: a one-time challenge, signed. Through B5 (no key on
+  // this device) Caddy adds the key after Face ID instead.
+  function raw(method, url, body, headers, done) {
     var x = new XMLHttpRequest();
     x.open(method, url, true);
-    if (key) x.setRequestHeader('X-Salma-App-Key', key);
+    for (var h in headers) if (headers.hasOwnProperty(h)) x.setRequestHeader(h, headers[h]);
     if (body) x.setRequestHeader('Content-Type', 'application/json');
     x.onreadystatechange = function () { if (x.readyState !== 4) return; var j = {}; try { j = JSON.parse(x.responseText || '{}'); } catch (e) {} done(x.status, j); };
-    x.send(body ? JSON.stringify(body) : null);
+    x.send(body || null);
+  }
+  function xhr(method, url, body, done) {
+    var b = body ? JSON.stringify(body) : '';
+    if (!key) { raw(method, url, b, {}, done); return; }
+    raw('GET', 'challenge?_=' + Date.now(), '', {}, function (st, j) {
+      if (st !== 200 || !j.n) { done(st || 0, j); return; }
+      var path = location.pathname.replace(/[^/]*$/, '') + url.split('?')[0];
+      raw(method, url, b, { 'X-Salma-App-Nonce': j.n, 'X-Salma-App-Sig': hmacHex(key, j.n + '.' + method + '.' + path + '.' + b) }, done);
+    });
   }
   // CR-19: light/dark, remembered; follows the device the first time.
   var light = false;

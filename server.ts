@@ -102,6 +102,7 @@ import {
 import { resolveBrain, makeComplete, decide, relatedQuery, type BrainConfig, type CompleteFn } from './brain.js'
 import { TvFeed, startTvServer, newTvToken, newTvPin, speechScript, type ExtFeed } from './tv.js'
 import { newAppKey, rewritePrompt, cleanRewrite, type AppAction, type AppFeed } from './app.js'
+import { isSecretPath } from './secret-paths.js'
 import { ArchiveView, ArchiveLock } from './tv-archive.js'
 import { type TasksConfig, type BurstMeta, ACK_TTL_SEC, TaskStore, FIELD_AR, CARD_FIELDS, replyOverlap, OWNER_SENT_MATCH, Bursts, taskSystemPrompt, taskUserPrompt, parseTaskDecision, formatCard, mayAutoSend, autoBlocker, parseTasksCommand, TEMPLATE_MESSAGE, TRAINING_DAYS, localPart, groupTaskMessage, ackText, dailySummary, newPersonQuestion, localHour } from './tasks.js'
 import { render as renderKhataba, replyVoiceOptions, type ReplyVoiceConfig } from './voice-khataba.js'
@@ -393,7 +394,12 @@ function isClawCodeInstalled(): boolean {
   }
 }
 
-/** Block sending files inside CHANNEL_DIR (except inbox) */
+/**
+ * Block sending files inside CHANNEL_DIR (except inbox), and (security
+ * review 25 Dec) files in places that hold secrets, so a message crafted by
+ * a contact cannot talk the agent into sending them: SSH/cloud/GPG keys,
+ * browser profiles, credential stores, .env files and private-key files.
+ */
 function assertSendable(filePath: string): void {
   let real: string, stateReal: string
   try {
@@ -401,9 +407,11 @@ function assertSendable(filePath: string): void {
     stateReal = fs.realpathSync(CHANNEL_DIR)
   } catch { return }
   const inbox = path.join(stateReal, 'inbox')
-  if (real.startsWith(stateReal + path.sep) && !real.startsWith(inbox + path.sep)) {
+  if (real.startsWith(inbox + path.sep)) return // received media may be forwarded
+  if (real.startsWith(stateReal + path.sep)) {
     throw new Error('Refusing to send channel state file')
   }
+  if (isSecretPath(real)) throw new Error('Refusing to send a file from a place that holds secrets (keys, credentials, browser profiles)')
 }
 
 // JID helpers (`splitJid`, pure `matchesBot`) live in lib.ts so they can be
@@ -7197,6 +7205,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
       const file_path = (args as any).file_path as string
       if (!file_path || typeof file_path !== 'string') throw new Error('file_path is required')
       if (!fs.existsSync(file_path)) throw new Error(`Image file not found: ${file_path}`)
+      assertSendable(file_path)
 
       const myJid = (sock as any).user?.id
       if (!myJid) throw new Error('Bot JID not available — connection may not be ready')
@@ -7301,6 +7310,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
       if (!fs.existsSync(file_path)) {
         throw new Error(`Audio file not found: ${file_path}`)
       }
+      assertSendable(file_path)
 
       const tmpOgg = path.join(os.tmpdir(), `voice-${Date.now()}-${Math.floor(Math.random() * 1e6)}.ogg`)
       let oggBuffer: Buffer

@@ -15,7 +15,7 @@ gantt
   First device test on the PC (Cowork) :done, crit, P4, 2026-12-22, 1d
   Groups, status, mind map (CR-09) · update, QR, phone controls (CR-10…12) :done, crit, P5, 2026-12-22, 2d
   Archive, task clarifier, clock fix (CR-14…16); merge all PRs; releases 1.24.0–1.24.2 :done, crit, P6, 2026-12-23, 3d
-  Easy panel for older users, no black window (CR-18) · 1.25.0 :done, P6b, 2026-12-25, 1d
+  Easy panel, dark/light and read-aloud, security fixes (CR-18, CR-19) · 1.25.0–1.26.1 :done, P6b, 2026-12-25, 1d
   Install on the PC (1.24.1 done by Cowork); device tests T1–T9 on TV and iPhone :active, crit, P7, 2026-12-24, 8d
   Review gate :crit, milestone, M1, 2027-01-01, 0d
   Fixes from the tests; free brain options review (28 Dec) :crit, P8, 2027-01-02, 9d
@@ -35,7 +35,7 @@ gantt
   B6 approved (CR-17) - Chrome extension instead of TV and phone at work :done, crit, X0, 2026-12-24, 1d
   Extension code and tests - device key, tasks feed, side panel, fill the box :done, crit, X1, 2026-12-24, 1d
   Developer-mode test on the work PC with WhatsApp Web (owner) :X2, 2026-12-27, 3d
-  No Web Store (owner decision) - tasks tab on the screen, copy and paste (no install) :done, X3, 2026-12-24, 1d
+  No Web Store - tasks tab (no install) + the swipe app PWA for every device (CR-20) :done, X3, 2026-12-24, 2d
   Live through B5 - device key, real tasks feed at work :crit, X4, 2027-01-06, 3d
   Owner acceptance at work (after B0 sign-off) :crit, X5, 2027-01-16, 2d
   B6 go-live :crit, milestone, M4, 2027-01-18, 0d
@@ -50,7 +50,7 @@ gantt
 | P4 | First device test on the PC (Cowork) | أَوَّلُ تَجْرِبَةٍ عَلَى الحَاسُوبِ | 22 Dec | ✅ done | ● |
 | P5 | Groups, status, mind map (CR-09) · update, QR, phone controls (CR-10…12) | المَجْمُوعَاتُ وَالتَّحْدِيثُ وَQR | 22 Dec – 23 Dec | ✅ done | ● |
 | P6 | Archive, task clarifier, clock fix (CR-14…16); merge all PRs; releases 1.24.0–1.24.2 | الأَرْشِيفُ وَالمَهَامُّ وَالسَّاعَةُ وَالإِصْدَارَاتُ | 23 Dec – 25 Dec | ✅ done | ● |
-| P6b | Easy panel for older users, no black window (CR-18) · 1.25.0 | اللَّوْحَةُ السَّهْلَةُ لِكِبَارِ السِّنِّ | 25 Dec | ✅ done |  |
+| P6b | Easy panel, dark/light and read-aloud, security fixes (CR-18, CR-19) · 1.25.0–1.26.1 | اللَّوْحَةُ السَّهْلَةُ وَالأَوْضَاعُ وَالأَمَانُ | 25 Dec | ✅ done |  |
 | P7 | Install on the PC (1.24.1 done by Cowork); device tests T1–T9 on TV and iPhone | التَّثْبِيتُ وَتَجَارِبُ الأَجْهِزَةِ | 24 Dec – 31 Dec | 🔶 in progress | ● |
 | M1 | Review gate | مُرَاجَعَةُ المَرْحَلَةِ | 01 Jan | ⏳ planned | ● |
 | P8 | Fixes from the tests; free brain options review (28 Dec) | الإِصْلَاحَاتُ | 02 Jan – 10 Jan | ⏳ planned | ● |
@@ -68,7 +68,7 @@ gantt
 | X0 | B6 approved (CR-17): Chrome extension instead of TV and phone at work | اعْتِمَادُ الخَطِّ ٦: إِضَافَةُ كُرُومْ | 24 Dec | ✅ done | ● |
 | X1 | Extension code and tests: device key, tasks feed, side panel, fill the box | كُودُ الإِضَافَةِ وَاخْتِبَارَاتُهَا | 24 Dec | ✅ done | ● |
 | X2 | Developer-mode test on the work PC with WhatsApp Web (owner) | تَجْرِبَتُهَا عَلَى حَاسُوبِ العَمَلِ | 27 Dec – 29 Dec | ⏳ planned |  |
-| X3 | No Web Store (owner decision): tasks tab on the screen, copy and paste (no install) | بَدِيلُ المَتْجَرِ: تَبْوِيبُ المَهَامِّ | 24 Dec | ✅ done |  |
+| X3 | No Web Store: tasks tab (no install) + the swipe app PWA for every device (CR-20) | تَبْوِيبُ المَهَامِّ وَتَطْبِيقُ السَّحْبِ | 24 Dec – 25 Dec | ✅ done |  |
 | X4 | Live through B5: device key, real tasks feed at work | التَّشْغِيلُ عَبْرَ الخَطِّ ٥ | 06 Jan – 08 Jan | ⏳ planned | ● |
 | X5 | Owner acceptance at work (after B0 sign-off) | قَبُولُ المَالِكِ فِي العَمَلِ | 16 Jan – 17 Jan | ⏳ planned | ● |
 | M4 | B6 go-live | تَشْغِيلُ الخَطِّ ٦ | 18 Jan | ⏳ planned | ● |
