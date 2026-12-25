@@ -120,3 +120,7 @@ Record results in the PR or a GitHub issue; a failed line becomes a fix before 1
 
 **CR-18 · approved 25 Dec 2026 — an easy panel for older users (B0, scope freeze lifted for it by the Product Owner).** No black window; a large-text panel with a status card, four tiles, one task per page, read-aloud and adjustable size. Released as 1.25.0.
 طَلَبُ التَّغْيِيرِ CR-18: لَوْحَةٌ سَهْلَةٌ لِكِبَارِ السِّنِّ، بِلَا نَافِذَةٍ سَوْدَاءَ.
+
+**CR-19 · approved 25 Dec 2026 — dark and light mode, and read-aloud for everything on the screen** (Windows panel, TV and phone screen, Android app). Started at once by the Product Owner (freeze lifted).
+**CR-20 · approved 25 Dec 2026 — Salma on Android and every device, as an installable web app (PWA).** One reply per card: swipe right to send, left to refuse, up for a shorter reply, down to ask for clarification before a task is made. Voice commands and read-aloud. It must run on PCs, laptops and every phone, including old and low-cost ones (plain ES5, no frameworks, light pages). Supersedes CR-03 (native .apk). Its actions need the owner's strongest sign-in (B5 Face ID); the TV key can never act.
+طَلَبَا التَّغْيِيرِ CR-19 وَCR-20: الوَضْعُ الفَاتِحُ وَالدَّاكِنُ وَالقِرَاءَةُ بِالصَّوْتِ؛ وَتَطْبِيقُ وِيبٍ قَابِلٌ لِلتَّثْبِيتِ عَلَى كُلِّ الأَجْهِزَةِ بِالسَّحْبِ.

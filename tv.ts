@@ -492,6 +492,29 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
 .phone #rot{position:static;padding:6px;font-size:14px;font-weight:600;background:none;color:#94a3b8}
 .land main{flex-direction:row;flex-wrap:wrap;align-items:flex-start}.land #center{order:1;width:58%;flex:none;margin:0 0 14px 2%}.land #inbox{order:2;width:40%;flex:none}.land aside{order:3;width:100%;flex-direction:row;flex-wrap:wrap}.land aside>*{flex:1 1 300px}.land #current .quote,.land #dtext{font-size:20px}
 .phone #map{padding:14px}.tree{margin:0 0 16px;border-right:3px solid;padding-right:14px}.tree b{display:block;font-size:18px}.tree span{display:block;font-size:16px;color:#f1f5f9;padding:4px 0;word-wrap:break-word}
+/* CR-19: Light Golden Morning, on top of the dark design (html.light). */
+html.light,html.light body{background:#fcfcfd}
+html.light #stage{color:#0f172a}
+html.light .glass{background:#fff;border-color:rgba(184,134,11,0.28);box-shadow:0 6px 18px rgba(15,23,42,0.06)}
+html.light h1,html.light h2,html.light .dt{color:#b8860b}
+html.light .pill{color:#92400e;border-color:rgba(184,134,11,0.4)}
+html.light .ok{color:#0f766e;border-color:rgba(15,118,110,0.4)}
+html.light #date,html.light .sl,html.light .mx,html.light .st,html.light #rt{color:#334155}
+html.light .mt,html.light .ms,html.light .sub,html.light .none,html.light .sh,html.light #empty,html.light #uf{color:#475569}
+html.light nav button{color:#0f172a;background:#fff;border-color:rgba(184,134,11,0.3)}
+html.light nav button.on{background:#d4af37;color:#0f172a}
+html.light .msg{background:#fff;border-color:rgba(15,23,42,0.08)}
+html.light .msg.l3{background:#fdecec;border-color:#fca5a5}html.light .msg.l2{background:#fff8e6;border-color:rgba(184,134,11,0.35)}
+html.light #draft{background:#fffdf5;border-color:#b8860b}
+html.light .node{background:#fff}html.light .leaf{color:#0f172a}
+html.light .tree span{color:#0f172a}
+html.light #arch input{background:#fff;color:#0f172a}html.light #arch .chat{background:#fff;color:#0f172a}
+html.light #arch button.ghost{color:#0f172a}html.light #arch .bub{background:#f1f5f9}html.light #arch .bub.o{background:#fff8e6}
+html.light #urgent{background-color:#fff7f7}html.light #ux{background:#fff}html.light #un{color:#0f172a}
+html.light .h1{color:#0f766e;border-color:rgba(15,118,110,0.45)}html.light .h3{color:#92400e}
+html.light #tlist textarea{background:#fff!important;color:#0f172a!important}
+html.light #s1{color:#b91c1c!important}html.light #s2{color:#92400e!important}html.light #s3{color:#0f766e!important}html.light #cname{color:#0f172a!important}html.light #rl,html.light .ms{color:#92400e}
+nav .tool{margin-right:auto}
 </style>
 </head>
 <body>
@@ -513,6 +536,8 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     <button type="button" data-v="map">الخَرِيطَةُ الذِّهْنِيَّةُ</button>
     <button type="button" data-v="tasks">📋 المَهَامُّ</button>
     <button type="button" data-v="arch">🔒 الأَرْشِيفُ</button>
+    <button type="button" id="say" class="tool" aria-label="اقرئي هذا القسم بصوت عال">🔊 اقْرَئِي</button>
+    <button type="button" id="theme" aria-label="الوضع الفاتح أو الداكن">☀️</button>
   </nav>
   <section id="groups" class="pane glass" aria-label="رسائل المجموعات"><h2>رَسَائِلُ المَجْمُوعَاتِ — لِلاطِّلَاعِ فَقَطْ</h2><div id="glist" class="scr" tabindex="0"></div></section>
   <section id="status" class="pane glass" aria-label="الحالات"><h2>الحَالَاتُ — لِلاطِّلَاعِ فَقَطْ</h2><div id="stlist" class="scr" tabindex="0"></div></section>
@@ -599,7 +624,7 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     var w = window.innerWidth, h = window.innerHeight;
     var land = w > h;
     phone = Math.min(w, h) < 600 || (w < 900 && !land);
-    document.documentElement.className = phone ? (land ? 'phone land' : 'phone') : '';
+    document.documentElement.className = (phone ? (land ? 'phone land' : 'phone') : '') + (light ? ' light' : '');
     $('rot').style.display = 'none';
     if (phone) { $('stage').style.transform = $('stage').style.webkitTransform = 'none'; return; }
     var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
@@ -714,12 +739,31 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     row.appendChild(body); box.appendChild(row);
   }
   var VIEWS = ['now', 'groups', 'status', 'map', 'tasks', 'arch'], view = 'now', last = null, seen = -1;
+  // CR-19: light/dark (remembered; follows the device the first time) and read-aloud.
+  var light = false;
+  try { var tv0 = localStorage.getItem('salma-theme'); light = tv0 ? tv0 === 'light' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches); } catch (e) {}
+  function applyTheme() {
+    var c = document.documentElement.className.replace(/\s*\blight\b/g, '');
+    document.documentElement.className = c + (light ? ' light' : '');
+    $('theme').textContent = light ? '🌙' : '☀️';
+  }
+  applyTheme();
+  $('theme').onclick = function () { light = !light; try { localStorage.setItem('salma-theme', light ? 'light' : 'dark'); } catch (e) {} applyTheme(); };
+  function arVoice() { var vs = window.speechSynthesis ? speechSynthesis.getVoices() : [], i; for (i = 0; i < vs.length; i++) if (/salma/i.test(vs[i].name)) return vs[i]; for (i = 0; i < vs.length; i++) if (/^ar/i.test(vs[i].lang)) return vs[i]; return null; }
+  $('say').onclick = function () {
+    if (!window.speechSynthesis) { $('say').textContent = '🔇 لَا صَوْتَ هُنَا'; return; }
+    if (speechSynthesis.speaking) { speechSynthesis.cancel(); return; }
+    var box = view === 'now' ? document.querySelector('main') : $(view);
+    var t = box ? box.innerText : '';
+    if (last && last.privacy) t = 'وَضْعُ الخُصُوصِيَّةِ مُشْتَغِلٌ.';
+    var u = new SpeechSynthesisUtterance(t.replace(/[🔒📋🔊☀️🌙✓⏳❓⚡]/g, ' ').slice(0, 3000)); u.lang = 'ar-EG'; var v = arVoice(); if (v) u.voice = v; u.rate = 0.9; speechSynthesis.speak(u);
+  };
   function show(v) {
     if (view === 'arch' && v !== 'arch') archLock('');
     view = v;
     for (var i = 0; i < VIEWS.length; i++) $(VIEWS[i]).style.display = VIEWS[i] === v ? 'flex' : 'none';
     var bs = $('nav').getElementsByTagName('button');
-    for (var j = 0; j < bs.length; j++) bs[j].className = bs[j].getAttribute('data-v') === v ? 'on' : '';
+    for (var j = 0; j < bs.length; j++) if (bs[j].getAttribute('data-v')) bs[j].className = bs[j].getAttribute('data-v') === v ? 'on' : '';
     if (v === 'map' && last) drawMap(last);
     if (v === 'tasks') loadTasks();
   }
@@ -785,7 +829,7 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
   };
   (function () {
     var bs = $('nav').getElementsByTagName('button');
-    for (var i = 0; i < bs.length; i++) bs[i].onclick = function () { show(this.getAttribute('data-v')); };
+    for (var i = 0; i < bs.length; i++) if (bs[i].getAttribute('data-v')) bs[i].onclick = function () { show(this.getAttribute('data-v')); };
   })();
   // ---- CR-14 archive: PIN to open, PIN again for each conversation, locks after 2 idle minutes.
   var aT = '', aWant = -1, aIdle = null, aNames = [];

@@ -9,6 +9,14 @@
    a big status card, read-aloud, adjustable size. Light Golden Morning. */
 :root{--bg:#fcfcfd;--ink:#0f172a;--mut:#475569;--gold:#b8860b;--gold2:#d4af37;--ok:#0f766e;--okbg:#e6f6f3;--okline:#5eead4;--bad:#b91c1c;--badbg:#fdecec;--warn:#92400e;--warnbg:#fff7e6;--card:#fff;--line:rgba(184,134,11,.28);--fs:22px}
 html.fs-big{--fs:26px} html.fs-huge{--fs:30px}
+/* CR-19: Dark Golden Night */
+html[data-theme=dark]{--bg:#06080c;--ink:#f1f5f9;--mut:#cbd5e1;--gold:#fbbf24;--gold2:#d4af37;--ok:#5eead4;--okbg:rgba(94,234,212,.1);--okline:rgba(94,234,212,.5);--bad:#fb7185;--badbg:rgba(244,63,94,.12);--warn:#fbbf24;--warnbg:rgba(251,191,36,.1);--card:rgba(255,255,255,.05);--line:rgba(212,175,55,.3)}
+html[data-theme=dark] .tool,html[data-theme=dark] .plain,html[data-theme=dark] .page,html[data-theme=dark] .card,html[data-theme=dark] .note,html[data-theme=dark] input{background:rgba(255,255,255,.05);color:var(--ink)}
+html[data-theme=dark] .plain{border-color:rgba(203,213,225,.35)}
+html[data-theme=dark] .tile{background:var(--card);box-shadow:none}
+html[data-theme=dark] .tile i{background:rgba(212,175,55,.12)}
+html[data-theme=dark] .dot{color:#06080c}
+html[data-theme=dark] .qr,html[data-theme=dark] .tvqr{border-color:#d4af37}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs)/1.7 Tahoma,"Segoe UI","Noto Naskh Arabic",sans-serif}
 main{max-width:1060px;margin:0 auto;padding:22px 26px 40px}
@@ -59,6 +67,7 @@ input.ar{direction:rtl;text-align:right}
     <h1 id="title">سَلْمَى</h1>
     <button class="tool" id="say" type="button" title="سَلْمَى تَقْرَأُ مَا عَلَى الشَّاشَةِ">🔊 اقْرَئِي لِي</button>
     <button class="tool" id="size" type="button">أ+ أَكْبَرُ</button>
+    <button class="tool" id="theme" type="button" aria-label="الوضع الفاتح أو الداكن">🌙 دَاكِنٌ</button>
     <button class="tool" data-go="settings" type="button">⚙️ الإِعْدَادَاتُ</button>
   </div>
 
@@ -184,7 +193,7 @@ input.ar{direction:rtl;text-align:right}
   <!-- SETTINGS -->
   <section id="v-settings" hidden>
     <h2 class="top" style="font-size:1.6em">⚙️ الإِعْدَادَاتُ</h2>
-    <div class="page">
+    <div class="page" data-say>
       <p>إِصْدَارُكَ: <span class="ver" id="ver">—</span></p>
       <div class="btns">
         <button class="plain" id="check" type="button">ابْحَثْ عَنْ تَحْدِيثٍ</button>
@@ -212,6 +221,11 @@ document.addEventListener("click",function(e){var t=e.target.closest&&e.target.c
 var SIZES=["","fs-big","fs-huge"],sz=0;try{sz=Math.max(0,SIZES.indexOf(localStorage.getItem("salma-size")||""))}catch(e){}
 function applySize(){document.documentElement.className=SIZES[sz];$("size").textContent=sz===2?"أ− أَصْغَرُ":"أ+ أَكْبَرُ"}
 $("size").onclick=function(){sz=(sz+1)%3;try{localStorage.setItem("salma-size",SIZES[sz])}catch(e){}applySize()};applySize();
+
+// CR-19: light/dark, remembered; the first time it follows Windows.
+var dark=false;try{var t0=localStorage.getItem("salma-theme");dark=t0?t0==="dark":!!(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)}catch(e){}
+function applyTheme(){document.documentElement.setAttribute("data-theme",dark?"dark":"light");$("theme").textContent=dark?"☀️ فَاتِحٌ":"🌙 دَاكِنٌ"}
+$("theme").onclick=function(){dark=!dark;try{localStorage.setItem("salma-theme",dark?"dark":"light")}catch(e){}applyTheme()};applyTheme();
 
 // Read aloud: Salma's own voice when the browser has it, else any Arabic voice.
 function voice(){var vs=speechSynthesis.getVoices(),i;for(i=0;i<vs.length;i++)if(/salma/i.test(vs[i].name))return vs[i];for(i=0;i<vs.length;i++)if(/^ar/i.test(vs[i].lang))return vs[i];return null}
