@@ -18,7 +18,7 @@ T = [
  ('P5', 'B0', 'Groups, status, mind map (CR-09) · update, QR, phone controls (CR-10…12)', 'المَجْمُوعَاتُ وَالتَّحْدِيثُ وَQR', D(2026,12,22), D(2026,12,23), 'done', True),
  ('P6', 'B0', 'Archive, task clarifier, clock fix (CR-14…16); merge all PRs; releases 1.24.0–1.24.2', 'الأَرْشِيفُ وَالمَهَامُّ وَالسَّاعَةُ وَالإِصْدَارَاتُ', D(2026,12,23), D(2026,12,25), 'done', True),
  ('P6b', 'B0', 'Easy panel, dark/light and read-aloud, security fixes (CR-18, CR-19) · 1.25.0–1.26.1', 'اللَّوْحَةُ السَّهْلَةُ وَالأَوْضَاعُ وَالأَمَانُ', D(2026,12,25), D(2026,12,25), 'done', False),
- ('P7', 'B0', 'Install on the PC (1.24.1 done by Cowork); device tests T1–T9 on TV and iPhone', 'التَّثْبِيتُ وَتَجَارِبُ الأَجْهِزَةِ', D(2026,12,24), D(2026,12,31), 'now', True),
+ ('P7', 'B0', 'Install 1.26.1 (Cowork, unattended); device tests T1–T9 on TV, iPhone and Android app', 'التَّثْبِيتُ وَتَجَارِبُ الأَجْهِزَةِ', D(2026,12,24), D(2026,12,31), 'now', True),
  ('M1', 'B0', 'Review gate', 'مُرَاجَعَةُ المَرْحَلَةِ', D(2027,1,1), D(2027,1,1), 'plan', True),
  ('P8', 'B0', 'Fixes from the tests; free brain options review (28 Dec)', 'الإِصْلَاحَاتُ', D(2027,1,2), D(2027,1,10), 'plan', True),
  ('P9', 'B0', 'Owner acceptance', 'قَبُولُ المَالِكِ', D(2027,1,11), D(2027,1,14), 'plan', True),

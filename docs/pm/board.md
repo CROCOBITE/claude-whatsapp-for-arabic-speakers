@@ -39,7 +39,7 @@ Roles:
 - A signed Windows installer (accepted risk in the security review).
 - B1 Messenger + Postgres mirror (CR-01); B2–B4 other channels.
 
-Sprint 2 retrospective: [retro-sprint-2.md](retro-sprint-2.md).
+Sprint 2 retrospective: [retro-sprint-2.md](retro-sprint-2.md). Baselines, milestones and logs: [project-control.md](project-control.md).
 
 ## Working agreements (retrospectives of 24 and 25 Dec)
 - **Definition of Done v2:** tests pass; a Windows smoke test; no secret in logs (automated); every handoff step doable by Cowork or marked OWNER; measured durations.

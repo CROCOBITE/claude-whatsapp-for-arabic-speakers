@@ -1,6 +1,7 @@
 # Next session: start here · ابْدَأْ مِنْ هُنَا
 
 > **Full engineering handover (architecture, security process, status): [../HANDOVER.md](../HANDOVER.md).**
+> **Baselines, milestones, timeline, CR log and the risk, issue, decision and release logs: [project-control.md](project-control.md).** Update it at the end of every session.
 
 *Updated 25 Dec 2026, late: Windows **1.26.1** (easy panel, dark/light and read-aloud, the swipe app, two security reviews). Scrum board: [board.md](board.md). Read this first, then [../handbook.md](../handbook.md).*
 

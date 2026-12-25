@@ -16,4 +16,6 @@ Licence: MIT, offered as a waqf for the sake of Allah · وَقْفٌ لِلَّ
 - [critical-path.md](critical-path.md) · the critical path from the first day to B0 sign-off and B5 (opens on any phone)
 - [b5-web-plan.md](b5-web-plan.md) · B5 plan: Salma on whatsupsalma.crocobite.com, data stays on the PC (approved 23 Dec, CR-13)
 
+**Project control (baselines, milestones, CRs, logs):** [project-control.md](project-control.md) · **Scrum board:** [board.md](board.md) · **Handover:** [../HANDOVER.md](../HANDOVER.md)
+
 **The full handbook and status update:** [../handbook.md](../handbook.md) · الدَّلِيلُ الكَامِلُ وَتَقْرِيرُ الحَالَةِ.
