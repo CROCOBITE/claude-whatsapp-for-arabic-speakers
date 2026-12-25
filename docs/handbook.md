@@ -136,7 +136,7 @@ The detail of each request is in [pm/status.md](pm/status.md); the user stories 
 - **The panel (CR-18), built for older users:**
   - large text, with «أ+» for 26 and 30 px;
   - a big status card («سَلْمَى تَعْمَلُ ✓», or «مُتَوَقِّفَةٌ» with ▶);
-  - four big tiles: 📺 TV · 📱 phone · 🗂️ old messages · 🛟 «عِنْدِي مُشْكِلَةٌ»;
+  - four big tiles: 📺 TV · 📱 phone · 🗂️ old messages · 🆘 «عِنْدِي مُشْكِلَةٌ»;
   - every task on its own page, with numbered steps and «رُجُوعٌ»;
   - «🔊 اقْرَئِي لِي» reads the screen aloud.
 - **⚙️ Settings** holds the version and update check, the data folder, «غَيِّرِ الرَّقْمَ», the full screen link, and «أَغْلِقْ سَلْمَى تَمَامًا».

@@ -246,9 +246,10 @@ button:focus{outline:3px solid #5eead4;outline-offset:2px}
   $('theme').onclick = function () { light = !light; try { localStorage.setItem('salma-theme', light ? 'light' : 'dark'); } catch (e) {} theme(); };
   theme();
   // Read aloud: Salma's voice if the device has it, else any Arabic voice.
+  if (window.speechSynthesis) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = function () { speechSynthesis.getVoices(); }; }
   function voice() { var vs = window.speechSynthesis ? speechSynthesis.getVoices() : [], i; for (i = 0; i < vs.length; i++) if (/salma/i.test(vs[i].name)) return vs[i]; for (i = 0; i < vs.length; i++) if (/^ar/i.test(vs[i].lang)) return vs[i]; return null; }
   function speak(t) {
-    if (!window.speechSynthesis) return false;
+    if (!window.speechSynthesis || !voice()) return false; // no Arabic voice: say so instead of silence
     speechSynthesis.cancel();
     var u = new SpeechSynthesisUtterance(t); u.lang = 'ar-EG'; var v = voice(); if (v) u.voice = v; u.rate = 0.9; speechSynthesis.speak(u); return true;
   }
@@ -256,7 +257,7 @@ button:focus{outline:3px solid #5eead4;outline-offset:2px}
     if (window.speechSynthesis && speechSynthesis.speaking) { speechSynthesis.cancel(); return; }
     var c = cards[idx];
     var t = c ? ('رِسَالَةٌ مِنْ ' + c.from + '. ' + c.incoming + '. الرَّدُّ المُقْتَرَحُ: ' + c.reply + '. اسْحَبْ يَمِينًا لِلْإِرْسَالِ، أَوْ يَسَارًا لِلرَّفْضِ.') : $('card').textContent;
-    if (!speak(t)) status('لَا صَوْتَ عَلَى هَذَا الجِهَازِ', true);
+    if (!speak(t)) status('🔇 لَا يُوجَدُ صَوْتٌ عَرَبِيٌّ عَلَى هَذَا الجِهَازِ', true);
   };
   function render() {
     var box = $('card'); while (box.firstChild) box.removeChild(box.firstChild);

@@ -91,7 +91,10 @@ This is the single reference for **baselines, milestones, the timeline, change r
 | I1 | No model key | 24 Dec | PO | Open: decide 28 Dec |
 | I2 | Cowork has no terminal and cannot click `chrome://` | 24 Dec | SM | Mitigated: OWNER steps and an unattended prompt |
 | I3 | PC clock 7 h 35 m slow | 24 Dec | PO | ✅ Fixed by hand; CR-16 tolerates it |
-| I4 | Cowork report on 1.26.x pending | 25 Dec | QA | Open |
+| I4 | Cowork report on 1.26.x | 25 Dec | QA | ✅ Received 26 Dec: 1.26.1 installed (update in 3 min 13 s), WhatsApp stayed linked; 2 defects fixed in 1.26.2; owner steps left (below) |
+| I7 | PC network set to **Public**: Windows blocks the TV and phone | 26 Dec | PO | Open: set it to Private before device tests |
+| I8 | No draft since 24 Dec 19:27 (digests continue); cause unknown without `daemon.log`, likely no model attached | 26 Dec | PO + SM | Open: check the log after the Claude desktop sign-in; linked to I1 |
+| I9 | PC clock exactly 24 h slow (Salma corrects for it) | 26 Dec | PO | Open: set the clock |
 | I5 | PMO work must move to a private repository | 25 Dec | PO + SM | Open: 27 Dec |
 | I6 | Device tests T1–T9 not run | 22 Dec | PO + QA | Open: 31 Dec |
 
@@ -117,7 +120,8 @@ This is the single reference for **baselines, milestones, the timeline, change r
 | 1.25.0 | 25 Dec | Easy panel for older users, no black window (CR-18) | 7d8d21f |
 | 1.25.1 | 25 Dec | Security: drafts scoped, Q&A audience, no credentials in URLs | d72e8c0 |
 | 1.26.0 | 25 Dec | Dark/light and read-aloud (CR-19); swipe app (CR-20) | 9d9e6a8 |
-| **1.26.1** | 25 Dec | Security review: signed app challenges; secret paths blocked | **26ad9cf** |
+| 1.26.1 | 25 Dec | Security review: signed app challenges; secret paths blocked | 26ad9cf |
+| **1.26.2** | 26 Dec | Cowork findings: read-aloud says when there is no Arabic voice; 🆘 icon | (this release) |
 
 ## 9. Lessons learned (short) · الدُّرُوسُ
 Details are in `retro-sprint-2.md`:

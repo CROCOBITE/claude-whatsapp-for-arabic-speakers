@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.26.2] — 26 Dec 2026
+
+From Cowork's unattended test of 1.26.1 on the owner's PC:
+- **Read aloud tells you when there is no Arabic voice.** Chrome on some PCs has none, so the button used to stay silent. The panel now shows a sentence: open it from Salma's icon (Edge has Arabic voices), or add one in Windows settings. The screen and the swipe app say so too. Voices are loaded early, so the first press works.
+- **The «عِنْدِي مُشْكِلَةٌ» tile shows 🆘** instead of 🛟, which older Windows draws as an empty square.
+
 ## [1.26.1] — 25 Dec 2026
 
 ### Security review, 25 Dec (`docs/security-review-2026-12-25.md`)

@@ -128,3 +128,5 @@ Record results in the PR or a GitHub issue; a failed line becomes a fix before 1
 **25 Dec 2026, late:** security review (attacker's view) done. Signed one-time challenges for the swipe app, and secret paths blocked in agent file tools; see `docs/security-review-2026-12-25.md`. Released as 1.26.1.
 
 **25 Dec 2026, 22:30:** Windows 1.26.1 published (commit 26ad9cf). Scope frozen from 26 Dec until the 1 Jan review. Next milestones: B5 deploy 27 Dec, model choice 28 Dec, device tests by 31 Dec, review gate 1 Jan.
+
+**26 Dec 2026:** Cowork's unattended test installed 1.26.1 on the owner's PC (update in 3 min 13 s, WhatsApp stayed linked, panel, sizes, stop/start, tiles, dark/light, app QR and "screen link cannot act" all passed). Two defects fixed in 1.26.2 (silent read-aloud with no Arabic voice in Chrome; 🛟 icon). Owner steps open: network to Private (Windows is blocking the TV and phone), Claude desktop sign-in for the log counts, PC clock 24 h slow, and the TV and phone tests.
