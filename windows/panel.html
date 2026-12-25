@@ -3,135 +3,252 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>مُسَاعِدُ سَلْمَى</title>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<title>سَلْمَى</title>
 <style>
-:root{--bg:#06080c;--text:#f1f5f9;--muted:#94a3b8;--gold:#d4af37;--hi:#fbbf24;--line:rgba(212,175,55,.25);--glass:rgba(255,255,255,.04);--ok:#5eead4;--bad:#f43f5e}
+/* CR-18: an easy panel for older users. Large text, one task per screen,
+   a big status card, read-aloud, adjustable size. Light Golden Morning. */
+:root{--bg:#fcfcfd;--ink:#0f172a;--mut:#475569;--gold:#b8860b;--gold2:#d4af37;--ok:#0f766e;--okbg:#e6f6f3;--okline:#5eead4;--bad:#b91c1c;--badbg:#fdecec;--warn:#92400e;--warnbg:#fff7e6;--card:#fff;--line:rgba(184,134,11,.28);--fs:22px}
+html.fs-big{--fs:26px} html.fs-huge{--fs:30px}
 *{box-sizing:border-box}
-body{margin:0;background:linear-gradient(180deg,#06080c,#0a0c10);color:var(--text);font-family:"Noto Naskh Arabic",Amiri,Tahoma,serif;line-height:1.9;min-height:100vh}
-main{max-width:720px;margin:0 auto;padding:40px 20px}
-h1{font-family:Amiri,serif;color:var(--gold);font-size:2.4rem;margin:0 0 4px}
-.sub{color:var(--muted);margin:0 0 28px}
-.card{background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px}
-h2{margin:0 0 10px;font-size:1.25rem;color:var(--hi)}
-label{display:block;margin:12px 0 4px}
-input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:#0d1117;color:var(--text);font:inherit;direction:ltr;text-align:left}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs)/1.7 Tahoma,"Segoe UI","Noto Naskh Arabic",sans-serif}
+main{max-width:1060px;margin:0 auto;padding:22px 26px 40px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font:700 2em Amiri,"Traditional Arabic",serif;color:var(--gold);margin:0;flex:1;line-height:1.3}
+button,a.btn{font:700 .95em Tahoma,"Segoe UI",sans-serif;cursor:pointer;border-radius:16px;text-decoration:none;display:inline-block}
+.tool{background:#fff;border:2px solid var(--line);color:var(--ink);padding:8px 16px}
+.main{background:var(--gold2);color:#0f172a;border:0;padding:14px 28px;min-height:58px}
+.plain{background:#fff;border:3px solid #cbd5e1;color:#334155;padding:12px 24px;min-height:58px}
+button:focus-visible,a:focus-visible{outline:4px solid #0f766e;outline-offset:3px}
+.status{display:flex;align-items:center;gap:22px;border-radius:26px;padding:22px 28px;margin:18px 0;border:3px solid var(--okline);background:var(--okbg)}
+.status.bad{border-color:#fca5a5;background:var(--badbg)} .status.wait{border-color:#fcd34d;background:var(--warnbg)}
+.dot{width:80px;height:80px;border-radius:50%;background:var(--ok);display:flex;align-items:center;justify-content:center;color:#fff;font-size:2.1em;flex:none}
+.status.bad .dot{background:var(--bad)} .status.wait .dot{background:#d97706}
+.status b{display:block;font-size:1.6em;color:var(--ok);line-height:1.3} .status.bad b{color:var(--bad)} .status.wait b{color:var(--warn)}
+.status span.s{color:var(--mut)} .status .plain{margin-inline-start:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:18px}
+.tile{all:unset;box-sizing:border-box;cursor:pointer;background:var(--card);border:3px solid var(--line);border-radius:26px;padding:24px;display:flex;align-items:center;gap:22px;min-height:150px;box-shadow:0 6px 18px rgba(15,23,42,.06)}
+.tile:hover{border-color:var(--gold2)} .tile:focus-visible{outline:4px solid #0f766e;outline-offset:3px}
+.tile i{font-style:normal;font-size:2.8em;width:100px;height:100px;border-radius:24px;background:#fff8e6;display:flex;align-items:center;justify-content:center;flex:none}
+.tile b{display:block;font-size:1.4em;line-height:1.35} .tile span{color:var(--mut);font-size:.92em}
+.note{margin-top:18px;background:#fff;border:2px dashed var(--line);border-radius:20px;padding:14px 22px;color:var(--mut);font-size:.9em}
+.page{background:#fff;border:3px solid var(--line);border-radius:26px;padding:28px;margin-top:16px}
+.step{display:flex;gap:16px;align-items:flex-start;margin:12px 0}
+.step em{font-style:normal;background:var(--gold2);color:#fff;font-weight:700;border-radius:50%;width:2.1em;height:2.1em;display:flex;align-items:center;justify-content:center;flex:none}
+.big{font:700 2.6em Consolas,Tahoma,monospace;letter-spacing:.12em;color:var(--gold);direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere;margin:4px 0 12px}
+.row{display:flex;gap:30px;align-items:center;flex-wrap:wrap}
+.qr,.tvqr{display:block;width:300px;height:300px;background:#fff;border:3px solid #0f172a;border-radius:14px;padding:8px}
+.back{margin-top:18px}
+.mut{color:var(--mut);font-size:.9em} .err{color:var(--bad)} .ok{color:var(--ok)}
+.card{background:#fff;border:3px solid var(--line);border-radius:22px;padding:22px;margin:14px 0}
+.card.warn{border-color:#fcd34d;background:var(--warnbg)}
+h2{font-size:1.25em;margin:0 0 8px;color:var(--gold)}
+label{display:block;margin:12px 0 4px;font-weight:700}
+input{width:100%;font:inherit;padding:12px 16px;border-radius:14px;border:3px solid var(--line);background:#fff;color:var(--ink);direction:ltr;text-align:left}
 input.ar{direction:rtl;text-align:right}
-button{margin-top:16px;padding:12px 22px;border-radius:999px;border:0;background:var(--gold);color:#06080c;font:inherit;font-weight:700;cursor:pointer}
-a.ghost{display:inline-block;margin-top:16px;padding:12px 22px;border-radius:999px;font-weight:700;text-decoration:none}
-button.ghost,a.ghost{background:transparent;color:var(--text);border:1px solid var(--line);margin-inline-start:8px}
-.code{direction:ltr;font-family:Consolas,monospace;font-size:2.6rem;letter-spacing:.2em;color:var(--hi);text-align:center;margin:10px 0}
-.qr{display:block;margin:10px auto;width:260px;height:260px;background:#fff;border-radius:12px;padding:8px}
-.pill{display:inline-block;padding:2px 12px;border-radius:999px;border:1px solid var(--line)}
-.pill.ok{color:var(--ok);border-color:var(--ok)} .pill.bad{color:var(--bad);border-color:var(--bad)}
-.ltr{direction:ltr;unicode-bidi:isolate;word-break:break-all;font-family:Consolas,monospace;font-size:.95rem}
-ol{padding-inline-start:22px;margin:6px 0} .err{color:var(--bad)} .muted{color:var(--muted);font-size:.95rem}
+.ver{direction:ltr;unicode-bidi:isolate;font-family:Consolas,monospace}
+.ltr{direction:ltr;unicode-bidi:isolate;word-break:break-all;font-family:Consolas,monospace;font-size:.8em}
+.btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
 [hidden]{display:none!important}
-.tvqr{display:block;margin:10px auto;width:240px;height:240px;background:#fff;border-radius:12px;padding:6px}
-.upd{border-color:var(--hi)} .ver{direction:ltr;unicode-bidi:isolate;font-family:Consolas,monospace}
-button:focus-visible,a:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+@media (max-width:700px){.grid{grid-template-columns:1fr}.qr,.tvqr{width:240px;height:240px}}
+@media (prefers-reduced-motion:no-preference){.tile{transition:border-color .15s}}
 </style>
 </head>
 <body>
 <main>
-  <h1>مُسَاعِدُ سَلْمَى</h1>
-  <p class="sub">يَقْرَأُ، وَيَسْتَأْذِنُكَ، ثُمَّ يَرُدُّ. لَا يُرْسَلُ شَيْءٌ بِلَا 👍 مِنْكَ.</p>
+  <div class="top">
+    <h1 id="title">سَلْمَى</h1>
+    <button class="tool" id="say" type="button" title="سَلْمَى تَقْرَأُ مَا عَلَى الشَّاشَةِ">🔊 اقْرَئِي لِي</button>
+    <button class="tool" id="size" type="button">أ+ أَكْبَرُ</button>
+    <button class="tool" data-go="settings" type="button">⚙️ الإِعْدَادَاتُ</button>
+  </div>
 
-  <section class="card upd" id="update" hidden>
+  <!-- update offer: always on top when there is one -->
+  <section class="card warn" id="update" hidden data-say>
     <h2>يُوجَدُ تَحْدِيثٌ جَدِيدٌ</h2>
     <p>الإِصْدَارُ الجَدِيدُ: <span class="ver" id="newver"></span></p>
-    <p class="muted">يَبْقَى الوَاتْسَاب مَرْبُوطًا، وَتَبْقَى رَسَائِلُكَ وَإِعْدَادَاتُكَ. تُغْلَقُ هَذِهِ النَّافِذَةُ بِضْعَ دَقَائِقَ (نَحْوَ ٦) ثُمَّ تُفْتَحُ وَحْدَهَا.</p>
-    <button id="upd1" type="button">حَدِّثِ الآنَ</button>
+    <p class="mut">يَبْقَى الوَاتْسَاب مَرْبُوطًا، وَتَبْقَى رَسَائِلُكَ وَإِعْدَادَاتُكَ. تُغْلَقُ هَذِهِ النَّافِذَةُ بِضْعَ دَقَائِقَ (نَحْوَ ٦) ثُمَّ تُفْتَحُ وَحْدَهَا.</p>
+    <button class="main" id="upd1" type="button">حَدِّثِ الآنَ</button>
     <div id="updask" hidden><p><b>مُتَأَكِّدٌ؟</b> سَيُنَزَّلُ البَرْنَامَجُ مِنْ صَفْحَةِ المَشْرُوعِ عَلَى GitHub، وَيُفْحَصُ قَبْلَ تَثْبِيتِهِ.</p>
-      <button id="upd2" type="button">نَعَمْ، حَدِّثْ</button> <button class="ghost" id="updno" type="button">لَيْسَ الآنَ</button></div>
+      <div class="btns"><button class="main" id="upd2" type="button">نَعَمْ، حَدِّثْ</button><button class="plain" id="updno" type="button">لَيْسَ الآنَ</button></div></div>
     <p id="updmsg" hidden></p>
   </section>
 
-  <section class="card upd" id="clock" hidden>
-    <h2>سَاعَةُ الحَاسُوبِ غَيْرُ مَضْبُوطَةٍ</h2>
-    <p>هِيَ <b id="clockhow"></b> عَنِ الوَقْتِ الصَّحِيحِ بِمِقْدَارِ <span class="ver" id="clockoff"></span> (سَاعَةٌ:دَقِيقَةٌ). سَلْمَى تَعْمَلُ بِالوَقْتِ الصَّحِيحِ، فَلَا تَقْلَقْ عَلَى المَوَاعِيدِ.</p>
-    <p class="muted">لِإِصْلَاحِ الحَاسُوبِ نَفْسِهِ اضْغَطْ «Sync now» فِي إِعْدَادَاتِ الوَقْتِ. وَإِنْ عَادَ الخَطَأُ كُلَّمَا أُطْفِئَ الحَاسُوبُ، فَالغَالِبُ أَنَّ بَطَّارِيَّةَ اللَّوْحَةِ الأُمِّ (CR2032) فَرَغَتْ.</p>
-    <button class="ghost" id="clockset" type="button">افْتَحْ إِعْدَادَاتِ الوَقْتِ</button>
-  </section>
-
-  <section class="card" id="setup" hidden>
-    <h2>الإِعْدَادُ الأَوَّلُ</h2>
-    <p class="muted">يُحْفَظُ رَقْمُكَ عَلَى هَذَا الحَاسُوبِ وَحْدَهُ.</p>
+  <!-- first run -->
+  <section class="page" id="setup" hidden data-say>
+    <h2>أَهْلًا بِكَ. إِعْدَادٌ أَوَّلُ، مَرَّةً وَاحِدَةً</h2>
+    <p class="mut">يُحْفَظُ رَقْمُكَ عَلَى هَذَا الحَاسُوبِ وَحْدَهُ.</p>
     <label for="phone">رَقْمُ الوَاتْسَاب مَعَ رَمْزِ البَلَدِ</label>
     <input id="phone" inputmode="tel" placeholder="00201xxxxxxxxx" autocomplete="off">
-    <label for="name">اسْمُكَ كَمَا يُنَادِيكَ المُسَاعِدُ</label>
+    <label for="name">اسْمُكَ كَمَا تُنَادِيكَ سَلْمَى</label>
     <input id="name" class="ar" placeholder="اسمك" autocomplete="off">
     <p class="err" id="perr" hidden>الرَّقْمُ غَيْرُ صَحِيحٍ: اكْتُبْهُ بِرَمْزِ البَلَدِ، مِثْلُ 0020…</p>
-    <button id="save" type="button">احْفَظْ وَابْدَأْ</button>
+    <button class="main" id="save" type="button">احْفَظْ وَابْدَأْ</button>
   </section>
 
-  <section class="card" id="status" hidden>
-    <h2>الحَالَةُ: <span class="pill" id="pill"></span></h2>
-    <div id="link" hidden>
-      <p>اكْتُبْ هَذَا الرَّمْزَ فِي هَاتِفِكَ:</p>
-      <ol>
-        <li>افْتَحِ الوَاتْسَاب ← الإِعْدَادَاتُ ← الأَجْهِزَةُ المُرْتَبِطَةُ.</li>
-        <li>رَبْطُ جِهَازٍ ← «الرَّبْطُ بِرَقْمِ الهَاتِفِ بَدَلًا مِنْ ذَلِكَ».</li>
-        <li>اكْتُبِ الرَّمْزَ، وَهُوَ يَتَجَدَّدُ كُلَّ نِصْفِ دَقِيقَةٍ تَقْرِيبًا.</li>
-      </ol>
-      <div class="code" id="code">—</div>
-      <p class="muted">أَوِ امْسَحْ هَذِهِ الصُّورَةَ مِنْ «رَبْطِ جِهَازٍ»:</p>
-      <img class="qr" id="qr" alt="QR">
+  <!-- linking WhatsApp (only while waiting for it) -->
+  <section class="page" id="link" hidden data-say>
+    <h2>ارْبِطْ وَاتْسَابَكَ بِسَلْمَى</h2>
+    <div class="row">
+      <div>
+        <div class="step"><em>١</em><div>افْتَحِ الوَاتْسَاب ← الإِعْدَادَاتُ ← الأَجْهِزَةُ المُرْتَبِطَةُ.</div></div>
+        <div class="step"><em>٢</em><div>رَبْطُ جِهَازٍ ← «الرَّبْطُ بِرَقْمِ الهَاتِفِ بَدَلًا مِنْ ذَلِكَ».</div></div>
+        <div class="step"><em>٣</em><div>اكْتُبْ هَذَا الرَّمْزَ (يَتَجَدَّدُ كُلَّ نِصْفِ دَقِيقَةٍ):</div></div>
+        <div class="big" id="code">—</div>
+      </div>
+      <div><p class="mut">أَوِ امْسَحْ هَذَا المُرَبَّعَ مِنْ «رَبْطِ جِهَازٍ»:</p><img class="qr" id="qr" alt="QR"></div>
     </div>
-    <div id="tv" hidden>
-      <p><b>عَلَى الهَاتِفِ:</b> وَجِّهْ كَامِيرَا الآيْفُونِ إِلَى هَذَا الرَّمْزِ، ثُمَّ المِسِ الرَّابِطَ الَّذِي يَظْهَرُ. لَا كِتَابَةَ.</p>
+  </section>
+
+  <!-- HOME -->
+  <section id="v-home" hidden>
+    <div class="status" id="st" data-say>
+      <div class="dot" id="stdot">✓</div>
+      <div><b id="sttitle">سَلْمَى تَعْمَلُ</b><span class="s" id="stsub">مُتَّصِلَةٌ بِوَاتْسَابِكَ · لَا تُرْسِلُ شَيْئًا إِلَّا بِإِذْنِكَ</span></div>
+      <button class="plain" id="runstop" type="button">⏸ أَوْقِفْ</button>
+    </div>
+    <div class="card warn" id="clock" hidden data-say>
+      <h2>سَاعَةُ الحَاسُوبِ غَيْرُ مَضْبُوطَةٍ</h2>
+      <p>هِيَ <b id="clockhow"></b> بِمِقْدَارِ <span class="ver" id="clockoff"></span> (سَاعَةٌ:دَقِيقَةٌ). سَلْمَى تَعْمَلُ بِالوَقْتِ الصَّحِيحِ، فَلَا تَقْلَقْ.</p>
+      <button class="plain" id="clockset" type="button">افْتَحْ إِعْدَادَاتِ الوَقْتِ</button>
+    </div>
+    <div class="grid">
+      <button class="tile" data-go="tvp" type="button"><i>📺</i><div><b>اعْرِضْ عَلَى التِّلْفَازِ</b><span>العُنْوَانُ وَالرَّقْمُ بِخَطٍّ كَبِيرٍ</span></div></button>
+      <button class="tile" data-go="phonep" type="button"><i>📱</i><div><b>افْتَحْ عَلَى الهَاتِفِ</b><span>وَجِّهِ الكَامِيرَا إِلَى الرَّمْزِ</span></div></button>
+      <button class="tile" data-go="arch" type="button"><i>🗂️</i><div><b>الرَّسَائِلُ القَدِيمَةُ</b><span>ابْحَثْ وَاقْرَأْ</span></div></button>
+      <button class="tile" data-go="help" type="button"><i>🛟</i><div><b>عِنْدِي مُشْكِلَةٌ</b><span>فَحْصُ الشَّبَكَةِ وَالحُلُولُ خُطْوَةً خُطْوَةً</span></div></button>
+    </div>
+    <div class="note" id="homenote">🕗 سَلْمَى تَعْمَلُ فِي الخَلْفِيَّةِ؛ يُمْكِنُكَ إِغْلَاقُ هَذِهِ النَّافِذَةِ وَتَبْقَى تَعْمَلُ.</div>
+  </section>
+
+  <!-- TV -->
+  <section id="v-tvp" hidden>
+    <h2 class="top" style="font-size:1.6em">📺 اعْرِضْ عَلَى التِّلْفَازِ</h2>
+    <div class="page" data-say>
+      <div class="step"><em>١</em><div>فِي مُتَصَفِّحِ التِّلْفَازِ، عَلَى شَبَكَةِ البَيْتِ نَفْسِهَا، اكْتُبْ:</div></div>
+      <div class="big" id="tvshort"></div>
+      <div id="tvpinrow"><div class="step"><em>٢</em><div>ثُمَّ هَذَا الرَّقْمَ بِأَزْرَارِ الرِّيمُوتِ (مَرَّةً وَاحِدَةً، يَتَذَكَّرُهُ التِّلْفَازُ):</div></div>
+      <div class="big" id="tvpin"></div></div>
+      <p class="mut" id="notv" hidden>شَاشَةُ التِّلْفَازِ غَيْرُ مُشْتَغِلَةٍ الآنَ؛ تَعْمَلُ حِينَ تَعْمَلُ سَلْمَى.</p>
+    </div>
+    <button class="main back" data-go="home" type="button">→ رُجُوعٌ</button>
+  </section>
+
+  <!-- PHONE -->
+  <section id="v-phonep" hidden>
+    <h2 class="top" style="font-size:1.6em">📱 افْتَحْ عَلَى الهَاتِفِ</h2>
+    <div class="page row" data-say>
       <img class="tvqr" id="tvqr" alt="رَمْزُ QR لِشَاشَةِ سَلْمَى">
-      <div id="fw" hidden>
-        <p id="fwtext"></p>
-        <button type="button" id="fwfix" hidden>اسْمَحْ لِلتِّلْفَازِ وَالهَاتِفِ فِي البَيْتِ</button>
-        <button type="button" id="fwcheck">افْحَصِ الشَّبَكَةَ</button>
+      <div>
+        <div class="step"><em>١</em><div>افْتَحْ كَامِيرَا الآيْفُونِ.</div></div>
+        <div class="step"><em>٢</em><div>وَجِّهْهَا إِلَى هَذَا المُرَبَّعِ.</div></div>
+        <div class="step"><em>٣</em><div>المِسِ الرَّابِطَ الأَصْفَرَ الَّذِي يَظْهَرُ.</div></div>
+        <p class="mut">الهَاتِفُ عَلَى «وَاي فَاي» البَيْتِ نَفْسِهِ.</p>
+        <button class="plain" id="copy" type="button">انْسَخِ الرَّابِطَ</button> <span id="copied" class="ok" hidden>نُسِخَ ✓</span>
       </div>
-      <p class="muted" style="text-align:center">الهَاتِفُ عَلَى «وَاي فَاي» البَيْتِ نَفْسِهِ. <button class="ghost" id="copy" type="button" style="margin-top:6px">انْسَخِ الرَّابِطَ</button> <span id="copied" hidden>نُسِخَ ✓</span></p>
-      <p>شَاشَةُ التِّلْفَازِ: اكْتُبْ هَذَا العُنْوَانَ فِي مُتَصَفِّحِ التِّلْفَازِ عَلَى شَبَكَةِ البَيْتِ نَفْسِهَا:</p>
-      <div class="code" id="tvshort" style="font-size:2rem;letter-spacing:.05em;overflow-wrap:anywhere"></div>
-      <p id="tvpinrow">ثُمَّ أَدْخِلْ هَذَا الرَّمْزَ بِأَزْرَارِ الأَرْقَامِ فِي الرِّيمُوتِ (مَرَّةً وَاحِدَةً، يَتَذَكَّرُهُ التِّلْفَازُ بَعْدَهَا):</p>
-      <div class="code" id="tvpin"></div>
-      <div id="arow" hidden>
-        <p>الرَّقْمُ السِّرِّيُّ لِتَبْوِيبِ «الأَرْشِيفِ» عَلَى الشَّاشَةِ (يُطْلَبُ لِفَتْحِهِ، ثُمَّ لِكُلِّ مُحَادَثَةٍ). لَا تُعْطِهِ أَحَدًا:</p>
-        <button type="button" id="ashow">اعْرِضْهُ ٣٠ ثَانِيَةً</button>
-        <div class="code" id="apin" hidden></div>
-      </div>
-      <details><summary class="muted">الرَّابِطُ الكَامِلُ (لِلنَّسْخِ)</summary><p class="ltr" id="tvurl"></p></details>
     </div>
-    <a class="ghost" href="/archive">أَرْشِيفُ الرَّسَائِلِ</a>
-    <button class="ghost" id="runstop" type="button">أَوْقِفِ المُسَاعِدَ</button>
-    <button class="ghost" id="restart" type="button">أَعِدِ التَّشْغِيلَ</button>
-    <button class="ghost" id="folder" type="button">افْتَحْ مَجْلِدَ البَيَانَاتِ</button>
-    <button class="ghost" id="change" type="button">غَيِّرِ الرَّقْمَ</button>
+    <button class="main back" data-go="home" type="button">→ رُجُوعٌ</button>
   </section>
 
-  <p class="muted">إِصْدَارُكَ: <span class="ver" id="ver">—</span> <button class="ghost" id="check" type="button" style="margin-top:0;padding:4px 14px">ابْحَثْ عَنْ تَحْدِيثٍ</button></p>
-  <p class="muted">أَبْقِ نَافِذَةَ البَرْنَامَجِ السَّوْدَاءَ مَفْتُوحَةً؛ فَإِذَا أَغْلَقْتَهَا تَوَقَّفَ المُسَاعِدُ. وَقْفٌ لِلَّهِ تَعَالَى · MIT</p>
+  <!-- ARCHIVE -->
+  <section id="v-arch" hidden>
+    <h2 class="top" style="font-size:1.6em">🗂️ الرَّسَائِلُ القَدِيمَةُ</h2>
+    <div class="page" data-say>
+      <div class="step"><em>١</em><div>عَلَى هَذَا الحَاسُوبِ: اضْغَطْ الزِّرَّ، فَيُفْتَحُ الأَرْشِيفُ لِلْبَحْثِ وَالقِرَاءَةِ.</div></div>
+      <a class="btn main" href="/archive">افْتَحِ الأَرْشِيفَ هُنَا</a>
+      <div id="arow" hidden>
+        <div class="step" style="margin-top:22px"><em>٢</em><div>عَلَى التِّلْفَازِ أَوِ الهَاتِفِ: تَبْوِيبُ «🔒 الأَرْشِيفُ» يَطْلُبُ رَقْمًا سِرِّيًّا، لِفَتْحِهِ ثُمَّ لِكُلِّ مُحَادَثَةٍ. لَا تُعْطِهِ أَحَدًا.</div></div>
+        <button class="plain" id="ashow" type="button">اعْرِضِ الرَّقْمَ ٣٠ ثَانِيَةً</button>
+        <div class="big" id="apin" hidden></div>
+      </div>
+    </div>
+    <button class="main back" data-go="home" type="button">→ رُجُوعٌ</button>
+  </section>
+
+  <!-- HELP -->
+  <section id="v-help" hidden>
+    <h2 class="top" style="font-size:1.6em">🛟 عِنْدِي مُشْكِلَةٌ</h2>
+    <div class="page" data-say>
+      <h2>التِّلْفَازُ أَوِ الهَاتِفُ لَا يَفْتَحُ الشَّاشَةَ</h2>
+      <div id="fw">
+        <p id="fwtext">اضْغَطْ «افْحَصِ الشَّبَكَةَ».</p>
+        <div class="btns"><button class="main" type="button" id="fwcheck">افْحَصِ الشَّبَكَةَ</button>
+        <button class="plain" type="button" id="fwfix" hidden>اسْمَحْ لِلتِّلْفَازِ وَالهَاتِفِ فِي البَيْتِ</button></div>
+      </div>
+      <h2 style="margin-top:24px">سَلْمَى لَا تَرُدُّ أَوْ تَوَقَّفَتْ</h2>
+      <p>جَرِّبْ إِعَادَةَ التَّشْغِيلِ؛ يَبْقَى الوَاتْسَاب مَرْبُوطًا.</p>
+      <button class="main" id="restart" type="button">أَعِدِ التَّشْغِيلَ</button>
+    </div>
+    <button class="main back" data-go="home" type="button">→ رُجُوعٌ</button>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="v-settings" hidden>
+    <h2 class="top" style="font-size:1.6em">⚙️ الإِعْدَادَاتُ</h2>
+    <div class="page">
+      <p>إِصْدَارُكَ: <span class="ver" id="ver">—</span></p>
+      <div class="btns">
+        <button class="plain" id="check" type="button">ابْحَثْ عَنْ تَحْدِيثٍ</button>
+        <button class="plain" id="folder" type="button">افْتَحْ مَجْلِدَ البَيَانَاتِ</button>
+        <button class="plain" id="change" type="button">غَيِّرِ الرَّقْمَ</button>
+        <button class="plain" id="quit" type="button">⏻ أَغْلِقْ سَلْمَى تَمَامًا</button>
+      </div>
+      <details style="margin-top:18px"><summary class="mut">الرَّابِطُ الكَامِلُ لِلشَّاشَةِ (لِلنَّسْخِ)</summary><p class="ltr" id="tvurl"></p></details>
+      <p class="mut" style="margin-top:18px">وَقْفٌ لِلَّهِ تَعَالَى · CrocoBite LLC · MIT</p>
+    </div>
+    <button class="main back" data-go="home" type="button">→ رُجُوعٌ</button>
+  </section>
 </main>
 <script>
 (function(){
 var $=function(id){return document.getElementById(id)};
-var LABEL={connected:["مُتَّصِلٌ","ok"],qr_ready:["يَنْتَظِرُ الرَّبْطَ",""],reconnecting:["يُعِيدُ الاتِّصَالَ",""],starting:["يَبْدَأُ",""],logged_out:["خَرَجَ مِنَ الحِسَابِ: اضْغَطْ «أَعِدِ التَّشْغِيلَ»","bad"],stopped:["مُتَوَقِّفٌ","bad"]};
-var forceSetup=false,lastTv=null,tvLink="",goneSince=0;
+var VIEWS=["home","tvp","phonep","arch","help","settings"], view="home";
+var forceSetup=false,lastTv=null,tvLink="",goneSince=0,updating=false,lastState=null;
 function post(url,data){return fetch(url,{method:"POST",headers:{"Content-Type":"application/json","X-Salma":"1"},body:JSON.stringify(data||{})})}
+function go(v){view=v;for(var i=0;i<VIEWS.length;i++)$("v-"+VIEWS[i]).hidden=VIEWS[i]!==v||!!blocking();window.scrollTo(0,0)}
+function blocking(){var s=lastState;return !s||!s.configured||forceSetup||s.status==="qr_ready"}
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-go]");if(t)go(t.getAttribute("data-go"))});
+
+// Text size: three steps, remembered on this PC.
+var SIZES=["","fs-big","fs-huge"],sz=0;try{sz=Math.max(0,SIZES.indexOf(localStorage.getItem("salma-size")||""))}catch(e){}
+function applySize(){document.documentElement.className=SIZES[sz];$("size").textContent=sz===2?"أ− أَصْغَرُ":"أ+ أَكْبَرُ"}
+$("size").onclick=function(){sz=(sz+1)%3;try{localStorage.setItem("salma-size",SIZES[sz])}catch(e){}applySize()};applySize();
+
+// Read aloud: Salma's own voice when the browser has it, else any Arabic voice.
+function voice(){var vs=speechSynthesis.getVoices(),i;for(i=0;i<vs.length;i++)if(/salma/i.test(vs[i].name))return vs[i];for(i=0;i<vs.length;i++)if(/^ar/i.test(vs[i].lang))return vs[i];return null}
+$("say").onclick=function(){
+  if(!window.speechSynthesis)return;
+  if(speechSynthesis.speaking){speechSynthesis.cancel();return}
+  var parts=[],els=document.querySelectorAll("[data-say]"),i;
+  for(i=0;i<els.length;i++){var el=els[i];if(el.offsetParent!==null)parts.push(el.innerText)}
+  var u=new SpeechSynthesisUtterance(parts.join(". ").replace(/[→📺📱🗂️🛟⚙️✓⏸▶]/g," "));u.lang="ar-EG";var v=voice();if(v)u.voice=v;u.rate=.9;speechSynthesis.speak(u);
+};
+
 function show(s){
+  lastState=s;
   var off=Math.abs(s.clockOffMin||0); $("clock").hidden=!off;
   if(off){$("clockhow").textContent=s.clockOffMin>0?"مُتَأَخِّرَةٌ":"مُتَقَدِّمَةٌ";$("clockoff").textContent=Math.floor(off/60)+":"+("0"+off%60).slice(-2)}
   var setup=!s.configured||forceSetup;
-  $("setup").hidden=!setup; $("status").hidden=setup;
-  if(setup) return;
-  var l=LABEL[s.status]||[s.status,""]; var p=$("pill"); p.textContent=l[0]; p.className="pill "+l[1];
-  $("link").hidden=s.status!=="qr_ready";
+  $("setup").hidden=!setup; $("link").hidden=setup||s.status!=="qr_ready";
   var c=s.pairingCode||"";$("code").textContent=c.length===8?c.slice(0,4)+"-"+c.slice(4):(c||"—");
   if(s.hasQr) $("qr").src="/qr.png?t="+Date.now();
+  // big status card
+  var st=$("st"),ok=s.running&&s.status==="connected",stopped=!s.running||s.status==="stopped";
+  st.className="status"+(ok?"":stopped?" bad":" wait");
+  $("stdot").textContent=ok?"✓":stopped?"■":"…";
+  $("sttitle").textContent=ok?"سَلْمَى تَعْمَلُ":stopped?"سَلْمَى مُتَوَقِّفَةٌ":s.status==="logged_out"?"خَرَجَتْ مِنَ الوَاتْسَاب":"سَلْمَى تَبْدَأُ…";
+  $("stsub").textContent=ok?"مُتَّصِلَةٌ بِوَاتْسَابِكَ · لَا تُرْسِلُ شَيْئًا إِلَّا بِإِذْنِكَ":stopped?"لَا تَصِلُكَ رَسَائِلُ حَتَّى تُشَغِّلَهَا":s.status==="logged_out"?"اضْغَطْ «عِنْدِي مُشْكِلَةٌ» ثُمَّ «أَعِدِ التَّشْغِيلَ»":"انْتَظِرْ قَلِيلًا";
+  $("homenote").hidden=!ok;
+  $("runstop").setAttribute("data-on",s.running?"1":"0");$("runstop").textContent=s.running?"⏸ أَوْقِفْ":"▶ شَغِّلْ";
   if(s.tvUrl&&s.tvUrl!==lastTv){lastTv=s.tvUrl;$("tvqr").src="/tv-qr.png?t="+Date.now()}
-  $("runstop").setAttribute("data-on",s.running?"1":"0");$("runstop").textContent=s.running?"أَوْقِفِ المُسَاعِدَ":"شَغِّلِ المُسَاعِدَ";$("tv").hidden=!s.tvUrl; $("tvurl").textContent=s.tvUrl||""; $("tvshort").textContent=s.tvShort||""; $("tvpin").textContent=s.tvPin?s.tvPin.slice(0,3)+" "+s.tvPin.slice(3):""; $("tvpinrow").hidden=$("tvpin").hidden=!s.tvPin; $("arow").hidden=!s.hasArchivePin;
+  $("tvurl").textContent=s.tvUrl||""; $("tvshort").textContent=(s.tvShort||"").replace(/^http:\/\//,""); $("notv").hidden=!!s.tvUrl;
+  $("tvpin").textContent=s.tvPin?s.tvPin.slice(0,3)+" "+s.tvPin.slice(3):""; $("tvpinrow").hidden=!s.tvPin; $("arow").hidden=!s.hasArchivePin;
+  go(view);
 }
 function tick(){fetch("/api/state").then(function(r){return r.json()}).then(function(s){
   if(goneSince){location.reload();return}
   tvLink=s.tvUrl||""; show(s);
 }).catch(function(){ if(updating&&!goneSince) goneSince=Date.now(); })}
-var updating=false;
+
 function showUpdate(u){
   $("ver").textContent=u.installed?(u.installed.version+" · "+u.installed.commit):"نُسْخَةُ تَطْوِيرٍ";
   $("update").hidden=!(u.available&&u.windows);
@@ -163,17 +280,22 @@ $("save").onclick=function(){
   });
 };
 $("restart").onclick=function(){post("/api/restart").then(tick)};
-$("runstop").onclick=function(){var on=this.getAttribute("data-on")==="1";if(on&&!confirm("أَأُوقِفُ المُسَاعِدَ؟ لَنْ تَصِلَكَ رَسَائِلُ حَتَّى تُشَغِّلَهُ."))return;post(on?"/api/stop":"/api/start").then(tick)};
+$("runstop").onclick=function(){var on=this.getAttribute("data-on")==="1";if(on&&!confirm("أَأُوقِفُ سَلْمَى؟ لَنْ تَصِلَكَ رَسَائِلُ حَتَّى تُشَغِّلَهَا."))return;post(on?"/api/stop":"/api/start").then(tick)};
+$("quit").onclick=function(){if(!confirm("أَأُغْلِقُ سَلْمَى تَمَامًا؟ تَعُودُ حِينَ تَفْتَحُهَا مِنْ سَطْحِ المَكْتَبِ."))return;post("/api/quit").then(function(){document.body.innerHTML='<main><h1 style="font:700 2em Amiri,serif;color:#b8860b">أُغْلِقَتْ سَلْمَى.</h1><p>افْتَحْهَا مِنْ أَيْقُونَتِهَا عَلَى سَطْحِ المَكْتَبِ.</p></main>'})};
 $("clockset").onclick=function(){post("/api/clock-settings")};
 $("folder").onclick=function(){post("/api/folder")};
 $("change").onclick=function(){forceSetup=true;tick()};
+
+// Archive PIN: shown for 30 seconds, only on request.
+$("ashow").onclick=function(){post("/api/archive-pin").then(function(r){return r.json()}).then(function(j){if(!j.pin)return;$("apin").textContent=j.pin.slice(0,3)+" "+j.pin.slice(3);$("apin").hidden=false;setTimeout(function(){$("apin").hidden=true;$("apin").textContent=""},30000)}).catch(function(){})};
+
+// Network and firewall check (1.24.2: shown at once, 40 s per query on the server).
+async function fwCheck(){$("fw").hidden=false;$("fwfix").hidden=true;$("fwtext").textContent="جَارٍ فَحْصُ الشَّبَكَةِ… قَدْ يَسْتَغْرِقُ نِصْفَ دَقِيقَةٍ.";try{var j=await (await fetch("/api/firewall")).json();if(!j.supported){$("fwtext").textContent="هَذَا الفَحْصُ لِوِينْدُوز فَقَطْ.";return}$("fwtext").textContent=j.text;$("fwfix").hidden=j.level!=="norule"&&!(j.level==="public"&&!j.rule)}catch(e){$("fwtext").textContent="تَعَذَّرَ فَحْصُ الشَّبَكَةِ. اضْغَطْ «افْحَصِ الشَّبَكَةَ» مَرَّةً أُخْرَى."}}
+$("fwcheck").onclick=fwCheck;
+$("fwfix").onclick=function(){post("/api/firewall").then(function(){$("fwtext").textContent="اضْغَطْ «نَعَمْ» فِي نَافِذَةِ وِينْدُوز، ثُمَّ «افْحَصِ الشَّبَكَةَ».";setTimeout(fwCheck,8000)})};
+
 tick(); setInterval(tick,2000); checkUpd(false); setInterval(function(){checkUpd(false)},30*60000);
 })();
-$("ashow").onclick=async()=>{const r=await fetch("/api/archive-pin",{method:"POST",headers:{"X-Salma":"1"}});const j=await r.json().catch(()=>({}));if(!j.pin)return;$("apin").textContent=j.pin.slice(0,3)+" "+j.pin.slice(3);$("apin").hidden=false;setTimeout(()=>{$("apin").hidden=true;$("apin").textContent=""},30000)};
-async function fwCheck(){$("fw").hidden=false;$("fwfix").hidden=true;$("fwtext").textContent="جَارٍ فَحْصُ الشَّبَكَةِ… قَدْ يَسْتَغْرِقُ نِصْفَ دَقِيقَةٍ.";try{const j=await (await fetch("/api/firewall")).json();if(!j.supported){$("fw").hidden=true;return}$("fw").hidden=false;$("fwtext").textContent=j.text;$("fwfix").hidden=j.level!=="norule"&&!(j.level==="public"&&!j.rule)}catch{$("fwtext").textContent="تَعَذَّرَ فَحْصُ الشَّبَكَةِ. اضْغَطْ «افْحَصِ الشَّبَكَةَ» مَرَّةً أُخْرَى."}}
-$("fwcheck").onclick=fwCheck;
-$("fwfix").onclick=async()=>{await fetch("/api/firewall",{method:"POST",headers:{"X-Salma":"1"}});$("fwtext").textContent="اضْغَطْ «نَعَمْ» فِي نَافِذَةِ وِينْدُوز، ثُمَّ «افْحَصِ الشَّبَكَةَ».";setTimeout(fwCheck,8000)};
-fwCheck();
 </script>
 </body>
 </html>

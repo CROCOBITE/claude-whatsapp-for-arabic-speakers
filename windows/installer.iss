@@ -42,15 +42,15 @@ Source: "{#BuildDir}\node\node.exe"; DestDir: "{app}\node"; Flags: ignoreversion
 Source: "{#BuildDir}\app\*"; DestDir: "{app}\app"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\Salma Assistant"; Filename: "{app}\node\node.exe"; Parameters: """{app}\app\windows\app.mjs"""; WorkingDir: "{app}\app"
+Name: "{group}\Salma Assistant"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\app\windows\salma.vbs"""; WorkingDir: "{app}\app"; IconFilename: "{app}\node\node.exe"
 Name: "{group}\Uninstall Salma Assistant"; Filename: "{uninstallexe}"
-Name: "{userdesktop}\Salma Assistant"; Filename: "{app}\node\node.exe"; Parameters: """{app}\app\windows\app.mjs"""; WorkingDir: "{app}\app"; Tasks: desktopicon
-Name: "{userstartup}\Salma Assistant"; Filename: "{app}\node\node.exe"; Parameters: """{app}\app\windows\app.mjs"" --no-browser"; WorkingDir: "{app}\app"; Tasks: startup
+Name: "{userdesktop}\Salma Assistant"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\app\windows\salma.vbs"""; WorkingDir: "{app}\app"; IconFilename: "{app}\node\node.exe"; Tasks: desktopicon
+Name: "{userstartup}\Salma Assistant"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\app\windows\salma.vbs"" --no-browser"; WorkingDir: "{app}\app"; Tasks: startup
 
 [Run]
-Filename: "{app}\node\node.exe"; Parameters: """{app}\app\windows\app.mjs"""; WorkingDir: "{app}\app"; Description: "Start Salma Assistant now"; Flags: postinstall nowait skipifsilent
+Filename: "{sys}\wscript.exe"; Parameters: """{app}\app\windows\salma.vbs"""; WorkingDir: "{app}\app"; Description: "Start Salma Assistant now"; Flags: postinstall nowait skipifsilent
 ; After an update from the panel (silent mode), start the new version again.
-Filename: "{app}\node\node.exe"; Parameters: """{app}\app\windows\app.mjs"""; WorkingDir: "{app}\app"; Flags: nowait; Check: WizardSilent
+Filename: "{sys}\wscript.exe"; Parameters: """{app}\app\windows\salma.vbs"""; WorkingDir: "{app}\app"; Flags: nowait; Check: WizardSilent
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\app"
