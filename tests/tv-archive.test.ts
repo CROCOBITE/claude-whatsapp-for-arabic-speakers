@@ -176,3 +176,15 @@ test('screen cookie: HttpOnly and Strict always; Secure only behind HTTPS (B5)',
   assert.match(lan, /^tvk=abc; Path=\/; Max-Age=31536000; HttpOnly; SameSite=Strict$/)
   assert.match(screenCookie('abc', { headers: { 'x-forwarded-proto': 'https' } }), /; Secure$/)
 })
+
+test('CR-19 screen: light mode layer, theme and read-aloud buttons that never switch the view', () => {
+  const html = tvPage({})
+  assert.match(html, /html\.light #stage\{color:#0f172a\}/)
+  assert.match(html, /id="theme"/); assert.match(html, /id="say"/)
+  const js = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'))
+  assert.match(js, /localStorage\.setItem\('salma-theme'/)
+  assert.match(js, /if \(bs\[i\]\.getAttribute\('data-v'\)\) bs\[i\]\.onclick/, 'only section buttons switch the view')
+  assert.match(js, /new SpeechSynthesisUtterance/); assert.match(js, /last && last\.privacy/, 'read-aloud respects privacy mode')
+  assert.match(js, /\(light \? ' light' : ''\)/, 'the phone/landscape layout keeps the theme')
+  assert.doesNotThrow(() => new Function(js))
+})

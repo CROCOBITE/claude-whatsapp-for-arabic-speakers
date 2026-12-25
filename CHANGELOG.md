@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Dark and light mode, and read-aloud everywhere (CR-19, approved 25 Dec)
+- **Windows panel:** a ☀️/🌙 button switches between Light Golden Morning and Dark Golden Night. The choice is remembered, and the first time it follows Windows. «🔊 اقْرَئِي لِي» now also reads the settings page.
+- **TV and phone screen:**
+  - a light mode on top of the existing dark design, with a ☀️/🌙 button in the bar; remembered, and the first time it follows the device;
+  - «🔊 اقْرَئِي» reads the open section aloud (Salma's voice if the browser has it, otherwise an Arabic voice), or says only that privacy mode is on.
+
 ## [1.25.1] — 25 Dec 2026
 
 ### Security fixes (findings from the code review)

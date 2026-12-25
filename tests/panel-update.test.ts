@@ -139,3 +139,10 @@ test('CR-18 easy panel: four big tiles, one task per screen, size and read-aloud
   assert.equal(edgePath({ ProgramFiles: 'PF' } as any, (p: string) => p.startsWith('PF')), path.join('PF', 'Microsoft', 'Edge', 'Application', 'msedge.exe'))
   assert.equal(edgePath({} as any, () => false), null)
 })
+
+test('CR-19 panel: dark mode, remembered, following Windows the first time; settings read aloud', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'windows/panel.html'), 'utf8')
+  assert.match(html, /html\[data-theme=dark\]\{--bg:#06080c/)
+  assert.match(html, /id="theme"/); assert.match(html, /prefers-color-scheme: dark/); assert.match(html, /salma-theme/)
+  assert.match(html, /⚙️ الإِعْدَادَاتُ<\/h2>\s*<div class="page" data-say>/)
+})
