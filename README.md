@@ -1,5 +1,7 @@
 <h1 align="center">💬 WhatsApp for Claude Code</h1>
 
+> Salma is maintained by **CrocoBite LLC** (fork of the MIT-licensed WhatsApp channel by its original author).
+>
 > 📘 **The full handbook (Arabic + English), with the status update:** [docs/handbook.md](docs/handbook.md) · الدَّلِيلُ الكَامِلُ
 
 
