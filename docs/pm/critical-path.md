@@ -16,7 +16,7 @@ gantt
   Groups, status, mind map (CR-09) · update, QR, phone controls (CR-10…12) :done, crit, P5, 2026-12-22, 2d
   Archive, task clarifier, clock fix (CR-14…16); merge all PRs; releases 1.24.0–1.24.2 :done, crit, P6, 2026-12-23, 3d
   Easy panel, dark/light and read-aloud, security fixes (CR-18, CR-19) · 1.25.0–1.26.1 :done, P6b, 2026-12-25, 1d
-  Install on the PC (1.24.1 done by Cowork); device tests T1–T9 on TV and iPhone :active, crit, P7, 2026-12-24, 8d
+  Install 1.26.1 (Cowork, unattended); device tests T1–T9 on TV, iPhone and Android app :active, crit, P7, 2026-12-24, 8d
   Review gate :crit, milestone, M1, 2027-01-01, 0d
   Fixes from the tests; free brain options review (28 Dec) :crit, P8, 2027-01-02, 9d
   Owner acceptance :crit, P9, 2027-01-11, 4d
@@ -51,7 +51,7 @@ gantt
 | P5 | Groups, status, mind map (CR-09) · update, QR, phone controls (CR-10…12) | المَجْمُوعَاتُ وَالتَّحْدِيثُ وَQR | 22 Dec – 23 Dec | ✅ done | ● |
 | P6 | Archive, task clarifier, clock fix (CR-14…16); merge all PRs; releases 1.24.0–1.24.2 | الأَرْشِيفُ وَالمَهَامُّ وَالسَّاعَةُ وَالإِصْدَارَاتُ | 23 Dec – 25 Dec | ✅ done | ● |
 | P6b | Easy panel, dark/light and read-aloud, security fixes (CR-18, CR-19) · 1.25.0–1.26.1 | اللَّوْحَةُ السَّهْلَةُ وَالأَوْضَاعُ وَالأَمَانُ | 25 Dec | ✅ done |  |
-| P7 | Install on the PC (1.24.1 done by Cowork); device tests T1–T9 on TV and iPhone | التَّثْبِيتُ وَتَجَارِبُ الأَجْهِزَةِ | 24 Dec – 31 Dec | 🔶 in progress | ● |
+| P7 | Install 1.26.1 (Cowork, unattended); device tests T1–T9 on TV, iPhone and Android app | التَّثْبِيتُ وَتَجَارِبُ الأَجْهِزَةِ | 24 Dec – 31 Dec | 🔶 in progress | ● |
 | M1 | Review gate | مُرَاجَعَةُ المَرْحَلَةِ | 01 Jan | ⏳ planned | ● |
 | P8 | Fixes from the tests; free brain options review (28 Dec) | الإِصْلَاحَاتُ | 02 Jan – 10 Jan | ⏳ planned | ● |
 | P9 | Owner acceptance | قَبُولُ المَالِكِ | 11 Jan – 14 Jan | ⏳ planned | ● |

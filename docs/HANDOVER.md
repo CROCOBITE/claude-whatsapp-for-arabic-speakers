@@ -1,6 +1,6 @@
 # Salma — engineering handover · تَسْلِيمُ المَشْرُوعِ
 
-*CrocoBite LLC · 25 Dec 2026, end of sprint 2 · Read this first in every new session, then [pm/NEXT-SESSION.md](pm/NEXT-SESSION.md) and [pm/board.md](pm/board.md).*
+*CrocoBite LLC · 25 Dec 2026, end of sprint 2 · Read this first in every new session, then [pm/project-control.md](pm/project-control.md) (baselines, milestones, CRs, logs), [pm/NEXT-SESSION.md](pm/NEXT-SESSION.md) and [pm/board.md](pm/board.md).*
 
 ---
 

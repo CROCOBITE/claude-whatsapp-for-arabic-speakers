@@ -1,6 +1,6 @@
 # Baselines and status · الخُطُوطُ المَرْجِعِيَّةُ وَالحَالَةُ
 
-*Status date / تَارِيخُ الحَالَةِ: 25 Dec 2026 · ٢٥ دِيسَمْبِرَ ٢٠٢٦ · full status and guide: [../handbook.md](../handbook.md)*
+*Status date / تَارِيخُ الحَالَةِ: 25 Dec 2026 · ٢٥ دِيسَمْبِرَ ٢٠٢٦ · **register: [project-control.md](project-control.md)** · full status and guide: [../handbook.md](../handbook.md)*
 
 ## Baselines · الخُطُوطُ المَرْجِعِيَّةُ
 
@@ -90,7 +90,7 @@ Schedule and critical path: [critical-path.md](critical-path.md) · المَسَ
 **Decision · 22 Dec 2026 — the brain without paid keys.** For now the brain is Claude Code on the owner's subscription, model Haiku by default; urgent, long or delicate messages are drafted by an Opus helper. Future updates keep this default. Gemini, DeepSeek and a local model (Ollama) stay as they are and are reviewed next week (around 28 Dec 2026). The Azure DevOps connection is never used in this project.
 قَرَارٌ: العَقْلُ الآنَ «Claude Code» بِاشْتِرَاكِ المَالِكِ، بِنَمُوذَجِ «Haiku»، وَ«Opus» لِلرَّسَائِلِ الصَّعْبَةِ؛ وَتُرَاجَعُ «Gemini» وَ«DeepSeek» الأُسْبُوعَ القَادِمَ.
 
-**CR-03 · logged 21 Dec 2026 — Android app (.apk), a new baseline after B0.** Not started until B0 is accepted. Open question: WhatsApp runs on the phone itself and the assistant is a linked device, so the app would run on a second phone or tablet, or remote-control the computer.
+**CR-03 · logged 21 Dec 2026 — Android app (.apk), a new baseline after B0. Closed 25 Dec: superseded by CR-20 (installable PWA).** Not started until B0 is accepted. Open question: WhatsApp runs on the phone itself and the assistant is a linked device, so the app would run on a second phone or tablet, or remote-control the computer.
 طَلَبُ التَّغْيِيرِ CR-03: تَطْبِيقُ «أَنْدْرُويْد»، خَطٌّ جَدِيدٌ بَعْدَ «صِفْر».
 
 **Change requests after approval** (logged and approved by the owner): voice replies («صوت / كلاهما CODE»), the secretary reply mode per person and per WhatsApp list, the Mushaf spelling of the word of Majesty. None moved the B0 date.
@@ -126,3 +126,5 @@ Record results in the PR or a GitHub issue; a failed line becomes a fix before 1
 طَلَبَا التَّغْيِيرِ CR-19 وَCR-20: الوَضْعُ الفَاتِحُ وَالدَّاكِنُ وَالقِرَاءَةُ بِالصَّوْتِ؛ وَتَطْبِيقُ وِيبٍ قَابِلٌ لِلتَّثْبِيتِ عَلَى كُلِّ الأَجْهِزَةِ بِالسَّحْبِ.
 
 **25 Dec 2026, late:** security review (attacker's view) done. Signed one-time challenges for the swipe app, and secret paths blocked in agent file tools; see `docs/security-review-2026-12-25.md`. Released as 1.26.1.
+
+**25 Dec 2026, 22:30:** Windows 1.26.1 published (commit 26ad9cf). Scope frozen from 26 Dec until the 1 Jan review. Next milestones: B5 deploy 27 Dec, model choice 28 Dec, device tests by 31 Dec, review gate 1 Jan.
