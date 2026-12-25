@@ -87,11 +87,11 @@ Full findings and accepted risks: [security-review-2026-12-25.md](security-revie
 7. **Privacy check:** `git grep` the change for names, phone numbers and workplace terms before pushing.
 
 ## 5. Where things stand (25 Dec 2026)
-- **Released:** Windows **1.26.1** on `windows-preview` (easy panel, dark and light mode, read-aloud, the swipe app, two security reviews). Tests: 271 main + 17 gateway.
+- **Released:** Windows **1.26.2** on `windows-preview` (26 Dec: Cowork fixes; read-aloud tells you when there is no Arabic voice, 🆘 icon). Before that, 1.26.1 (easy panel, dark and light mode, read-aloud, the swipe app, two security reviews). Tests: 271 main + 17 gateway.
 - **B0** (WhatsApp, voice, TV, Siri): built. Device tests T1–T9 are pending. Review **1 Jan**, sign-off **15 Jan 2027**.
 - **B5** (`whatsupsalma.crocobite.com`): gate, tunnel, Caddy and G1 checks are ready, and the VPS is bought. **Deploy Sun 27 Dec** (`deploy/README.md`). Go-live **18 Jan**.
 - **B6** (work): the Chrome extension (developer mode), the screen's «📋 المَهَامُّ» tab, and the swipe app. No Web Store, by the owner's decision.
-- **The owner's PC:** last confirmed 1.24.1 by Cowork. Cowork's unattended 1.26.x install and test is **pending its report**.
+- **The owner's PC:** Cowork installed **1.26.1** unattended on 26 Dec (most checks passed). The 1.26.2 update prompt is `handoffs/2026-12-26-cowork-unattended-1.26.2.md`; its report `salma-1.26.2-report.md` is expected. **Owner steps open:** network to **Private** (Windows blocks the TV and phone), Claude desktop sign-in (for log counts), PC clock (24 h slow), TV, iPhone and Android tests.
 - **Blockers:** no brain-model key yet (decide 28 Dec), so CR-15 questions and the app's "shorter" and "clarify" can't run for real.
 - **The CR register** is `pm/status.md`. The latest are CR-18 (easy panel), CR-19 (dark/light and read-aloud) and CR-20 (swipe app, PWA).
 
@@ -105,7 +105,7 @@ Full findings and accepted risks: [security-review-2026-12-25.md](security-revie
 
 ## 7. First steps for the next session
 1. Read this file, [pm/NEXT-SESSION.md](pm/NEXT-SESSION.md) and [pm/board.md](pm/board.md).
-2. Ask the owner for **Cowork's report** (`salma-1.26.0-report.md` or later) and fix what it finds.
+2. Ask the owner for **Cowork's 1.26.2 report** (`salma-1.26.2-report.md`) and fix what it finds. Check I8: no draft since 24 Dec, probably because no model is attached.
 3. **Sun 27 Dec:**
    - B5 deploy with the owner, following `deploy/README.md`, then `deploy/vps/check.sh`;
    - set `SALMA_TV_KEY` and `SALMA_APP_KEY` on the VPS over SSH, never in chat;

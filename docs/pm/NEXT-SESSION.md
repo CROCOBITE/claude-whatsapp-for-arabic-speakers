@@ -1,5 +1,7 @@
 # Next session: start here · ابْدَأْ مِنْ هُنَا
 
+> **Sunday 27 Dec session:** B5 deploy (`deploy/README.md`) · private PMO repository (numbers and internal details removed) · Cowork 1.26.2 report · then the owner steps from the board. Windows is at **1.26.2**.
+>
 > **Full engineering handover (architecture, security process, status): [../HANDOVER.md](../HANDOVER.md).**
 > **Baselines, milestones, timeline, CR log and the risk, issue, decision and release logs: [project-control.md](project-control.md).** Update it at the end of every session.
 
