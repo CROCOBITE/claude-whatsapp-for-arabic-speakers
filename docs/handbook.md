@@ -1,6 +1,6 @@
 # Salma — the full handbook · دَلِيلُ سَلْمَى الكَامِلُ
 
-*Status date: 24 December 2026 · تَارِيخُ الحَالَةِ: ٢٤ دِيسَمْبِرَ ٢٠٢٦*
+*Status date: 25 December 2026 · تَارِيخُ الحَالَةِ: ٢٥ دِيسَمْبِرَ ٢٠٢٦*
 *Maintained by **CrocoBite LLC** · MIT licence, offered as a waqf · رُخْصَةُ MIT، وَقْفًا لِلّٰهِ*
 
 Salma is a personal assistant that runs on **your own PC**, linked to **your own WhatsApp**. She reads your messages, sorts them by importance, and prepares replies. **Nothing is sent without your approval** (human first). She speaks in an Arabic orator's voice, shows everything on the TV and the phone, keeps a searchable archive, turns unclear tasks into clear questions, and, from January, reaches you anywhere through `whatsupsalma.crocobite.com` and a Chrome extension at work.
@@ -11,50 +11,35 @@ Salma is a personal assistant that runs on **your own PC**, linked to **your own
 
 **Starting a new session?** Read [pm/NEXT-SESSION.md](pm/NEXT-SESSION.md) first.
 
-## 1. Status update · تَقْرِيرُ الحَالَةِ (24 Dec 2026)
+## 1. Status update · تَقْرِيرُ الحَالَةِ (25 Dec 2026)
 
 ### Baselines · الخُطُوطُ المَرْجِعِيَّةُ
 | | Baseline | Status | Date |
 |---|---|---|---|
-| **B0** | WhatsApp, Salma's voice, TV screen, Siri | 🔶 Built and unit-tested; device tests on the PC/TV/iPhone in progress | Sign-off **15 Jan 2027** (review 1 Jan) |
-| **B5** | `whatsupsalma.crocobite.com`: reach Salma from anywhere, data stays on the PC | 🔶 Plan approved (CR-13). Sign-in gate, tunnel scripts, Caddy and G1 checks are written. **VPS bought 24 Dec**; deploy day set for Sun 27 Dec (to be confirmed) | Go-live **18 Jan 2027** |
-| **B6** | Salma for Chrome at work | 🔶 Approved (CR-17). Extension written, tested end to end on a mock page, zip built; Web Store upload needs the owner's developer account | Go-live **18 Jan 2027** |
-| B1 | Messenger + Postgres mirror (CR-01) | ⏳ not started | after B0 |
-| B2 / B3 / B4 | Meta apps / Google apps / any channel by API or MCP | ⏳ not started | later |
-| — | Android app (CR-03) | 📝 logged, a new baseline after B0 | later |
+| **B0** | WhatsApp, Salma's voice, TV screen, Siri | 🔶 Built and tested; **1.25.0** published; the owner's PC runs 1.24.1 (Cowork installed it); device tests T1–T9 in progress | Review **1 Jan**, sign-off **15 Jan 2027** |
+| **B5** | `whatsupsalma.crocobite.com`: data stays on the PC | 🔶 Sign-in gate, tunnel and Caddy scripts, and G1 checks are ready; **VPS bought**; deploy **Sun 27 Dec** | Go-live **18 Jan 2027** |
+| **B6** | Salma at work | 🔶 Chrome extension 1.0.0 (developer mode) **and** the screen's «📋 المَهَامُّ» tab (no install). **No Web Store** (owner's decision) | Go-live **18 Jan 2027** |
+| B1–B4 | Messenger + Postgres, Meta, Google, any channel | ⏳ after B0 | later |
 
-### Pull requests, in merge order · طَلَبَاتُ الدَّمْجِ بِتَرْتِيبِهَا
-They are stacked, so each one is built on the one before it. Merge them from the top down; GitHub retargets the next PR each time.
-
-| Order | PR | What | State |
-|---|---|---|---|
-| 1 | #5 | Groups, sent, status, scrolling, mind map, phone layout (CR-09) | ready, from another session |
-| 2 | #7 | Easy update, phone QR, phone controls (CR-10, 11, 12) | ready, Windows build ✓ |
-| 3 | #10 | Screen archive (7 days, PIN) + inbox refill (CR-14) | ready, Windows build ✓ |
-| 4 | #11 | Task clarifier (CR-15) + use-case adjustments | ready, Windows build ✓ |
-| 5 | #12 | Wrong PC clock no longer breaks Salma (CR-16) | ready, from another session |
-| 6 | #13 | Salma for Chrome (B6, CR-17) | ready, zip ✓ |
-| 7 | #14 | B5 deploy scripts, G1 checks, device-test fixes 4–6 | ready |
-| any time | #6 | Security hardening, code scanning, docs | ready |
-| any time | #8 → #9 | B5 plan and critical path → B5 sign-in gate | ready |
-
-#2 (security handoff notes) is an older docs PR.
+### Releases · الإِصْدَارَاتُ
+| Version | Date | What |
+|---|---|---|
+| 1.24.0 | 24 Dec | Everything merged: the archive tab, the task clarifier, the clock fix, Chrome extension, B5 scripts |
+| 1.24.1 | 24 Dec | One pending instant reply per chat, which expires in 10 minutes; a real Stop/Start |
+| 1.24.2 | 25 Dec | Screen key no longer logged (replaced once); the network check fixed; the panel opens from a link |
+| **1.25.0** | 25 Dec | **An easy panel for older users, with no black window** (CR-18) |
 
 ### Numbers · بِالأَرْقَامِ
-- **Tests:** 239 pass in the main suite, and 17 in the sign-in gate. No failures.
-- **Windows installer:** the latest builds `dcee0b8` (CR-15) and `9a81aea` (CR-14) pass their install check. Nothing has been published; the `windows-preview` release still waits for your approval.
-- **Chrome extension zip:** built in Actions, 9 KB.
+- **Tests:** 254 pass in the main suite, plus 17 in the sign-in gate. A rule test now fails if any key or PIN appears in a log line.
+- **Pull requests:** #1–#23 are merged; only #2 (old notes) is open.
+- **Code scanning (CodeQL):** green on `main`.
 
-### Waiting on you · مَا يَنْتَظِرُكَ
-1. Merge the PRs above, in order.
-2. Approve publishing the `windows-preview` release, so that «حَدِّثِ الآنَ» works on the PC.
-3. Cowork: install build `dcee0b8` and set `tasks` in `config.json` (handoff file `handoff-cowork-cr15-setup.md`).
-4. Deploy day (B5): an SSH key on the VPS user, an A record at Hostinger, and WireGuard for Windows on the PC. Then follow `deploy/README.md`.
-5. A model key for the brain and the task clarifier. Free options are reviewed on **28 Dec**.
-6. The iPhone's iOS version: Face ID sign-in needs iOS 16 or newer.
-7. Chrome Web Store: a developer account in your name, then upload the zip (section 9).
-
----
+### Waiting on the owner · مَا يَنْتَظِرُ المَالِكَ
+1. Update the PC to **1.25.0** with «حَدِّثِ الآنَ». Then link the TV again with the PIN and the phone with the QR, because the screen key was replaced in 1.24.2.
+2. Send Cowork's check of 1.24.2/1.25.0 ([handoffs/2026-12-25-check-1.24.2.md](handoffs/2026-12-25-check-1.24.2.md)).
+3. **Sun 27 Dec, B5 deploy day:** the SSH key on the VPS user, an A record at Hostinger, and WireGuard for Windows on the PC.
+4. **28 Dec:** choose the brain model (the task clarifier writes no questions without one).
+5. Before **1 Jan**: device tests T1–T9 on the TV and iPhone.
 
 ## 2. How it fits together · المِعْمَارُ
 
@@ -103,6 +88,7 @@ flowchart LR
 | CR-15 | 24 Dec | Task clarifier for the head of department (+ the use-case adjustments) | B0/B6 |
 | CR-16 | 24 Dec | A wrong PC clock no longer breaks Salma (PR #12) | B0 |
 | CR-17 | 24 Dec | B6: Salma for Chrome at work | B6 |
+| CR-18 | 25 Dec | An easy panel for older users; no black window (1.25.0) | B0 |
 
 The detail of each request is in [pm/status.md](pm/status.md); the user stories for CR-15 are in [pm/cr-15-user-stories.md](pm/cr-15-user-stories.md).
 
@@ -141,7 +127,15 @@ The detail of each request is in [pm/status.md](pm/status.md); the user stories 
 - **Each person gets 10 training days** before any automatic sending. → [tasks.md](tasks.md)
 
 ### 4.7 Windows installer and panel · المُثَبِّتُ وَاللَّوْحَةُ
-- One installer with its own Node and ffmpeg. The panel at `127.0.0.1:8790` covers pairing, start and stop, the screen link with its QR and PIN, the archive PIN (shown for 30 seconds), the archive page, updates with a checksum check, and the network and firewall check. → [windows.md](windows.md)
+- One installer, with its own Node and ffmpeg. **There is no black window:** Salma starts hidden and runs in the background, and the panel opens as its own app window.
+- **The panel (CR-18), built for older users:**
+  - large text, with «أ+» for 26 and 30 px;
+  - a big status card («سَلْمَى تَعْمَلُ ✓», or «مُتَوَقِّفَةٌ» with ▶);
+  - four big tiles: 📺 TV · 📱 phone · 🗂️ old messages · 🛟 «عِنْدِي مُشْكِلَةٌ»;
+  - every task on its own page, with numbered steps and «رُجُوعٌ»;
+  - «🔊 اقْرَئِي لِي» reads the screen aloud.
+- **⚙️ Settings** holds the version and update check, the data folder, «غَيِّرِ الرَّقْمَ», the full screen link, and «أَغْلِقْ سَلْمَى تَمَامًا».
+- Pairing, updates with a checksum check, the archive PIN (shown for 30 s), and the network and firewall check are all kept. → [windows.md](windows.md)
 
 ### 4.8 B5: Salma from anywhere · سَلْمَى مِنْ أَيِّ مَكَانٍ
 - Sign in with a **Face ID passkey**. The fallback is a password **and** a one-time recovery code. Sessions last 12 hours, and 5 failures lock sign-in for 15 minutes. → [../gateway/README.md](../gateway/README.md)
@@ -211,18 +205,10 @@ Every option: [configuration.md](configuration.md). Everyday running: [operation
 
 ---
 
-## 10. The pages (the same files as on claude.ai) · الصَّفَحَاتُ
-| Page | In the repository | On claude.ai (PC) |
-|---|---|---|
-| This handbook, as a page with the architecture drawing | [handbook.html](handbook.html) | https://claude.ai/artifact/UmF59C71VLVjtMWs4fj6mu |
-| Critical path | [pm/critical-path.html](pm/critical-path.html) · [md](pm/critical-path.md) | https://claude.ai/artifact/P4e7LrzwgyymAarTRTphE9 |
-| Salma on your TV and iPhone | [setup-tv-iphone.html](setup-tv-iphone.html) · [PDF](setup-tv-iphone.pdf) | https://claude.ai/artifact/VNkMMv8VkGwkVvBjfQAgaW |
-| What's next | [pm/next.html](pm/next.html) | https://claude.ai/artifact/NJWCdntYXFiznzfgwJ3BXk |
-| Charter (Arabic) | [pm/charter.ar.html](pm/charter.ar.html) | https://claude.ai/artifact/BqXCiUe7uqLNb8T2ryHeA5 |
-
-The claude.ai links open only for you. Pages with private chats or company work (the WhatsApp digests, PMO and scrum pages) are **not** in this public repository.
-
 ## 9. Publishing the Chrome extension · نَشْرُ الإِضَافَةِ فِي مَتْجَرِ كُرُومْ
+
+> **Not used for now:** on 24 Dec the owner decided not to publish on the Chrome Web Store. Use developer mode, or the screen's «📋 المَهَامُّ» tab, which needs no install. The steps below stay for the future.
+
 The upload has to come from **your own** Chrome Web Store developer account, so Claude cannot do it for you. What is ready:
 - the zip (Actions → "Chrome extension zip" → `salma-extension`);
 - the store texts and screenshots in [../extension/store/](../extension/store/);
@@ -234,3 +220,14 @@ The upload has to come from **your own** Chrome Web Store developer account, so 
 3. Copy the texts from `extension/store/listing.md`, add the screenshots and the 440×280 tile, and paste the privacy policy link.
 4. Set visibility to **Unlisted**, then submit for review. The review takes from a few days to a few weeks.
 5. **Automatic updates afterwards:** add five secrets to GitHub once. From then on, every tag `ext-vX.Y.Z` uploads and publishes that version. → [../extension/PUBLISHING.md](../extension/PUBLISHING.md)
+
+## 10. The pages (the same files as on claude.ai) · الصَّفَحَاتُ
+| Page | In the repository | On claude.ai (PC) |
+|---|---|---|
+| This handbook, as a page with the architecture drawing | [handbook.html](handbook.html) | https://claude.ai/artifact/UmF59C71VLVjtMWs4fj6mu |
+| Critical path | [pm/critical-path.html](pm/critical-path.html) · [md](pm/critical-path.md) | https://claude.ai/artifact/P4e7LrzwgyymAarTRTphE9 |
+| Salma on your TV and iPhone | [setup-tv-iphone.html](setup-tv-iphone.html) · [PDF](setup-tv-iphone.pdf) | https://claude.ai/artifact/VNkMMv8VkGwkVvBjfQAgaW |
+| What's next | [pm/next.html](pm/next.html) | https://claude.ai/artifact/NJWCdntYXFiznzfgwJ3BXk |
+| Charter (Arabic) | [pm/charter.ar.html](pm/charter.ar.html) | https://claude.ai/artifact/BqXCiUe7uqLNb8T2ryHeA5 |
+
+The claude.ai links open only for you. Pages with private chats or company work (the WhatsApp digests, PMO and scrum pages) are **not** in this public repository.
