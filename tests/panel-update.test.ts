@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { updateHostOk, updateAvailable, sha256Hex, RELEASE_BASE, firewallFixScript, firewallAdvice, FIREWALL_RULE } from '../windows/app.mjs'
+import { updateHostOk, updateAvailable, sha256Hex, RELEASE_BASE, firewallFixScript, firewallAdvice, FIREWALL_RULE, edgePath } from '../windows/app.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const C1 = 'a'.repeat(40), C2 = 'b'.repeat(40), SHA = 'c'.repeat(64)
@@ -117,4 +117,25 @@ test('1.24.2 panel fixes: firewall check split with a 40 s limit, box shown at o
   assert.match(app, /u\.pathname === '\/' && req\.headers\['sec-fetch-mode'\]/, 'only the home page is opened by navigation')
   assert.match(html, /async function fwCheck\(\)\{\$\("fw"\)\.hidden=false/)
   assert.match(html, /نَحْوَ ٦/)
+})
+
+test('CR-18 easy panel: four big tiles, one task per screen, size and read-aloud, quit, no black window', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'windows/panel.html'), 'utf8')
+  const app = fs.readFileSync(path.join(ROOT, 'windows/app.mjs'), 'utf8')
+  const iss = fs.readFileSync(path.join(ROOT, 'windows/installer.iss'), 'utf8')
+  const vbs = fs.readFileSync(path.join(ROOT, 'windows/salma.vbs'), 'utf8')
+  for (const v of ['tvp', 'phonep', 'arch', 'help']) assert.match(html, new RegExp(`class="tile" data-go="${v}"`))
+  for (const v of ['home', 'tvp', 'phonep', 'arch', 'help', 'settings']) assert.match(html, new RegExp(`id="v-${v}"`))
+  assert.match(html, /--fs:22px/); assert.match(html, /html\.fs-big\{/); assert.ok(!/html\.big\{/.test(html), 'size class must not collide with .big (ltr digits)'); assert.match(html, /id="size"/); assert.match(html, /speechSynthesis/); assert.match(html, /\/salma\/i/)
+  assert.match(html, /id="quit"/); assert.match(app, /u\.pathname === '\/api\/quit'/)
+  assert.ok(!html.includes('النَّافِذَةَ السَّوْدَاءَ مَفْتُوحَةً'), 'no more "keep the black window open"')
+  const js = html.slice(html.indexOf('<script>') + 8, html.lastIndexOf('</script>'))
+  assert.equal((html.match(/<script>/g) || []).length, 1, 'one script')
+  assert.match(js.trim(), /^\(function\(\)\{[\s\S]*\}\)\(\);$/, 'everything inside one scope, so $ is defined everywhere')
+  assert.doesNotThrow(() => new Function(js))
+  assert.ok(!iss.includes('node\\node.exe"; Parameters'), 'no shortcut starts node.exe directly')
+  assert.equal(iss.split('wscript.exe"; Parameters: """{app}\\app\\windows\\salma.vbs').length - 1, 5)
+  assert.match(vbs, /sh\.Run .*, 0, False/, 'window style 0 = hidden')
+  assert.equal(edgePath({ ProgramFiles: 'PF' } as any, (p: string) => p.startsWith('PF')), path.join('PF', 'Microsoft', 'Edge', 'Application', 'msedge.exe'))
+  assert.equal(edgePath({} as any, () => false), null)
 })

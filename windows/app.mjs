@@ -410,6 +410,12 @@ const server = http.createServer(async (req, res) => {
     if (configured()) startDaemon()
     return send(res, 200, 'application/json', JSON.stringify(state()))
   }
+  // CR-18: with no black window any more, the panel itself closes Salma.
+  if (req.method === 'POST' && u.pathname === '/api/quit') {
+    send(res, 200, 'application/json', '{}')
+    setTimeout(async () => { if (stopping) return; stopping = true; await stopDaemon(); process.exit(0) }, 300)
+    return
+  }
   if (req.method === 'POST' && u.pathname === '/api/restart') {
     await stopDaemon(); startDaemon()
     return send(res, 200, 'application/json', JSON.stringify(state()))
@@ -427,9 +433,18 @@ const server = http.createServer(async (req, res) => {
   send(res, 404, 'text/plain', 'not found')
 })
 
+/** CR-18: on Windows the panel opens as its own app window (Edge app mode), not a browser tab. */
+export function edgePath(env = process.env, exists = fs.existsSync) {
+  const roots = [env['ProgramFiles(x86)'], env.ProgramFiles, env.LOCALAPPDATA].filter(Boolean)
+  for (const r of roots) { const p = path.join(r, 'Microsoft', 'Edge', 'Application', 'msedge.exe'); if (exists(p)) return p }
+  return null
+}
 function openBrowser() {
   if (args.includes('--no-browser')) return
-  const [cmd, a] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', URL_]]
+  let cmd, a
+  const edge = process.platform === 'win32' ? edgePath() : null
+  if (edge) [cmd, a] = [edge, [`--app=${URL_}`, '--window-size=1120,860']]
+  else [cmd, a] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', URL_]]
     : process.platform === 'darwin' ? ['open', [URL_]] : ['xdg-open', [URL_]]
   try { spawn(cmd, a, { detached: true, stdio: 'ignore', windowsHide: true }).unref() } catch {}
 }
@@ -446,7 +461,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   server.listen(PORT, '127.0.0.1', () => {
     console.log(`Salma Assistant control panel: ${URL_}`)
     console.log(`Data folder: ${CH}`)
-    console.log('Keep this window open while the assistant runs. Close it to stop.')
+    console.log('Close Salma from the panel: Settings, then "close Salma completely".')
     if (configured()) { applyDefaults(); startDaemon() }
     openBrowser()
   })

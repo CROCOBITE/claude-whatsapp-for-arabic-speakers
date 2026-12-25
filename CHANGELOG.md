@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [1.25.0] — 25 Dec 2026
+
+### An easy panel for older users (CR-18, approved 25 Dec)
+- **No black window.** Salma starts hidden through `windows/salma.vbs`, used by every shortcut and by the restart after an update. The panel opens as its own app window (Edge app mode) and can be closed while Salma keeps running. ⚙️ Settings → «أَغْلِقْ سَلْمَى تَمَامًا» stops her.
+- **A new panel layout:**
+  - light colours and large text (22 px, with «أ+» for 26 and 30 px, remembered);
+  - a big status card (green «سَلْمَى تَعْمَلُ» / red «مُتَوَقِّفَةٌ», with one ⏸/▶ button);
+  - four big tiles: TV, phone, old messages, «عِنْدِي مُشْكِلَةٌ»;
+  - every task on its own page with numbered steps and a big «رُجُوعٌ» button;
+  - technical details moved to ⚙️ Settings.
+- **«🔊 اقْرَئِي لِي»** reads the screen aloud, using Salma's voice when the browser has it.
+- **Fixed:** the old panel defined `$` inside one scope but used it in the archive-PIN and network-check code outside it, so those parts failed («`$` is not defined»). This was why the network box never appeared on the owner's PC. Everything now runs in one scope.
+
 ## [1.24.2] — 25 Dec 2026
 
 Fixes from the device report of 24 Dec (retrospective action A1), and the first Definition of Done v2 check (A2).

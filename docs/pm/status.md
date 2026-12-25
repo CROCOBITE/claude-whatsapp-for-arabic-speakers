@@ -117,3 +117,6 @@ Run these in order. Use the **second number** first (ban risk), then your own nu
 Record results in the PR or a GitHub issue; a failed line becomes a fix before 1 Jan.
 
 **24 Dec 2026 decisions:** in a team group, Salma's approved replies go to the group (item 4 of the CR-15 setup report). Windows 1.24.0 published as `windows-preview` (commit 95ac5b1). B5 deploy stays on Sun 27 Dec.
+
+**CR-18 · approved 25 Dec 2026 — an easy panel for older users (B0, scope freeze lifted for it by the Product Owner).** No black window; a large-text panel with a status card, four tiles, one task per page, read-aloud and adjustable size. Released as 1.25.0.
+طَلَبُ التَّغْيِيرِ CR-18: لَوْحَةٌ سَهْلَةٌ لِكِبَارِ السِّنِّ، بِلَا نَافِذَةٍ سَوْدَاءَ.
