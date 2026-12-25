@@ -1,7 +1,7 @@
 # Salma — the full handbook · دَلِيلُ سَلْمَى الكَامِلُ
 
 *Status date: 24 December 2026 · تَارِيخُ الحَالَةِ: ٢٤ دِيسَمْبِرَ ٢٠٢٦*
-*MIT licence, offered as a waqf · رُخْصَةُ MIT، وَقْفًا لِلّٰهِ*
+*Maintained by **CrocoBite LLC** · MIT licence, offered as a waqf · رُخْصَةُ MIT، وَقْفًا لِلّٰهِ*
 
 Salma is a personal assistant that runs on **your own PC**, linked to **your own WhatsApp**. She reads your messages, sorts them by importance, and prepares replies. **Nothing is sent without your approval** (human first). She speaks in an Arabic orator's voice, shows everything on the TV and the phone, keeps a searchable archive, turns unclear tasks into clear questions, and, from January, reaches you anywhere through `whatsupsalma.crocobite.com` and a Chrome extension at work.
 

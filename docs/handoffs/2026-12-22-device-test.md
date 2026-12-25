@@ -18,7 +18,7 @@ You are continuing a project with me (the owner). Work on **this Windows PC** wi
 
 1. **Never send a WhatsApp message to anyone but me** without asking me first in this chat. Do not put 👍 or approve a draft unless I tell you to for that test.
 2. **The Claude API key.** Before T2, ask me one question: do I type the key myself, or may you create it in https://console.anthropic.com (signed in as me) and set it with `setx ANTHROPIC_API_KEY "…"`? If I allow you, never show, repeat, save to a file or screenshot the key, and suggest a monthly limit under Billing → Limits. Never send a key anywhere but `setx` on this PC.
-3. Do not use the Azure DevOps MCP or any company (AHBS) tools or skills.
+3. Do not use the Azure DevOps MCP or any employer tools or skills.
 4. Do not commit my phone number, my name, keys or message contents to the public repo.
 5. If WhatsApp shows any warning about the number, stop and tell me (ban risk is the top risk).
 

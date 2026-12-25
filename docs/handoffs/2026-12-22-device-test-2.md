@@ -4,7 +4,7 @@ You are working on the owner's Windows PC with the Claude in Chrome extension an
 
 ## Rules (do not break)
 1. Never send a WhatsApp message to anyone unless the owner asks in this chat.
-2. Never use the Azure DevOps connection, and no company (AHBS) material.
+2. Never use the Azure DevOps connection, and no employer material.
 3. Never type or paste API keys, the phone number or the owner's name into GitHub, chats or files you create. The owner sets keys himself with `setx`.
 4. Do not change other settings, and do not press "change number" on the panel (that unlinks WhatsApp).
 5. In the report: counts and pass/fail only. Never copy message text.
