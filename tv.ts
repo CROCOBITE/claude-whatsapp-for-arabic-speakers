@@ -335,6 +335,16 @@ export function newTvPin(): string {
   return String(crypto.randomInt(0, 1_000_000)).padStart(6, '0')
 }
 
+/**
+ * The screen cookie: HttpOnly, SameSite=Strict, one year; Secure when the
+ * request came over HTTPS (B5, through Caddy). LAN screens use plain http,
+ * because TV browsers reject self-signed certificates.
+ */
+export function screenCookie(token: string, req: { headers: Record<string, string | string[] | undefined> }): string {
+  const https = String(req.headers['x-forwarded-proto'] ?? '').split(',')[0].trim() === 'https'
+  return `tvk=${encodeURIComponent(token)}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict${https ? '; Secure' : ''}`
+}
+
 /** The tvk cookie the TV keeps after a correct PIN. */
 export function cookieToken(header: string | undefined): string | null {
   if (!header) return null
@@ -578,7 +588,6 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
   var URG = { 'new': 'عَاجِلَةٌ — نُبِّهْتَ فَوْرًا' };
   var HOW = { draft: 'مُسَوَّدَةٌ وَافَقْتَ عَلَيْهَا', voice: 'بِصَوْتِ سَلْمَى', qa: 'جَوَابٌ مَحْفُوظٌ', clarify: 'اسْتِيضَاحٌ' };
   function ltr(s) { return '\u2066' + s + '\u2069'; }
-  var key = (location.search.match(/[?&]k=([^&]+)/) || [])[1] || '';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
@@ -619,7 +628,7 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
   function sayNext() {
     if (playing || !soundOn || !sayQ.length) return;
     playing = true;
-    au.src = 'say/' + sayQ.shift() + '.mp3?k=' + encodeURIComponent(key);
+    au.src = 'say/' + sayQ.shift() + '.mp3';
     var p = au.play();
     if (p && p.then) p.then(null, function () { playing = false; soundOn = false; unlocked = false; showSound(); });
   }
@@ -635,7 +644,7 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
       vid.muted = true; vid.loop = true;
       vid.setAttribute('muted', ''); vid.setAttribute('playsinline', ''); vid.setAttribute('webkit-playsinline', '');
       vid.style.cssText = 'position:fixed;width:2px;height:2px;opacity:0.01;bottom:0;right:0;pointer-events:none';
-      vid.src = 'keepawake.mp4?k=' + encodeURIComponent(key);
+      vid.src = 'keepawake.mp4';
       document.body.appendChild(vid);
     }
     var p = vid.play(); if (p && p.then) p.then(null, function () {});
@@ -659,7 +668,7 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     unlocked = true; soundOn = !muted;
     if (!muted && !playing) {
       playing = true;
-      au.src = 'beep.wav?k=' + encodeURIComponent(key);
+      au.src = 'beep.wav';
       var p = au.play();
       if (p && p.then) p.then(null, function () { playing = false; });
     }
@@ -739,7 +748,7 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
   }
   function loadTasks() {
     var x = new XMLHttpRequest();
-    x.open('GET', 'ext/tasks?k=' + encodeURIComponent(key) + '&_=' + Date.now(), true);
+    x.open('GET', 'ext/tasks?_=' + Date.now(), true);
     x.onreadystatechange = function () {
       if (x.readyState !== 4) return;
       var box = $('tlist'); clear(box); $('tmsg').textContent = '';
@@ -780,9 +789,12 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
   })();
   // ---- CR-14 archive: PIN to open, PIN again for each conversation, locks after 2 idle minutes.
   var aT = '', aWant = -1, aIdle = null, aNames = [];
-  function aget(path, done) {
+  // The archive ticket and PIN travel in headers, never in the URL.
+  function aget(path, done, pin) {
     var x = new XMLHttpRequest();
-    x.open('GET', 'archive/' + path + (path.indexOf('?') < 0 ? '?' : '&') + 'k=' + encodeURIComponent(key) + '&_=' + Date.now(), true);
+    x.open('GET', 'archive/' + path + (path.indexOf('?') < 0 ? '?' : '&') + '_=' + Date.now(), true);
+    if (aT) x.setRequestHeader('X-Salma-Archive', aT);
+    if (pin) x.setRequestHeader('X-Salma-Pin', pin);
     x.onreadystatechange = function () { if (x.readyState !== 4) return; var j = {}; try { j = JSON.parse(x.responseText || '{}'); } catch (e) {} done(x.status, j); };
     x.send();
   }
@@ -796,7 +808,7 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
   }
   function archTouch() { if (!aT) return; clearTimeout(aIdle); aIdle = setTimeout(function () { archLock('أُقْفِلَ الأَرْشِيفُ بَعْدَ دَقِيقَتَيْنِ بِلَا لَمْسٍ.'); }, 120000); }
   function archLock(msg) {
-    if (aT) aget('close?t=' + encodeURIComponent(aT), function () {});
+    if (aT) aget('close', function () {});
     aT = ''; aWant = -1; aNames = []; clearTimeout(aIdle);
     clear($('achats')); clear($('amsgs')); $('aname').textContent = ''; $('aq').value = '';
     $('aask').textContent = 'اكْتُبِ الرَّقْمَ السِّرِّيَّ لِلْأَرْشِيفِ'; $('ano').hidden = true;
@@ -818,32 +830,32 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
     if (!/^[0-9]{6}$/.test(p)) { $('aerr').textContent = 'اكْتُبْ سِتَّةَ أَرْقَامٍ.'; return; }
     $('aerr').textContent = '';
     if (aWant < 0) {
-      aget('open?p=' + p, function (st, j) {
+      aT = ''; aget('open', function (st, j) {
         if (st !== 200) { $('aerr').textContent = aErr(st, j); return; }
         aT = j.t; aChats(j.chats); aShow('list'); archTouch();
-      });
+      }, p);
     } else {
-      aget('chat?t=' + encodeURIComponent(aT) + '&i=' + aWant + '&p=' + p, function (st, j) {
+      aget('chat?i=' + aWant, function (st, j) {
         if (st !== 200) { if (j.error === 'expired') archLock(aErr(st, j)); else $('aerr').textContent = aErr(st, j); return; }
         $('aname').textContent = j.name || aNames[aWant] || '';
         var box = $('amsgs'); clear(box);
         for (var i = 0; i < j.msgs.length; i++) { var m = j.msgs[i], d = el('div', 'bub' + (m.out ? ' o' : '')); d.appendChild(el('i', '', m.who + ' · ' + m.when)); d.appendChild(document.createTextNode(m.text)); box.appendChild(d); }
         if (!j.msgs.length) box.appendChild(el('div', 'none', 'لَا رَسَائِلَ مَقْرُوءَةً'));
         aShow('conv'); box.scrollTop = box.scrollHeight; archTouch();
-      });
+      }, p);
     }
   };
   $('ano').onclick = function () { aWant = -1; $('ano').hidden = true; aShow('list'); archTouch(); };
   // Closing a conversation clears it: the next one needs the PIN again.
   $('aback').onclick = function () {
     clear($('amsgs')); $('aname').textContent = ''; aWant = -1;
-    aget('list?t=' + encodeURIComponent(aT), function (st, j) { if (st !== 200) return archLock(aErr(st, j)); aChats(j.chats); aShow('list'); archTouch(); });
+    aget('list', function (st, j) { if (st !== 200) return archLock(aErr(st, j)); aChats(j.chats); aShow('list'); archTouch(); });
   };
   $('aclose').onclick = function () { archLock(''); };
   $('asearch').onclick = function () {
     var q = $('aq').value.replace(/^\s+|\s+$/g, ''); archTouch();
     if (!q) { $('aback').onclick(); return; }
-    aget('search?t=' + encodeURIComponent(aT) + '&q=' + encodeURIComponent(q), function (st, j) {
+    aget('search?q=' + encodeURIComponent(q), function (st, j) {
       if (st !== 200) return archLock(aErr(st, j));
       var box = $('achats'); clear(box);
       if (!j.results.length) box.appendChild(el('div', 'none', 'لَا نَتَائِجَ فِي آخِرِ ٧ أَيَّامٍ'));
@@ -956,7 +968,7 @@ ${opts.big ? `.mx,.st{font-size:28px}.mn{font-size:30px}.quote{font-size:48px;ma
   function poll() {
     if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
     var x = new XMLHttpRequest();
-    x.open('GET', 'state?k=' + encodeURIComponent(key) + '&t=' + Date.now(), true);
+    x.open('GET', 'state?t=' + Date.now(), true);
     x.timeout = 8000;
     x.onreadystatechange = function () {
       if (x.readyState !== 4) return;
@@ -1016,7 +1028,13 @@ button:focus{outline:none;border-color:#fbbf24;background:rgba(212,175,55,.3)}
 (function () {
   var v = '', b = document.getElementsByTagName('button'), i;
   function show() { var s = v; while (s.length < 6) s += '_'; document.getElementById('d').innerHTML = s; }
-  function go() { if (v.length === 6) location.href = '/pin?p=' + v; }
+  function go() {
+    if (v.length !== 6) return;
+    var x = new XMLHttpRequest(), p = v; v = ''; show();
+    x.open('GET', '/pin', true); x.setRequestHeader('X-Salma-Pin', p);
+    x.onreadystatechange = function () { if (x.readyState !== 4) return; location.href = x.status === 204 ? '/tv/' : x.status === 429 ? '/?locked=1' : '/?bad=1'; };
+    x.send();
+  }
   function press(k) {
     if (k === '⌫') v = v.slice(0, -1);
     else if (k === '✓') go();
@@ -1122,29 +1140,39 @@ export function tvHandler(opts: Omit<TvServerOptions, 'port' | 'host'>): http.Re
     }
     // Through B5, Caddy adds the screen key as a header after the sign-in gate.
     const hk = req.headers['x-salma-tv-key']
-    const authed = tokenOk(url.searchParams.get('k'), opts.token) || tokenOk(cookieToken(req.headers.cookie), opts.token) || (typeof hk === 'string' && tokenOk(hk, opts.token))
+    // Security fix: the key is never accepted in a sub-resource URL. A link
+    // with ?k= (the panel QR) is exchanged once for an HttpOnly cookie and
+    // the browser is sent to the same page without it.
+    const isPage = url.pathname === '/' || url.pathname === '/tv' || url.pathname === '/tv/'
+    if (isPage && url.searchParams.has('k')) {
+      if (tokenOk(url.searchParams.get('k'), opts.token)) {
+        const big = url.searchParams.get('big') === '1' ? '?big=1' : ''
+        res.writeHead(302, { ...SECURITY_HEADERS, 'Set-Cookie': screenCookie(opts.token, req), Location: `/tv/${big}` })
+        res.end(); return
+      }
+      res.writeHead(403, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' }); res.end('رابط الشاشة غير صحيح'); return
+    }
+    const authed = tokenOk(cookieToken(req.headers.cookie), opts.token) || (typeof hk === 'string' && tokenOk(hk, opts.token))
     if (!authed) {
       const pin = opts.pin && /^\d{6}$/.test(opts.pin) ? opts.pin : ''
       const now = Date.now()
       fails = fails.filter((t) => now - t < PIN_WINDOW_MS)
       const locked = fails.length >= PIN_MAX_FAILS
       if (pin && url.pathname === '/pin') {
-        if (locked) return html(res, 429, pinPage({ locked: true }))
-        if (tokenOk(url.searchParams.get('p'), pin)) {
+        // The PIN comes in a header (the PIN page sends it with XHR), never in the URL.
+        if (locked) { res.writeHead(429, SECURITY_HEADERS); res.end(); return }
+        const given = req.headers['x-salma-pin']
+        if (typeof given === 'string' && tokenOk(given, pin)) {
           fails = []
-          res.writeHead(302, {
-            ...SECURITY_HEADERS,
-            'Set-Cookie': `tvk=${encodeURIComponent(opts.token)}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict`,
-            Location: '/tv/',
-          })
+          res.writeHead(204, { ...SECURITY_HEADERS, 'Set-Cookie': screenCookie(opts.token, req) })
           res.end(); opts.log?.('tv: a screen was linked with the PIN'); return
         }
         fails.push(now)
         opts.log?.(`tv: wrong PIN (${fails.length}/${PIN_MAX_FAILS} in 10 minutes)`)
-        res.writeHead(302, { ...SECURITY_HEADERS, Location: '/?bad=1' }); res.end(); return
+        res.writeHead(401, SECURITY_HEADERS); res.end(); return
       }
-      if (pin && (url.pathname === '/' || url.pathname === '/tv' || url.pathname === '/tv/')) {
-        return html(res, 200, pinPage({ bad: url.searchParams.get('bad') === '1', locked }), req.method === 'HEAD')
+      if (pin && isPage) {
+        return html(res, 200, pinPage({ bad: url.searchParams.get('bad') === '1', locked: locked || url.searchParams.get('locked') === '1' }), req.method === 'HEAD')
       }
       res.writeHead(403, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' })
       res.end('رابط الشاشة غير صحيح'); return
@@ -1172,7 +1200,7 @@ export function tvHandler(opts: Omit<TvServerOptions, 'port' | 'host'>): http.Re
       res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'audio/mpeg', 'Content-Length': String(mp3.length) })
       res.end(req.method === 'HEAD' ? undefined : mp3); return
     }
-    if (url.pathname.startsWith('/tv/archive/')) return archiveRoute(opts, url, res)
+    if (url.pathname.startsWith('/tv/archive/')) return archiveRoute(opts, url, res, req)
     if (url.pathname === '/tv/ext/tasks') {
       const feed = opts.extTasks?.() ?? null
       const code = !feed ? 404 : feed.privacy ? 403 : 200
@@ -1194,12 +1222,15 @@ export function tvHandler(opts: Omit<TvServerOptions, 'port' | 'host'>): http.Re
 
 const clipText = (s: string, n: number) => { const t = String(s ?? '').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t }
 
-function archiveRoute(opts: Omit<TvServerOptions, 'port' | 'host'>, url: URL, res: http.ServerResponse): void {
+function archiveRoute(opts: Omit<TvServerOptions, 'port' | 'host'>, url: URL, res: http.ServerResponse, req: http.IncomingMessage): void {
   const send = (code: number, v: unknown) => { res.writeHead(code, { ...SECURITY_HEADERS, 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(v)) }
   const a = opts.archive
   if (!a) return send(404, { error: 'off' })
   if (a.privacy()) { a.lock.closeAll(); return send(403, { error: 'privacy' }) }
   const q = url.searchParams
+  // Security fix: the archive PIN and session ticket come in headers, not the URL.
+  const hdr = (n: string) => { const v = req.headers[n]; return typeof v === 'string' ? v : null }
+  const pinH = hdr('x-salma-pin'), ticket = hdr('x-salma-archive')
   const now = Date.now()
   const when = (ts: number) => whenLabel(ts * 1000, now, a.tz)
   const fail = (r: { error: string; minutes?: number }) => send(r.error === 'locked' ? 429 : 401, { error: r.error, minutes: r.minutes })
@@ -1207,25 +1238,25 @@ function archiveRoute(opts: Omit<TvServerOptions, 'port' | 'host'>, url: URL, re
   switch (url.pathname) {
     case '/tv/archive/open': {
       const chats = a.view.chats()
-      const r = a.lock.open(q.get('p'), chats.map((c) => c.chatId))
+      const r = a.lock.open(pinH, chats.map((c) => c.chatId))
       if (!r.ok) { opts.log?.(`tv: archive PIN refused (${r.error})`); return fail(r) }
       opts.log?.('tv: archive opened')
       return send(200, { t: r.value, days: 7, chats: list(chats) })
     }
     case '/tv/archive/list': {
       const chats = a.view.chats()
-      if (!a.lock.touch(q.get('t'), chats.map((c) => c.chatId))) return fail({ error: 'expired' })
+      if (!a.lock.touch(ticket, chats.map((c) => c.chatId))) return fail({ error: 'expired' })
       return send(200, { chats: list(chats) })
     }
     case '/tv/archive/chat': {
-      const r = a.lock.chat(q.get('t'), q.get('i'), q.get('p'))
+      const r = a.lock.chat(ticket, q.get('i'), pinH)
       if (!r.ok) { opts.log?.(`tv: archive chat refused (${r.error})`); return fail(r) }
       const msgs = a.view.messages(r.value)
       const name = a.view.chats().find((c) => c.chatId === r.value)?.name ?? ''
       return send(200, { name: maskLabel(name), msgs: msgs.map((m) => ({ out: m.out, who: maskLabel(m.who), text: clipText(m.text, 1500), when: when(m.ts) })) })
     }
     case '/tv/archive/search': {
-      const chats = a.lock.touch(q.get('t'))
+      const chats = a.lock.touch(ticket)
       if (!chats) return fail({ error: 'expired' })
       const hits = a.view.search(clipText(q.get('q') ?? '', 80))
       const ids = chats.slice()
@@ -1233,11 +1264,11 @@ function archiveRoute(opts: Omit<TvServerOptions, 'port' | 'host'>, url: URL, re
         let i = ids.indexOf(h.chatId); if (i < 0) { ids.push(h.chatId); i = ids.length - 1 }
         return { i, chat: maskLabel(h.chat), who: maskLabel(h.who), out: h.out, text: clipText(h.text, 200), when: when(h.ts) }
       })
-      a.lock.touch(q.get('t'), ids)
+      a.lock.touch(ticket, ids)
       return send(200, { results: out })
     }
     case '/tv/archive/close':
-      a.lock.close(q.get('t')); return send(200, { ok: true })
+      a.lock.close(ticket); return send(200, { ok: true })
   }
   return send(404, { error: 'not found' })
 }

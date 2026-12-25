@@ -4798,10 +4798,12 @@ mcp.setRequestHandler(ListToolsRequestSchema, async () => ({
       inputSchema: {
         type: 'object' as const,
         properties: {
+          chat_id: { type: 'string', description: 'The JID of the direct chat you are answering (from meta.chat_id). Only entries that chat may receive are returned: contacts-only entries for contacts, nothing for groups.' },
           query: { type: 'string', description: 'The sender\'s question or its key words' },
           kind: { type: 'string', enum: ['answer', 'clarify'], description: 'Only this kind' },
           limit: { type: 'number', description: 'Max entries (default 5, max 20)' },
         },
+        required: ['chat_id'],
       },
     },
     {
@@ -4835,10 +4837,12 @@ mcp.setRequestHandler(ListToolsRequestSchema, async () => ({
     },
     {
       name: 'list_drafts',
-      description: 'List recent reply drafts and their status (pending, approved, rejected, sent, expired, failed).',
+      description: 'List recent reply drafts for ONE allowed chat and their status (pending, approved, rejected, sent, expired, failed).',
       inputSchema: {
         type: 'object' as const,
+        required: ['chat_id'],
         properties: {
+          chat_id: { type: 'string', description: 'The JID of the chat whose drafts to list (must be an allowed chat)' },
           status: { type: 'string', enum: ['pending', 'approved', 'rejected', 'sent', 'expired', 'failed'], description: 'Only drafts with this status' },
           limit: { type: 'number', description: 'Max drafts to return (default 20, max 100)' },
         },
@@ -5691,7 +5695,11 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
       const qa = requireQaStore()
       const kind = (args as any).kind === 'clarify' || (args as any).kind === 'answer' ? (args as any).kind : undefined
       const limit = Math.min(Math.max(Number((args as any).limit) || 5, 1), 20)
-      const rows = qa.search(String((args as any).query ?? ''), { kind, limit })
+      // Security: scope to the chat being answered, and enforce audience rules.
+      const chatId = String((args as any).chat_id ?? '')
+      if (!chatId) throw new Error('chat_id is required: the JID of the chat you are answering')
+      if (chatId.endsWith('@g.us')) return { content: [{ type: 'text', text: QA_REFUSAL.group + ' Use draft_reply for groups.' }] }
+      const rows = qa.search(String((args as any).query ?? ''), { kind, limit, viewer: { chatId, isContact: isContactChat(chatId) } })
       if (!rows.length) return { content: [{ type: 'text', text: 'No approved entry matches. Ask an approved clarifying question (kind "clarify") or use draft_reply.' }] }
       const out = rows.map((e) => ({ id: e.id, kind: e.kind, audience: e.audience, score: Math.round(e.score * 100) / 100, question: e.question, answer: e.answer }))
       return { content: [{ type: 'text', text: JSON.stringify(out, null, 2) }] }
@@ -5719,8 +5727,14 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
       const store = requireDraftStore()
       store.expire()
       const limit = Math.min(Math.max(Number((args as any).limit) || 20, 1), 100)
-      const rows = store.list((args as any).status || undefined, limit)
-      if (!rows.length) return { content: [{ type: 'text', text: 'No drafts.' }] }
+      // Security: only one allowed chat's drafts, never every chat's.
+      const chatId = String((args as any).chat_id ?? '')
+      if (!chatId) throw new Error('chat_id is required: drafts are listed for one allowed chat at a time')
+      assertAllowedChat(chatId)
+      const STATUSES = ['pending', 'approved', 'rejected', 'sent', 'expired', 'failed']
+      const status = STATUSES.includes((args as any).status) ? (args as any).status : undefined
+      const rows = store.listForChat(chatId, status, limit)
+      if (!rows.length) return { content: [{ type: 'text', text: 'No drafts for this chat.' }] }
       const lines = rows.map((d) => {
         const when = new Date(d.created_at * 1000).toISOString().slice(0, 16).replace('T', ' ')
         const body = finalText(d).replace(/\s+/g, ' ').slice(0, 120)

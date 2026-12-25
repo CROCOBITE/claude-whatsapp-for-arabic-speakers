@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import Database from 'better-sqlite3'
-import { parseQaOwnerCommand, scoreEntry, qaSendCheck, QaStore, formatProposalPrompt, DAY_SEC, type QaEntry } from '../qa.ts'
+import { parseQaOwnerCommand, scoreEntry, qaSendCheck, QaStore, formatProposalPrompt, DAY_SEC, qaVisibleTo, type QaEntry } from '../qa.ts'
 import { parseOwnerCommand } from '../drafts.ts'
 
 function setup(start = 2_000_000) {
@@ -160,4 +160,19 @@ test('tripwire — an approved answer is sent verbatim, never with agent text', 
   assert.match(fn, /qaSendCheck\(/)
   const tool = slice("case 'send_qa_answer': {", '\n    }\n')
   assert.ok(!/args as any\)\.(text|answer)/.test(tool), 'send_qa_answer must not take text from the agent')
+})
+
+test('search_qa audience (security fix): contacts-only entries never reach a non-contact, nothing for groups', () => {
+  const s = new QaStore(new Database(':memory:'), () => 1_800_000_000)
+  const pub = s.addEntry({ kind: 'answer', question: 'opening hours', answer: 'We open at 9', audience: 'all', approved_by: 'o', source: 'owner' })
+  const priv = s.addEntry({ kind: 'answer', question: 'opening hours family', answer: 'Home address is …', audience: 'contacts', approved_by: 'o', source: 'owner' })
+  const ids = (r: Array<{ id: number }>) => r.map((e) => e.id).sort()
+  assert.deepEqual(ids(s.search('opening hours', { viewer: { chatId: '2010@s.whatsapp.net', isContact: false } })), [pub.id])
+  assert.deepEqual(ids(s.search('opening hours', { viewer: { chatId: '2010@s.whatsapp.net', isContact: true } })), [pub.id, priv.id].sort())
+  assert.deepEqual(s.search('opening hours', { viewer: { chatId: '1203@g.us', isContact: true } }), [], 'approved answers never go to groups')
+  assert.deepEqual(s.search('', { viewer: { chatId: '2010@s.whatsapp.net', isContact: false } }).map((e) => e.id), [pub.id], 'an empty query lists only what this chat may get')
+  // the filter runs before the limit: a private entry ranked first cannot crowd out a public one
+  assert.deepEqual(ids(s.search('opening hours family', { limit: 1, viewer: { chatId: '2010@s.whatsapp.net', isContact: false } })), [pub.id])
+  assert.equal(qaVisibleTo({ audience: 'all', status: 'stopped' } as any, { chatId: 'a@s.whatsapp.net', isContact: true }), false)
+  assert.equal(qaVisibleTo({ audience: 'all', status: 'active' } as any, { chatId: '', isContact: true }), false)
 })

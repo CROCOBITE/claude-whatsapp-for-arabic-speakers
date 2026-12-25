@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [1.25.1] — 25 Dec 2026
+
+### Security fixes (findings from the code review)
+- **`list_drafts`** now needs a `chat_id`, which is checked against the allowed chats. It lists only that chat's drafts (`DraftStore.listForChat`), never every chat's.
+- **`search_qa`** now needs a `chat_id` and applies the audience rules: contacts-only answers are never returned for a non-contact, and nothing is returned for a group, so approved answers still never go to groups. The filter runs before the result limit (`qaVisibleTo`, which matches `qaSendCheck`).
+- **The screen:**
+  - the key is no longer accepted in any sub-resource URL (state, sound, archive, tasks);
+  - a link with `?k=` (the panel QR) is exchanged once for an HttpOnly, SameSite=Strict cookie, then redirected without the key;
+  - the TV PIN, the archive PIN and the archive ticket travel in request headers, not URLs;
+  - the cookie is `Secure` behind HTTPS (B5).
+
+  LAN screens stay on plain http, because TV browsers reject self-signed certificates; the HTTPS route from outside the house is B5.
+
 ## [1.25.0] — 25 Dec 2026
 
 ### An easy panel for older users (CR-18, approved 25 Dec)

@@ -341,6 +341,12 @@ export class DraftStore {
     return this.db.prepare(`SELECT * FROM drafts ORDER BY created_at DESC LIMIT ?`).all(limit) as Draft[]
   }
 
+  /** Drafts for one chat only (security fix: list_drafts is scoped to the chat being answered). */
+  listForChat(chatId: string, status?: DraftStatus, limit = 50): Draft[] {
+    if (status) return this.db.prepare(`SELECT * FROM drafts WHERE chat_id = ? AND status = ? ORDER BY created_at DESC LIMIT ?`).all(chatId, status, limit) as Draft[]
+    return this.db.prepare(`SELECT * FROM drafts WHERE chat_id = ? ORDER BY created_at DESC LIMIT ?`).all(chatId, limit) as Draft[]
+  }
+
   // Ids of messages the assistant itself sent (see classifySelfChat).
   rememberSentId(id: string): void {
     this.db.prepare(`INSERT OR IGNORE INTO assistant_sent_ids (id, ts) VALUES (?, ?)`).run(id, this.now())
