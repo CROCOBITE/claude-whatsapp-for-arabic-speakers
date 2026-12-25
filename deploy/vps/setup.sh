@@ -106,7 +106,7 @@ install -m 644 "$HERE/offline.html" /srv/salma/offline.html
 sed "s/whatsupsalma.crocobite.com/$DOMAIN/" "$HERE/Caddyfile" > /etc/caddy/Caddyfile
 install -d -m 755 /etc/systemd/system/caddy.service.d
 if [ ! -s /etc/caddy/salma-tv.env ]; then
-  echo "SALMA_TV_KEY=" > /etc/caddy/salma-tv.env
+  printf "SALMA_TV_KEY=\nSALMA_APP_KEY=\n" > /etc/caddy/salma-tv.env
 fi
 chmod 600 /etc/caddy/salma-tv.env; chown caddy:caddy /etc/caddy/salma-tv.env
 printf '[Service]\nEnvironmentFile=/etc/caddy/salma-tv.env\n' > /etc/systemd/system/caddy.service.d/salma.conf
@@ -120,5 +120,5 @@ echo "Next:"
 echo "  1. DNS at Hostinger: A record  ${DOMAIN%%.*} -> this server's public IPv4."
 echo "  2. On the home PC: deploy/pc/salma-tunnel.ps1 -Server <this IP> -ServerKey <key above>"
 echo "  3. Here: sudo bash add-pc.sh <the PC's key it prints>"
-echo "  4. Here: put the screen key in /etc/caddy/salma-tv.env (SALMA_TV_KEY=...), then: sudo systemctl restart caddy"
+echo "  4. Here: put the screen key and the app key in /etc/caddy/salma-tv.env (SALMA_TV_KEY=... and SALMA_APP_KEY=...), then: sudo systemctl restart caddy"
 echo "  5. Here: sudo -u salma-gw SALMA_GW_DIR=/var/lib/salma-gateway node --experimental-strip-types /opt/salma/gateway/cli.ts init"

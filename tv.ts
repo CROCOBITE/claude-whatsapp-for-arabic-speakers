@@ -6,7 +6,9 @@
 // Pure parts (TvFeed, maskLabel, tvPage) are tested directly; startTvServer
 // is a small node:http wrapper.
 
+import { appPage, APP_MANIFEST, APP_SW, appKeyOk, parseAppAction, type AppAction, type AppFeed } from './app.ts'
 import http from 'node:http'
+import fs from 'node:fs'
 import crypto from 'node:crypto'
 import type { ArchiveView, ArchiveLock, ArchiveChat } from './tv-archive.ts'
 
@@ -1122,6 +1124,11 @@ export interface TvServerOptions {
   log?: (s: string) => void
   /** CR-14: the archive tab (last 7 days), behind the archive PIN. */
   archive?: { view: ArchiveView; lock: ArchiveLock; privacy: () => boolean; tz?: string }
+  /**
+   * CR-20: the installable app. `key` is the app key (never the TV key);
+   * `act` does the work in server.ts through the normal draft path.
+   */
+  app?: { key: () => string; feed: () => AppFeed | null; act: (a: AppAction, code: string) => Promise<{ ok: boolean; message: string }> }
   /** B6: the Chrome extension's read-only feed of open tasks and their prepared replies. */
   extTasks?: () => ExtFeed | null
 }
@@ -1179,19 +1186,23 @@ export function tvHandler(opts: Omit<TvServerOptions, 'port' | 'host'>): http.Re
       res.writeHead(403, SECURITY_HEADERS); res.end(); return
     }
     const url = new URL(req.url ?? '/', 'http://tv.local')
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
+    const appAct = url.pathname === '/tv/app/act' && req.method === 'POST'
+    if (req.method !== 'GET' && req.method !== 'HEAD' && !appAct) {
       res.writeHead(405, { ...SECURITY_HEADERS, Allow: 'GET' }); res.end(); return
     }
+    // CR-20: the install files hold no data; Android fetches them without cookies.
+    if (opts.app && /^\/tv\/app\/(manifest\.json|sw\.js|icon-(192|512)\.png)$/.test(url.pathname)) return appRoute(opts, url, req, res)
     // Through B5, Caddy adds the screen key as a header after the sign-in gate.
     const hk = req.headers['x-salma-tv-key']
     // Security fix: the key is never accepted in a sub-resource URL. A link
     // with ?k= (the panel QR) is exchanged once for an HttpOnly cookie and
     // the browser is sent to the same page without it.
-    const isPage = url.pathname === '/' || url.pathname === '/tv' || url.pathname === '/tv/'
+    const isApp = url.pathname === '/tv/app' || url.pathname === '/tv/app/'
+    const isPage = url.pathname === '/' || url.pathname === '/tv' || url.pathname === '/tv/' || isApp
     if (isPage && url.searchParams.has('k')) {
       if (tokenOk(url.searchParams.get('k'), opts.token)) {
         const big = url.searchParams.get('big') === '1' ? '?big=1' : ''
-        res.writeHead(302, { ...SECURITY_HEADERS, 'Set-Cookie': screenCookie(opts.token, req), Location: `/tv/${big}` })
+        res.writeHead(302, { ...SECURITY_HEADERS, 'Set-Cookie': screenCookie(opts.token, req), Location: isApp ? '/tv/app/' : `/tv/${big}` })
         res.end(); return
       }
       res.writeHead(403, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' }); res.end('رابط الشاشة غير صحيح'); return
@@ -1244,6 +1255,7 @@ export function tvHandler(opts: Omit<TvServerOptions, 'port' | 'host'>): http.Re
       res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'audio/mpeg', 'Content-Length': String(mp3.length) })
       res.end(req.method === 'HEAD' ? undefined : mp3); return
     }
+    if (url.pathname === '/tv/app' || url.pathname.startsWith('/tv/app/')) return appRoute(opts, url, req, res)
     if (url.pathname.startsWith('/tv/archive/')) return archiveRoute(opts, url, res, req)
     if (url.pathname === '/tv/ext/tasks') {
       const feed = opts.extTasks?.() ?? null
@@ -1262,6 +1274,47 @@ export function tvHandler(opts: Omit<TvServerOptions, 'port' | 'host'>): http.Re
     }
     res.writeHead(404, SECURITY_HEADERS); res.end()
   }
+}
+
+// CR-20: the app's page, manifest, icons (with the screen cookie), feed and
+// actions (only with the app key, sent by the paired device or added by Caddy
+// after a Face ID sign-in). The TV key alone can never act.
+const APP_HEADERS = { ...SECURITY_HEADERS, 'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" }
+const iconCache: Record<string, Buffer> = {}
+function appIcon(n: string): Buffer | null {
+  if (!iconCache[n]) { try { iconCache[n] = fs.readFileSync(new URL(`./assets/app-icon-${n}.png`, import.meta.url)) } catch { return null } }
+  return iconCache[n]
+}
+function appRoute(opts: Omit<TvServerOptions, 'port' | 'host'>, url: URL, req: http.IncomingMessage, res: http.ServerResponse): void {
+  const json = (code: number, v: unknown) => { res.writeHead(code, { ...APP_HEADERS, 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(v)) }
+  const a = opts.app
+  if (!a) return json(404, { error: 'off' })
+  const p = url.pathname
+  if (p === '/tv/app') { res.writeHead(302, { ...SECURITY_HEADERS, Location: '/tv/app/' }); res.end(); return }
+  if (p === '/tv/app/') { res.writeHead(200, { ...APP_HEADERS, 'Content-Type': 'text/html; charset=utf-8' }); res.end(req.method === 'HEAD' ? undefined : appPage()); return }
+  if (p === '/tv/app/manifest.json') { res.writeHead(200, { ...APP_HEADERS, 'Content-Type': 'application/manifest+json' }); res.end(APP_MANIFEST); return }
+  if (p === '/tv/app/sw.js') { res.writeHead(200, { ...APP_HEADERS, 'Content-Type': 'text/javascript; charset=utf-8', 'Service-Worker-Allowed': '/tv/app/' }); res.end(APP_SW); return }
+  const icon = /^\/tv\/app\/icon-(192|512)\.png$/.exec(p)
+  if (icon) { const b = appIcon(icon[1]); if (!b) { res.writeHead(404, SECURITY_HEADERS); res.end(); return } res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'image/png', 'Cache-Control': 'max-age=86400' }); res.end(b); return }
+  if (p !== '/tv/app/feed' && p !== '/tv/app/act') return json(404, { error: 'not found' })
+  if (p === '/tv/app/act' && req.method !== 'POST') { res.writeHead(405, { ...SECURITY_HEADERS, Allow: 'POST' }); res.end(); return }
+  if (!appKeyOk(req.headers['x-salma-app-key'], a.key())) { opts.log?.('tv: app request without a valid app key'); return json(401, { error: 'pair' }) }
+  if (p === '/tv/app/feed') {
+    const feed = a.feed()
+    if (!feed) return json(404, { error: 'off' })
+    if (feed.privacy) return json(403, { error: 'privacy' })
+    return json(200, feed)
+  }
+  // POST /tv/app/act: a small JSON body, the app key above, and a same-origin
+  // custom header (a cross-site page cannot send it without a CORS preflight).
+  let body = '', size = 0, done = false
+  req.on('data', (c: Buffer) => { size += c.length; if (size > 2048) { done = true; json(413, { error: 'too big' }); req.destroy() } else body += c })
+  req.on('end', () => {
+    if (done) return
+    const r = parseAppAction(body)
+    if (!r) return json(400, { error: 'bad request', message: 'طَلَبٌ غَيْرُ صَحِيحٍ' })
+    a.act(r.action, r.code).then((out) => json(out.ok ? 200 : 409, out), (err) => { opts.log?.(`tv: app action failed: ${err}`); json(500, { ok: false, message: 'تَعَذَّرَ التَّنْفِيذُ، لَمْ يُرْسَلْ شَيْءٌ' }) })
+  })
 }
 
 const clipText = (s: string, n: number) => { const t = String(s ?? '').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t }

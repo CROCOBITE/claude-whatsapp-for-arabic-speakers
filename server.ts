@@ -101,6 +101,7 @@ import {
 } from './assistant.js'
 import { resolveBrain, makeComplete, decide, relatedQuery, type BrainConfig, type CompleteFn } from './brain.js'
 import { TvFeed, startTvServer, newTvToken, newTvPin, speechScript, type ExtFeed } from './tv.js'
+import { newAppKey, rewritePrompt, cleanRewrite, type AppAction, type AppFeed } from './app.js'
 import { ArchiveView, ArchiveLock } from './tv-archive.js'
 import { type TasksConfig, type BurstMeta, ACK_TTL_SEC, TaskStore, FIELD_AR, CARD_FIELDS, replyOverlap, OWNER_SENT_MATCH, Bursts, taskSystemPrompt, taskUserPrompt, parseTaskDecision, formatCard, mayAutoSend, autoBlocker, parseTasksCommand, TEMPLATE_MESSAGE, TRAINING_DAYS, localPart, groupTaskMessage, ackText, dailySummary, newPersonQuestion, localHour } from './tasks.js'
 import { render as renderKhataba, replyVoiceOptions, type ReplyVoiceConfig } from './voice-khataba.js'
@@ -3047,6 +3048,52 @@ async function startTv(): Promise<void> {
   const archive = { view: archiveView, lock: new ArchiveLock({ pin: () => archivePin }), privacy: () => tvFeed.privacy, tz: cfg.timeZone }
   // B6: what the Chrome extension shows at work. Read-only: it never approves
   // or sends; the owner presses Send in WhatsApp Web himself.
+  // CR-20: the installable app. Its key is separate from the TV key: the TV
+  // in the living room can show drafts but never act on them.
+  const appKeyFile = path.join(CHANNEL_DIR, 'app-key')
+  let appKey = ''
+  try { appKey = fs.readFileSync(appKeyFile, 'utf8').trim() } catch {}
+  if (appKey.length < 20) { appKey = newAppKey(); fs.writeFileSync(appKeyFile, appKey + '\n', { mode: 0o600 }) }
+  const appFeed = (): AppFeed | null => {
+    if (!draftStore) return null
+    const nowS = Math.floor(Date.now() / 1000)
+    draftStore.expire()
+    const cards = draftStore.list('pending', 30).filter((d) => d.expires_at > nowS).map((d) => {
+      let incoming = ''
+      try { const m = (getMessages({ chat_id: d.chat_id, limit: 8 } as any) as any[]).find((x) => x.direction === 'in' && x.text); incoming = m ? String(m.text).slice(0, 600) : '' } catch {}
+      return { code: d.code, chat: d.chat_id.endsWith('@g.us') ? (getChatName(d.chat_id) || 'مَجْمُوعَةٌ') : recipientLabel(d.chat_id).replace(/\s*\([^)]*\)\s*$/, ''), group: d.chat_id.endsWith('@g.us'), from: recipientLabel(d.chat_id).replace(/\s*\([^)]*\)\s*$/, ''), incoming, reply: finalText(d), task: !!taskStore?.isTaskDraft(d.code) }
+    })
+    return { cards, privacy: tvFeed.privacy, at: new Date().toISOString() }
+  }
+  const appAct = async (action: AppAction, code: string): Promise<{ ok: boolean; message: string }> => {
+    const store = requireDraftStore()
+    const d = store.get(code)
+    if (!d || d.status !== 'pending') return { ok: false, message: 'هَذَا الرَّدُّ لَمْ يَعُدْ يَنْتَظِرُ.' }
+    if (action === 'send' || action === 'refuse') {
+      // The same path as 👍 / «لا CODE» from the owner's own chat.
+      await applyOwnerDraftDecision({ text: `${action === 'send' ? 'نعم' : 'لا'} ${code}`, reaction: null, reactedTo: null, decidedBy: 'owner (app)' })
+      const after = store.get(code)
+      const ok = action === 'send' ? after?.status === 'sent' || after?.status === 'approved' : after?.status === 'rejected'
+      return { ok, message: ok ? (action === 'send' ? 'أُرْسِلَ الرَّدُّ ✓' : 'رُفِضَ؛ لَمْ يُرْسَلْ شَيْءٌ') : 'تَعَذَّرَ التَّنْفِيذُ؛ رَاجِعْ مُحَادَثَتَكَ مَعَ سَلْمَى.' }
+    }
+    // shorter / clarify: a NEW draft written by the brain, still needing approval.
+    const r = resolveBrain(loadConfig().brain)
+    if (!r.ok) return { ok: false, message: 'لَا نَمُوذَجَ لِلْعَقْلِ بَعْدُ؛ لَا أَسْتَطِيعُ إِعَادَةَ الكِتَابَةِ.' }
+    const cacheKey = `${r.provider}|${r.model}|${r.key.slice(-6)}`
+    if (!brainComplete || brainComplete.key !== cacheKey) brainComplete = { key: cacheKey, fn: makeComplete(r.provider, r.model, r.key) }
+    let incoming = ''
+    try { const m = (getMessages({ chat_id: d.chat_id, limit: 8 } as any) as any[]).find((x) => x.direction === 'in' && x.text); incoming = m ? String(m.text) : '' } catch {}
+    const pr = rewritePrompt(action, { incoming, reply: finalText(d) })
+    let text: string | null = null
+    try { text = cleanRewrite(await brainComplete.fn(pr.system, pr.user)) } catch (err) { syslog(`app: rewrite failed: ${String(err).slice(0, 120)}`) }
+    if (!text) return { ok: false, message: 'لَمْ يَكْتُبِ النَّمُوذَجُ رَدًّا صَالِحًا؛ بَقِيَ الرَّدُّ القَدِيمُ.' }
+    const { draft } = await proposeDraft({ chat_id: d.chat_id, text, reply_to: d.reply_to ?? undefined, note: action === 'shorter' ? `📱 أَقْصَرُ مِنْ ${code}` : `📱 اسْتِيضَاحٌ قَبْلَ المُهِمَّةِ (بَدَلَ ${code})` })
+    store.decide(code, 'reject', `owner (app): replaced by ${draft.code}`)
+    tvFeed.draftClosed(code)
+    syslog(`app: ${code} → ${draft.code} (${action})`)
+    return { ok: true, message: action === 'shorter' ? 'هَذَا رَدٌّ أَقْصَرُ؛ اسْحَبْ يَمِينًا لِإِرْسَالِهِ.' : 'هَذَا سُؤَالُ اسْتِيضَاحٍ؛ اسْحَبْ يَمِينًا لِإِرْسَالِهِ.' }
+  }
+  const app = { key: () => appKey, feed: appFeed, act: appAct }
   const extTasks = (): ExtFeed | null => {
     if (!loadConfig().tasks?.contacts?.length) return null
     const store = requireTaskStore()
@@ -3082,7 +3129,7 @@ async function startTv(): Promise<void> {
   }
   try {
     tvFeed.speakOn = cfg.speak !== 'off'
-    const tvOpts = { host: cfg.host, token, pin, archive, extTasks, snapshot: () => tvFeed.snapshot(isPending), audio: (id: string) => tvFeed.speech.get(id), log: syslog }
+    const tvOpts = { host: cfg.host, token, pin, archive, extTasks, app, snapshot: () => tvFeed.snapshot(isPending), audio: (id: string) => tvFeed.speech.get(id), log: syslog }
     await startTvServer({ port, ...tvOpts })
     // Also the plain address (port 80) when the computer allows it, so the TV
     // needs only «http://192.168.1.5». Optional: 8787 keeps working.

@@ -155,6 +155,15 @@ input.ar{direction:rtl;text-align:right}
         <button class="plain" id="copy" type="button">انْسَخِ الرَّابِطَ</button> <span id="copied" class="ok" hidden>نُسِخَ ✓</span>
       </div>
     </div>
+    <div class="page row" id="approw" data-say hidden>
+      <img class="tvqr" id="appqr" alt="رَمْزُ QR لِتَطْبِيقِ السَّحْبِ">
+      <div>
+        <h2>👆 تَطْبِيقُ السَّحْبِ: تَرُدُّ بِلَا كِتَابَةٍ</h2>
+        <div class="step"><em>١</em><div>امْسَحْ هَذَا الرَّمْزَ بِكَامِيرَا هَاتِفِكَ أَنْتَ فَقَطْ؛ فَهُوَ يَسْمَحُ بِإِرْسَالِ الرُّدُودِ.</div></div>
+        <div class="step"><em>٢</em><div>مِنْ قَائِمَةِ المُتَصَفِّحِ: «أَضِفْ إِلَى الشَّاشَةِ الرَّئِيسِيَّةِ».</div></div>
+        <div class="step"><em>٣</em><div>اسْحَبْ يَمِينًا لِلْإِرْسَالِ، يَسَارًا لِلرَّفْضِ، لِأَعْلَى لِرَدٍّ أَقْصَرَ، لِأَسْفَلَ لِلِاسْتِيضَاحِ.</div></div>
+      </div>
+    </div>
     <button class="main back" data-go="home" type="button">→ رُجُوعٌ</button>
   </section>
 
@@ -253,7 +262,8 @@ function show(s){
   $("stsub").textContent=ok?"مُتَّصِلَةٌ بِوَاتْسَابِكَ · لَا تُرْسِلُ شَيْئًا إِلَّا بِإِذْنِكَ":stopped?"لَا تَصِلُكَ رَسَائِلُ حَتَّى تُشَغِّلَهَا":s.status==="logged_out"?"اضْغَطْ «عِنْدِي مُشْكِلَةٌ» ثُمَّ «أَعِدِ التَّشْغِيلَ»":"انْتَظِرْ قَلِيلًا";
   $("homenote").hidden=!ok;
   $("runstop").setAttribute("data-on",s.running?"1":"0");$("runstop").textContent=s.running?"⏸ أَوْقِفْ":"▶ شَغِّلْ";
-  if(s.tvUrl&&s.tvUrl!==lastTv){lastTv=s.tvUrl;$("tvqr").src="/tv-qr.png?t="+Date.now()}
+  if(s.tvUrl&&s.tvUrl!==lastTv){lastTv=s.tvUrl;$("tvqr").src="/tv-qr.png?t="+Date.now();if(s.hasAppKey)$("appqr").src="/app-qr.png?t="+Date.now()}
+  $("approw").hidden=!(s.tvUrl&&s.hasAppKey);
   $("tvurl").textContent=s.tvUrl||""; $("tvshort").textContent=(s.tvShort||"").replace(/^http:\/\//,""); $("notv").hidden=!!s.tvUrl;
   $("tvpin").textContent=s.tvPin?s.tvPin.slice(0,3)+" "+s.tvPin.slice(3):""; $("tvpinrow").hidden=!s.tvPin; $("arow").hidden=!s.hasArchivePin;
   go(view);

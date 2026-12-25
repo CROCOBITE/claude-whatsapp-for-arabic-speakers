@@ -22,7 +22,7 @@ iPhone / work Chrome ──HTTPS──▶ VPS (Caddy ─ gate 127.0.0.1:9080) �
    ```
    It prints the PC's tunnel key. It also adds one firewall rule: port 8787, reachable from 10.66.0.1 only.
 5. **On the VPS:** `sudo bash deploy/vps/add-pc.sh <PC key>`. Then `curl http://10.66.0.2:8787/tv/` should answer **403**, which means the PC was reached and it wants the screen key.
-6. **The screen key:** copy the contents of `tv-token` from the PC's Salma data folder into `/etc/caddy/salma-tv.env` as `SALMA_TV_KEY=…`, then `sudo systemctl restart caddy`. Copy it over SSH; never paste it in a chat.
+6. **The screen key and the app key:** copy the contents of `tv-token` and `app-key` from the PC's Salma data folder into `/etc/caddy/salma-tv.env` as `SALMA_TV_KEY=…` and `SALMA_APP_KEY=…`, then `sudo systemctl restart caddy`. Copy it over SSH; never paste it in a chat.
 7. **Sign-in setup:** `sudo -u salma-gw SALMA_GW_DIR=/var/lib/salma-gateway node --experimental-strip-types /opt/salma/gateway/cli.ts init`. Open the printed link on the iPhone within 30 minutes.
 
 ## What the doorway does
