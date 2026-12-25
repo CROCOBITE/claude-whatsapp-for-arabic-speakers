@@ -40,7 +40,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--hi);outline-offset:
   <section class="card upd" id="update" hidden>
     <h2>يُوجَدُ تَحْدِيثٌ جَدِيدٌ</h2>
     <p>الإِصْدَارُ الجَدِيدُ: <span class="ver" id="newver"></span></p>
-    <p class="muted">يَبْقَى الوَاتْسَاب مَرْبُوطًا، وَتَبْقَى رَسَائِلُكَ وَإِعْدَادَاتُكَ. تُغْلَقُ هَذِهِ النَّافِذَةُ دَقِيقَةً ثُمَّ تُفْتَحُ وَحْدَهَا.</p>
+    <p class="muted">يَبْقَى الوَاتْسَاب مَرْبُوطًا، وَتَبْقَى رَسَائِلُكَ وَإِعْدَادَاتُكَ. تُغْلَقُ هَذِهِ النَّافِذَةُ بِضْعَ دَقَائِقَ (نَحْوَ ٦) ثُمَّ تُفْتَحُ وَحْدَهَا.</p>
     <button id="upd1" type="button">حَدِّثِ الآنَ</button>
     <div id="updask" hidden><p><b>مُتَأَكِّدٌ؟</b> سَيُنَزَّلُ البَرْنَامَجُ مِنْ صَفْحَةِ المَشْرُوعِ عَلَى GitHub، وَيُفْحَصُ قَبْلَ تَثْبِيتِهِ.</p>
       <button id="upd2" type="button">نَعَمْ، حَدِّثْ</button> <button class="ghost" id="updno" type="button">لَيْسَ الآنَ</button></div>
@@ -170,7 +170,7 @@ $("change").onclick=function(){forceSetup=true;tick()};
 tick(); setInterval(tick,2000); checkUpd(false); setInterval(function(){checkUpd(false)},30*60000);
 })();
 $("ashow").onclick=async()=>{const r=await fetch("/api/archive-pin",{method:"POST",headers:{"X-Salma":"1"}});const j=await r.json().catch(()=>({}));if(!j.pin)return;$("apin").textContent=j.pin.slice(0,3)+" "+j.pin.slice(3);$("apin").hidden=false;setTimeout(()=>{$("apin").hidden=true;$("apin").textContent=""},30000)};
-async function fwCheck(){try{const j=await (await fetch("/api/firewall")).json();if(!j.supported)return;$("fw").hidden=false;$("fwtext").textContent=j.text;$("fwfix").hidden=j.level!=="norule"&&!(j.level==="public"&&!j.rule)}catch{}}
+async function fwCheck(){$("fw").hidden=false;$("fwfix").hidden=true;$("fwtext").textContent="جَارٍ فَحْصُ الشَّبَكَةِ… قَدْ يَسْتَغْرِقُ نِصْفَ دَقِيقَةٍ.";try{const j=await (await fetch("/api/firewall")).json();if(!j.supported){$("fw").hidden=true;return}$("fw").hidden=false;$("fwtext").textContent=j.text;$("fwfix").hidden=j.level!=="norule"&&!(j.level==="public"&&!j.rule)}catch{$("fwtext").textContent="تَعَذَّرَ فَحْصُ الشَّبَكَةِ. اضْغَطْ «افْحَصِ الشَّبَكَةَ» مَرَّةً أُخْرَى."}}
 $("fwcheck").onclick=fwCheck;
 $("fwfix").onclick=async()=>{await fetch("/api/firewall",{method:"POST",headers:{"X-Salma":"1"}});$("fwtext").textContent="اضْغَطْ «نَعَمْ» فِي نَافِذَةِ وِينْدُوز، ثُمَّ «افْحَصِ الشَّبَكَةَ».";setTimeout(fwCheck,8000)};
 fwCheck();

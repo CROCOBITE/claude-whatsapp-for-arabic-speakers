@@ -174,9 +174,11 @@ export function firewallFixScript(ports = [80, 8787]) {
   return `Get-NetFirewallRule -DisplayName '${FIREWALL_RULE}' -ErrorAction SilentlyContinue | Remove-NetFirewallRule; ` +
     `New-NetFirewallRule -DisplayName '${FIREWALL_RULE}' -Direction Inbound -Protocol TCP -LocalPort ${p} -RemoteAddress LocalSubnet -Profile Private,Domain -Action Allow | Out-Null`
 }
-export const FIREWALL_CHECK = `$p = @(Get-NetConnectionProfile | ForEach-Object { @{ name = $_.Name; category = [string]$_.NetworkCategory } }); ` +
-  `$r = [bool](Get-NetFirewallRule -DisplayName '${FIREWALL_RULE}' -ErrorAction SilentlyContinue); ` +
-  `@{ profiles = $p; rule = $r } | ConvertTo-Json -Compress -Depth 4`
+// 1.24.2 (report item 1): the combined query took over 10 s on the owner's
+// PC. Two separate queries, run side by side, with a 40 s limit each.
+export const FIREWALL_PROFILES = `@(Get-NetConnectionProfile | ForEach-Object { @{ name = $_.Name; category = [string]$_.NetworkCategory } }) | ConvertTo-Json -Compress -Depth 3`
+export const FIREWALL_RULE_CHECK = `[bool](Get-NetFirewallRule -DisplayName '${FIREWALL_RULE}' -ErrorAction SilentlyContinue) | ConvertTo-Json -Compress`
+export const FIREWALL_TIMEOUT_MS = 40_000
 /** What the panel says, from the check's JSON. */
 export function firewallAdvice(state) {
   if (!state || !Array.isArray(state.profiles)) return { level: 'unknown', text: 'تَعَذَّرَ فَحْصُ الشَّبَكَةِ.' }
@@ -306,8 +308,11 @@ const server = http.createServer(async (req, res) => {
   // A web page in another tab must not read the archive: browsers mark such
   // requests Sec-Fetch-Site: cross-site (or same-site); this panel's own
   // pages send same-origin, and a typed address sends none.
+  // 1.24.2 (report item 3): opening the panel from a link is a top-level
+  // navigation to "/" and is allowed; data and the archive stay same-origin.
   const site = req.headers['sec-fetch-site']
-  if (site && site !== 'same-origin' && site !== 'none') return send(res, 403, 'text/plain', 'forbidden')
+  const navigateHome = req.method === 'GET' && u.pathname === '/' && req.headers['sec-fetch-mode'] === 'navigate'
+  if (site && site !== 'same-origin' && site !== 'none' && !navigateHome) return send(res, 403, 'text/plain', 'forbidden')
   if (req.method === 'GET' && u.pathname === '/') return send(res, 200, 'text/html; charset=utf-8', page)
   if (req.method === 'GET' && u.pathname === '/api/state') return send(res, 200, 'application/json', JSON.stringify(state()))
   if (req.method === 'GET' && u.pathname === '/archive') return send(res, 200, 'text/html; charset=utf-8', archivePage)
@@ -338,9 +343,13 @@ const server = http.createServer(async (req, res) => {
   }
   if (u.pathname === '/api/firewall' && req.method === 'GET') {
     if (process.platform !== 'win32') return send(res, 200, 'application/json', JSON.stringify({ supported: false }))
-    const out = await powershell(['-Command', FIREWALL_CHECK])
-    let state = null; try { state = JSON.parse(String(out || '').trim()) } catch {}
-    if (state && state.profiles && !Array.isArray(state.profiles)) state.profiles = [state.profiles]
+    const [po, ro] = await Promise.all([powershell(['-Command', FIREWALL_PROFILES], FIREWALL_TIMEOUT_MS), powershell(['-Command', FIREWALL_RULE_CHECK], FIREWALL_TIMEOUT_MS)])
+    let state = null
+    try {
+      let profiles = JSON.parse(String(po || '').trim())
+      if (profiles && !Array.isArray(profiles)) profiles = [profiles]
+      state = { profiles, rule: String(ro || '').trim() === 'true' }
+    } catch {}
     return send(res, 200, 'application/json', JSON.stringify({ supported: true, ...firewallAdvice(state) }))
   }
   if (u.pathname === '/api/firewall' && req.method === 'POST') {

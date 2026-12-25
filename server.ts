@@ -3005,10 +3005,24 @@ async function startTv(): Promise<void> {
   const tokenFile = path.join(CHANNEL_DIR, 'tv-token')
   let token = ''
   try { token = fs.readFileSync(tokenFile, 'utf8').trim() } catch {}
+  // 1.24.2 (device report 24 Dec, item 4): builds up to 1.24.1 printed the
+  // full key to daemon.log. Replace that key once, and hide it in the old log.
+  const rotatedMark = path.join(CHANNEL_DIR, 'tv-token.rotated-1.24.2')
+  if (token.length >= 20 && !fs.existsSync(rotatedMark)) {
+    const old = token
+    token = ''
+    try {
+      const logFile = path.join(CHANNEL_DIR, 'logs', 'daemon.log')
+      const txt = fs.readFileSync(logFile, 'utf8')
+      if (txt.includes(old)) fs.writeFileSync(logFile, txt.split(old).join('[hidden]'))
+    } catch {}
+    syslog('tv: the screen key was replaced (1.24.2); link the TV and phone again with the PIN or the panel QR')
+  }
   if (token.length < 20) {
     token = newTvToken()
     fs.writeFileSync(tokenFile, token + '\n', { mode: 0o600 })
   }
+  try { fs.writeFileSync(rotatedMark, new Date().toISOString() + '\n', { mode: 0o600 }) } catch {}
   // Short address + PIN (CR-06): a TV with no keyboard types six digits once.
   const pinFile = path.join(CHANNEL_DIR, 'tv-pin')
   let pin = ''
@@ -3079,7 +3093,7 @@ async function startTv(): Promise<void> {
     try { fs.writeFileSync(path.join(CHANNEL_DIR, 'tv.json'), JSON.stringify({ ports }) + '\n') } catch {}
     const lan = Object.values(os.networkInterfaces()).flat().find((i) => i && i.family === 'IPv4' && !i.internal)?.address ?? 'localhost'
     syslog(`tv: screen ready at http://${lan}:${port}/tv/?k=… (full link in ${tokenFile})`)
-    process.stderr.write(`whatsapp channel: TV screen at http://${lan}:${port}/tv/?k=${token}\n`)
+    process.stderr.write(`whatsapp channel: TV screen at http://${lan}:${port}/ (full link with the key: control panel or ${tokenFile})\n`)
   } catch (err) {
     tvStarted = false
     syslog(`tv: could not start on port ${port}: ${err}`)

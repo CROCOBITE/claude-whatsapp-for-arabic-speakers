@@ -1,6 +1,6 @@
 {
   "name": "claude-whatsapp-channel",
-  "version": "1.24.1",
+  "version": "1.24.2",
   "author": "Juan Cristobal Andrews",
   "private": true,
   "type": "module",

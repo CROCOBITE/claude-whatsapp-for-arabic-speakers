@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [1.24.2] — 25 Dec 2026
+
+Fixes from the device report of 24 Dec (retrospective action A1), and the first Definition of Done v2 check (A2).
+- **Security:** the full screen link with its key is no longer written to `daemon.log`. The old key is **replaced once** and hidden in the old log. Link the TV again with the PIN, and the phone with the panel QR.
+- **Network check:** two separate queries, side by side, with a 40 s limit, because the combined query timed out after 10 s on the owner's PC. The box shows «جَارٍ فَحْصُ الشَّبَكَةِ…» at once, and shows an error message if the check fails.
+- **Panel:** opening it from a link (a top-level navigation to `/`) is allowed again; data and the archive still answer only the panel's own page.
+- **Update text:** «بِضْعَ دَقَائِقَ (نَحْوَ ٦)» instead of «دَقِيقَةً».
+- **Web Store tile:** the icon is embedded, so it no longer shows a broken image.
+- **New test:** no log line may contain a key, PIN, token or password.
+
 ### The tasks tab on the screen (B6 without the Web Store)
 - **«📋 المَهَامُّ»** on the TV, phone and `whatsupsalma` screen shows the open tasks, what each lacks, and the prepared replies, each with a copy button. It reads the same feed as the Chrome extension and sends nothing; you paste the reply into WhatsApp Web yourself.
 

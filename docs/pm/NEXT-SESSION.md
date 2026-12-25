@@ -17,6 +17,15 @@
 - CR-15: 10 training days per person before any automatic sending; group replies go **to the group**.
 - Never: Azure DevOps or company systems, real chats in this public repository, publishing without asking.
 
+## Working agreements from the 24 Dec retrospective
+- **Definition of Done v2:** tests pass, a Windows smoke test, no secret in any log (automated test), every handoff step doable by Cowork, measured durations.
+- **Definition of Ready:** confirm accounts, keys, permissions and what each agent can click or write before building.
+- **WIP:** at most 2 open PRs, no stack deeper than 2.
+- **One CR register** (`status.md`), numbered by the main session.
+- **B0 scope freeze until 1 Jan:** only fixes, the B5 deploy and the T1–T9 tests.
+- **Handoffs:** Cowork has no terminal, cannot click `chrome://` pages, and writes only in connected folders; give those steps to the owner.
+- **Privacy:** nothing that names people or the workplace goes into this repository.
+
 ## First things next time
 1. Read Cowork's 1.24.1 report; fix what it finds.
 2. **Sun 27 Dec: deploy B5 together** (SSH key, A record at Hostinger, `setup.sh`, the WireGuard PC script, `add-pc.sh`, the screen key, gateway `init`, `check.sh`).
