@@ -2,6 +2,8 @@
 
 > Salma is maintained by **CrocoBite LLC** (fork of the MIT-licensed WhatsApp channel by its original author).
 >
+> 🧭 **Engineering handover (architecture + security):** [docs/HANDOVER.md](docs/HANDOVER.md)
+>
 > 📘 **The full handbook (Arabic + English), with the status update:** [docs/handbook.md](docs/handbook.md) · الدَّلِيلُ الكَامِلُ
 
 

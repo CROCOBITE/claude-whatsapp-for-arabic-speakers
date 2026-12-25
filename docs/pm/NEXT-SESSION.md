@@ -1,5 +1,7 @@
 # Next session: start here · ابْدَأْ مِنْ هُنَا
 
+> **Full engineering handover (architecture, security process, status): [../HANDOVER.md](../HANDOVER.md).**
+
 *Updated 25 Dec 2026, late: Windows **1.26.1** (easy panel, dark/light and read-aloud, the swipe app, two security reviews). Scrum board: [board.md](board.md). Read this first, then [../handbook.md](../handbook.md).*
 
 ## Where things stand
