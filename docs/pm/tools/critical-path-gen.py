@@ -75,7 +75,7 @@ for (i, p, en, ar, s, e, st, cr) in T:
     ms = i.startswith('M')
     bar = f'<i class="ms" style="inset-inline-start:{left:.2f}%"></i>' if ms else f'<i class="b {st}{" cr" if cr else ""}" style="inset-inline-start:{left:.2f}%;width:{width:.2f}%"></i>'
     rows.append(f'<div class="r"><div class="n"><b>{html.escape(ar)}</b><span>{html.escape(en)}</span><em>{fmt(s)}{"" if s == e else " – " + fmt(e)}</em></div><div class="t">{bar}</div></div>')
-ticks = ''.join(f'<span style="inset-inline-start:{pct(d):.2f}%">{n}</span>' for d, n in months)
+ticks = ''.join(f'<span style="inset-inline-start:{pct(d):.2f}%">{n}</span>' for d, n in months if START <= d <= END)
 today = f'<b class="today" style="inset-inline-start:{pct(TODAY):.2f}%"></b>'
 done = sum(1 for t in T if t[6] == 'done'); total = len(T)
 page = f'''<!DOCTYPE html>
