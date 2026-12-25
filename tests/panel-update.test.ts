@@ -107,3 +107,14 @@ test('panel Stop and Start (device test 24 Dec, item 3)', () => {
   assert.match(app, /status: child \?/, 'no child process means "stopped"')
   assert.match(html, /id="runstop"/); assert.match(html, /\/api\/stop/); assert.match(html, /confirm\(/)
 })
+
+test('1.24.2 panel fixes: firewall check split with a 40 s limit, box shown at once, navigation to / allowed', () => {
+  const app = fs.readFileSync(path.join(ROOT, 'windows/app.mjs'), 'utf8')
+  const html = fs.readFileSync(path.join(ROOT, 'windows/panel.html'), 'utf8')
+  assert.match(app, /FIREWALL_TIMEOUT_MS = 40_000/)
+  assert.match(app, /Promise\.all\(\[powershell\(\['-Command', FIREWALL_PROFILES\]/)
+  assert.match(app, /sec-fetch-mode'\] === 'navigate'/)
+  assert.match(app, /u\.pathname === '\/' && req\.headers\['sec-fetch-mode'\]/, 'only the home page is opened by navigation')
+  assert.match(html, /async function fwCheck\(\)\{\$\("fw"\)\.hidden=false/)
+  assert.match(html, /نَحْوَ ٦/)
+})

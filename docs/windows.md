@@ -19,7 +19,7 @@ Step-by-step with pictures: [setup.html](setup.html) on the project site.
 - **The brain:** without a key nothing is drafted automatically (everything else works). For drafts on your Claude subscription with no key, see [assistant-brain.md](assistant-brain.md#claude-code-as-the-brain-no-api-key) (Haiku first, Opus for hard messages).
 - **Privacy:** what leaves the computer, and where, is listed in [SECURITY.md](../SECURITY.md#where-your-data-goes-personal-assistant-build).
 
-**Updating (CR-10).** When a newer build is on the `windows-preview` release, the panel shows **Update available**. Press **Update now**, then **Yes, update**: the panel downloads the installer from this repository's release only, checks its SHA-256 against `latest.json` on the same release, and runs it with a progress window. The panel closes for about a minute and opens again; WhatsApp stays linked. The release is created only when the owner runs the workflow with **publish**. Direct download, no sign-in: `https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/releases/download/windows-preview/Salma-Assistant-Setup.exe`.
+**Updating (CR-10).** When a newer build is on the `windows-preview` release, the panel shows **Update available**. Press **Update now**, then **Yes, update**: the panel downloads the installer from this repository's release only, checks its SHA-256 against `latest.json` on the same release, and runs it with a progress window. The panel closes for a few minutes (about 6) and opens again; WhatsApp stays linked. The release is created only when the owner runs the workflow with **publish**. Direct download, no sign-in: `https://github.com/CROCOBITE/claude-whatsapp-for-arabic-speakers/releases/download/windows-preview/Salma-Assistant-Setup.exe`.
 
 **Phone (CR-11).** The panel shows a QR code of the screen link: point the iPhone camera at it and tap the link. The QR is made on the PC; the link is never sent anywhere.
 
@@ -44,6 +44,6 @@ From source on any system: `node windows/app.mjs` after `npm install`.
 - **العَقْلُ:** «Claude Code» بِاشْتِرَاكِكَ، «Haiku» أَوَّلًا وَ«Opus» لِلصَّعْبِ، بِلَا مِفْتَاحٍ.
 - **الخُصُوصِيَّةُ:** مَا يَخْرُجُ مِنْ حَاسُوبِكَ وَإِلَى أَيْنَ مَذْكُورٌ فِي `SECURITY.md`.
 
-**التَّحْدِيثُ:** إِذَا ظَهَرَ فِي اللَّوْحَةِ «يُوجَدُ تَحْدِيثٌ جَدِيدٌ»، فَاضْغَطْ «حَدِّثِ الآنَ» ثُمَّ «نَعَمْ، حَدِّثْ». يُنَزِّلُ البَرْنَامَجُ المُثَبِّتَ مِنْ صَفْحَةِ المَشْرُوعِ وَحْدَهَا، وَيَفْحَصُ بَصْمَتَهُ، ثُمَّ يُثَبِّتُهُ بِنَافِذَةِ تَقَدُّمٍ. تُغْلَقُ اللَّوْحَةُ دَقِيقَةً ثُمَّ تُفْتَحُ، وَيَبْقَى الوَاتْسَاب مَرْبُوطًا.
+**التَّحْدِيثُ:** إِذَا ظَهَرَ فِي اللَّوْحَةِ «يُوجَدُ تَحْدِيثٌ جَدِيدٌ»، فَاضْغَطْ «حَدِّثِ الآنَ» ثُمَّ «نَعَمْ، حَدِّثْ». يُنَزِّلُ البَرْنَامَجُ المُثَبِّتَ مِنْ صَفْحَةِ المَشْرُوعِ وَحْدَهَا، وَيَفْحَصُ بَصْمَتَهُ، ثُمَّ يُثَبِّتُهُ بِنَافِذَةِ تَقَدُّمٍ. تُغْلَقُ اللَّوْحَةُ بِضْعَ دَقَائِقَ ثُمَّ تُفْتَحُ، وَيَبْقَى الوَاتْسَاب مَرْبُوطًا.
 
 **الهَاتِفُ:** وَجِّهْ كَامِيرَا الآيْفُونِ إِلَى رَمْزِ QR فِي اللَّوْحَةِ، وَالمِسِ الرَّابِطَ. لَا كِتَابَةَ.
