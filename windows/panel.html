@@ -124,7 +124,7 @@ input.ar{direction:rtl;text-align:right}
       <button class="tile" data-go="tvp" type="button"><i>📺</i><div><b>اعْرِضْ عَلَى التِّلْفَازِ</b><span>العُنْوَانُ وَالرَّقْمُ بِخَطٍّ كَبِيرٍ</span></div></button>
       <button class="tile" data-go="phonep" type="button"><i>📱</i><div><b>افْتَحْ عَلَى الهَاتِفِ</b><span>وَجِّهِ الكَامِيرَا إِلَى الرَّمْزِ</span></div></button>
       <button class="tile" data-go="arch" type="button"><i>🗂️</i><div><b>الرَّسَائِلُ القَدِيمَةُ</b><span>ابْحَثْ وَاقْرَأْ</span></div></button>
-      <button class="tile" data-go="help" type="button"><i>🛟</i><div><b>عِنْدِي مُشْكِلَةٌ</b><span>فَحْصُ الشَّبَكَةِ وَالحُلُولُ خُطْوَةً خُطْوَةً</span></div></button>
+      <button class="tile" data-go="help" type="button"><i>🆘</i><div><b>عِنْدِي مُشْكِلَةٌ</b><span>فَحْصُ الشَّبَكَةِ وَالحُلُولُ خُطْوَةً خُطْوَةً</span></div></button>
     </div>
     <div class="note" id="homenote">🕗 سَلْمَى تَعْمَلُ فِي الخَلْفِيَّةِ؛ يُمْكِنُكَ إِغْلَاقُ هَذِهِ النَّافِذَةِ وَتَبْقَى تَعْمَلُ.</div>
   </section>
@@ -184,7 +184,7 @@ input.ar{direction:rtl;text-align:right}
 
   <!-- HELP -->
   <section id="v-help" hidden>
-    <h2 class="top" style="font-size:1.6em">🛟 عِنْدِي مُشْكِلَةٌ</h2>
+    <h2 class="top" style="font-size:1.6em">🆘 عِنْدِي مُشْكِلَةٌ</h2>
     <div class="page" data-say>
       <h2>التِّلْفَازُ أَوِ الهَاتِفُ لَا يَفْتَحُ الشَّاشَةَ</h2>
       <div id="fw">
@@ -238,12 +238,15 @@ $("theme").onclick=function(){dark=!dark;try{localStorage.setItem("salma-theme",
 
 // Read aloud: Salma's own voice when the browser has it, else any Arabic voice.
 function voice(){var vs=speechSynthesis.getVoices(),i;for(i=0;i<vs.length;i++)if(/salma/i.test(vs[i].name))return vs[i];for(i=0;i<vs.length;i++)if(/^ar/i.test(vs[i].lang))return vs[i];return null}
+// Cowork 26 Dec: Chrome on some PCs has no Arabic voice, so speaking was silent. Say so.
+if(window.speechSynthesis){speechSynthesis.getVoices();if("onvoiceschanged" in speechSynthesis)speechSynthesis.onvoiceschanged=function(){speechSynthesis.getVoices()}}
+function noVoice(){var m=$("saymsg");if(!m){m=document.createElement("p");m.id="saymsg";m.setAttribute("role","status");m.style.cssText="margin:.6em 0;padding:.7em 1em;border-radius:12px;background:#fff4d6;color:#5a3d00;font-weight:600";var h=document.querySelector("header")||document.body.firstChild;h.parentNode.insertBefore(m,h.nextSibling)}m.textContent="🔇 لَا يُوجَدُ صَوْتٌ عَرَبِيٌّ فِي هَذَا المُتَصَفِّحِ. افْتَحِ اللَّوْحَةَ مِنْ أَيْقُونَةِ سَلْمَى، أَوْ أَضِفْ صَوْتًا عَرَبِيًّا: إِعْدَادَاتُ وِينْدُوز ← الوَقْتُ وَاللُّغَةُ ← الكَلَامُ.";m.style.display="block";clearTimeout(noVoice.t);noVoice.t=setTimeout(function(){m.style.display="none"},12000)}
 $("say").onclick=function(){
-  if(!window.speechSynthesis)return;
+  if(!window.speechSynthesis||!voice()){noVoice();return}
   if(speechSynthesis.speaking){speechSynthesis.cancel();return}
   var parts=[],els=document.querySelectorAll("[data-say]"),i;
   for(i=0;i<els.length;i++){var el=els[i];if(el.offsetParent!==null)parts.push(el.innerText)}
-  var u=new SpeechSynthesisUtterance(parts.join(". ").replace(/[→📺📱🗂️🛟⚙️✓⏸▶]/g," "));u.lang="ar-EG";var v=voice();if(v)u.voice=v;u.rate=.9;speechSynthesis.speak(u);
+  var u=new SpeechSynthesisUtterance(parts.join(". ").replace(/[→📺📱🗂️🆘⚙️✓⏸▶]/g," "));u.lang="ar-EG";var v=voice();if(v)u.voice=v;u.rate=.9;speechSynthesis.speak(u);
 };
 
 function show(s){

@@ -751,9 +751,10 @@ nav .tool{margin-right:auto}
   }
   applyTheme();
   $('theme').onclick = function () { light = !light; try { localStorage.setItem('salma-theme', light ? 'light' : 'dark'); } catch (e) {} applyTheme(); };
+  if (window.speechSynthesis) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = function () { speechSynthesis.getVoices(); }; }
   function arVoice() { var vs = window.speechSynthesis ? speechSynthesis.getVoices() : [], i; for (i = 0; i < vs.length; i++) if (/salma/i.test(vs[i].name)) return vs[i]; for (i = 0; i < vs.length; i++) if (/^ar/i.test(vs[i].lang)) return vs[i]; return null; }
   $('say').onclick = function () {
-    if (!window.speechSynthesis) { $('say').textContent = '🔇 لَا صَوْتَ هُنَا'; return; }
+    if (!window.speechSynthesis || !arVoice()) { $('say').textContent = '🔇 لَا صَوْتَ عَرَبِيًّا هُنَا'; $('say').title = 'لَا يُوجَدُ صَوْتٌ عَرَبِيٌّ فِي هَذَا المُتَصَفِّحِ. افْتَحِ اللَّوْحَةَ مِنْ أَيْقُونَةِ سَلْمَى، أَوْ أَضِفْ صَوْتًا عَرَبِيًّا: إِعْدَادَاتُ وِينْدُوز ← الوَقْتُ وَاللُّغَةُ ← الكَلَامُ.'; return; }
     if (speechSynthesis.speaking) { speechSynthesis.cancel(); return; }
     var box = view === 'now' ? document.querySelector('main') : $(view);
     var t = box ? box.innerText : '';
