@@ -1,6 +1,6 @@
 # Baselines and status · الخُطُوطُ المَرْجِعِيَّةُ وَالحَالَةُ
 
-*Status date / تَارِيخُ الحَالَةِ: 24 Dec 2026 · ٢٤ دِيسَمْبِرَ ٢٠٢٦ · full status and guide: [../handbook.md](../handbook.md)*
+*Status date / تَارِيخُ الحَالَةِ: 25 Dec 2026 · ٢٥ دِيسَمْبِرَ ٢٠٢٦ · full status and guide: [../handbook.md](../handbook.md)*
 
 ## Baselines · الخُطُوطُ المَرْجِعِيَّةُ
 

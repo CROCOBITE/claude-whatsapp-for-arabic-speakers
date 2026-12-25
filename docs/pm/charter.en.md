@@ -11,6 +11,8 @@ This document follows the PMI method: the charter, then the scope statement, the
 
 **Status:** the charter was approved on 19 December 2026, so Baseline 0 (WhatsApp and voice) is now the approved baseline. Every change after this goes through a change request.
 
+**Revision 2 — 25 December 2026 · CrocoBite LLC.** Two baselines were added (B5 and B6), and change requests CR-02 to CR-18 were approved. The sections below are updated; the original text is kept where it still holds.
+
 ## Five baselines in three months
 
 Each baseline is a separate release that is approved on its own. We do not start a baseline until the one before it is approved.
@@ -22,6 +24,8 @@ Each baseline is a separate release that is approved on its own. We do not start
 | B2 | Meta apps | Instagram and the rest of Meta's apps. |
 | B3 | Google apps | Gmail, Google Chat and similar. |
 | B4 | Any channel | From anywhere, through an API or an MCP connector. |
+| **B5** | Salma from anywhere (**approved 23 Dec, in parallel with B0; go-live 18 Jan 2027**) | `whatsupsalma.crocobite.com`. Data stays on the home PC; an Egyptian VPS is an encrypted doorway only; Face ID sign-in (CR-13). |
+| **B6** | Salma at work (**approved 24 Dec, in parallel; go-live 18 Jan 2027**) | The tasks and prepared replies beside WhatsApp Web: a Chrome extension in developer mode, or the screen's tasks tab with no install (CR-17). |
 
 > **Note for B1 and B2.** Meta does not open its official API for messages on personal accounts: Messenger is open for Pages, and Instagram for business accounts. The three-model team will research this before B1, and then you decide.
 
@@ -158,11 +162,35 @@ R = responsible, A = accountable, C = consulted, I = informed.
 - *Option B:* move all storage to Postgres. Effort ≈ 60, risk ≈ 55, because every read site is rewritten.
 - *Decision:* **Option A, in Baseline 1 with Messenger.** The Baseline 0 date does not change.
 
+**CR-02 to CR-18 (20–25 Dec 2026), all approved by the owner.** Each one was logged with its effect on effort and risk, and a design was shown before any code.
+
+| CR | Date | What | Baseline |
+|---|---|---|---|
+| CR-02 | 21 Dec | Windows installer and control panel | B0 |
+| CR-03 | 21 Dec | Android app, logged only | after B0 |
+| CR-04 / 05 | 21 Dec | Message archive; the brain reads all chats | B0 |
+| CR-06 / 07 / 08 | 22 Dec | Short TV address + PIN; Salma speaks on the TV; the screen on a phone | B0 |
+| CR-09 | 22 Dec | Groups, status posts, mind map | B0 |
+| CR-10 / 11 / 12 | 22 Dec | Easy update, phone QR, phone controls | B0 |
+| CR-13 | 23 Dec | New baseline B5: Salma from anywhere | B5 |
+| CR-14 | 23 Dec | The screen's archive tab (7 days, a PIN, and the PIN again for each chat) | B0 |
+| CR-15 | 24 Dec | Task clarifier for the person who assigns tasks (10 training days per person) | B0 / B6 |
+| CR-16 | 24 Dec | A wrong PC clock no longer breaks Salma | B0 |
+| CR-17 | 24 Dec | New baseline B6: Salma at work | B6 |
+| CR-18 | 25 Dec | An easy panel for older users; no black window | B0 |
+
+Releases so far: Windows **1.24.0, 1.24.1, 1.24.2, 1.25.0**.
+
 ## Recorded decisions
 
 1. **Approval:** you approved the charter on 19 Dec 2026.
 2. **Priority:** Salma's oratory voice first; no Telegram for now.
 3. **Skills:** from anywhere on GitHub, provided the licence is MIT-compatible.
-4. **Budget:** not defined yet.
+4. **Budget:** not defined yet; the VPS for B5 was bought on 24 Dec.
+5. **B5 in parallel with B0** (23 Dec). The PC keeps the data; the VPS is in Egypt (Link Datacenter); Face ID sign-in, with a password plus recovery codes as fallback.
+6. **CR-15:** every message to the task assigner is a draft for 10 training days per person; group replies go to the group (24 Dec).
+7. **No Chrome Web Store** (24 Dec): the extension runs in developer mode, or through the screen's tasks tab.
+8. **B0 scope freeze until the 1 Jan review** (retrospective of 24 Dec), lifted by the owner only for CR-18.
+9. **Maintainer:** CrocoBite LLC (25 Dec).
 
-*Document dated 19 December 2026, approved the same day. Open source under the MIT licence. Built on the plan page and the research results.*
+*Document dated 19 December 2026, approved the same day; revision 2 on 25 December 2026. Open source under the MIT licence. Built on the plan page and the research results.*

@@ -1,6 +1,6 @@
 # Next session: start here · ابْدَأْ مِنْ هُنَا
 
-*Written at the end of the 24 Dec 2026 session. Read this first, then [../handbook.md](../handbook.md).*
+*Updated 25 Dec 2026 (Windows 1.25.0 published: easy panel, no black window). Read this first, then [../handbook.md](../handbook.md).*
 
 ## Where things stand
 - **`main` holds everything.** Windows **1.24.1** is published (`windows-preview`, commit `632fb48`). Tests: 250 main + 17 gateway, all pass.

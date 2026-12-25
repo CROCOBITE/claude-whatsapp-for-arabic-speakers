@@ -7,7 +7,7 @@ import datetime as dt, html
 
 D = dt.date
 START, END = D(2026, 12, 19), D(2027, 1, 20)
-TODAY = D(2026, 12, 23)
+TODAY = D(2026, 12, 25)
 # (id, phase, en, ar, start, end, state, critical)  state: done / now / plan
 T = [
  ('P0', 'B0', 'Research and plan', 'البَحْثُ وَالخُطَّةُ', D(2026,12,19), D(2026,12,19), 'done', True),
@@ -15,9 +15,10 @@ T = [
  ('P2', 'B0', 'Windows installer and control panel (CR-02)', 'مُثَبِّتُ وِينْدُوز وَاللَّوْحَةُ', D(2026,12,21), D(2026,12,21), 'done', True),
  ('P3', 'B0', 'Archive, short TV address, Salma on TV, phone (CR-04…08)', 'الأَرْشِيفُ وَالتِّلْفَازُ وَالهَاتِفُ', D(2026,12,21), D(2026,12,22), 'done', False),
  ('P4', 'B0', 'First device test on the PC (Cowork)', 'أَوَّلُ تَجْرِبَةٍ عَلَى الحَاسُوبِ', D(2026,12,22), D(2026,12,22), 'done', True),
- ('P5', 'B0', 'Groups, status, mind map (CR-09) · update, QR, phone controls (CR-10…12)', 'المَجْمُوعَاتُ وَالتَّحْدِيثُ وَQR', D(2026,12,22), D(2026,12,23), 'now', True),
- ('P6', 'B0', 'Merge PRs 5, 6, 7 and build the new installer', 'دَمْجُ ٥ وَ٦ وَ٧ وَبِنَاءُ نُسْخَةٍ', D(2026,12,24), D(2026,12,24), 'plan', True),
- ('P7', 'B0', 'Install on the PC; device tests T1–T9 on TV and iPhone', 'التَّثْبِيتُ وَتَجَارِبُ الأَجْهِزَةِ', D(2026,12,25), D(2026,12,31), 'plan', True),
+ ('P5', 'B0', 'Groups, status, mind map (CR-09) · update, QR, phone controls (CR-10…12)', 'المَجْمُوعَاتُ وَالتَّحْدِيثُ وَQR', D(2026,12,22), D(2026,12,23), 'done', True),
+ ('P6', 'B0', 'Archive, task clarifier, clock fix (CR-14…16); merge all PRs; releases 1.24.0–1.24.2', 'الأَرْشِيفُ وَالمَهَامُّ وَالسَّاعَةُ وَالإِصْدَارَاتُ', D(2026,12,23), D(2026,12,25), 'done', True),
+ ('P6b', 'B0', 'Easy panel for older users, no black window (CR-18) · 1.25.0', 'اللَّوْحَةُ السَّهْلَةُ لِكِبَارِ السِّنِّ', D(2026,12,25), D(2026,12,25), 'done', False),
+ ('P7', 'B0', 'Install on the PC (1.24.1 done by Cowork); device tests T1–T9 on TV and iPhone', 'التَّثْبِيتُ وَتَجَارِبُ الأَجْهِزَةِ', D(2026,12,24), D(2026,12,31), 'now', True),
  ('M1', 'B0', 'Review gate', 'مُرَاجَعَةُ المَرْحَلَةِ', D(2027,1,1), D(2027,1,1), 'plan', True),
  ('P8', 'B0', 'Fixes from the tests; free brain options review (28 Dec)', 'الإِصْلَاحَاتُ', D(2027,1,2), D(2027,1,10), 'plan', True),
  ('P9', 'B0', 'Owner acceptance', 'قَبُولُ المَالِكِ', D(2027,1,11), D(2027,1,14), 'plan', True),
@@ -34,7 +35,7 @@ T = [
  ('X0', 'B6', 'B6 approved (CR-17): Chrome extension instead of TV and phone at work', 'اعْتِمَادُ الخَطِّ ٦: إِضَافَةُ كُرُومْ', D(2026,12,24), D(2026,12,24), 'done', True),
  ('X1', 'B6', 'Extension code and tests: device key, tasks feed, side panel, fill the box', 'كُودُ الإِضَافَةِ وَاخْتِبَارَاتُهَا', D(2026,12,24), D(2026,12,24), 'done', True),
  ('X2', 'B6', 'Developer-mode test on the work PC with WhatsApp Web (owner)', 'تَجْرِبَتُهَا عَلَى حَاسُوبِ العَمَلِ', D(2026,12,27), D(2026,12,29), 'plan', False),
- ('X3', 'B6', 'Web Store: developer account, listing, privacy page, review (days)', 'مَتْجَرُ كُرُومْ وَالمُرَاجَعَةُ', D(2026,12,27), D(2027,1,9), 'plan', False),
+ ('X3', 'B6', 'No Web Store (owner decision): tasks tab on the screen, copy and paste (no install)', 'بَدِيلُ المَتْجَرِ: تَبْوِيبُ المَهَامِّ', D(2026,12,24), D(2026,12,24), 'done', False),
  ('X4', 'B6', 'Live through B5: device key, real tasks feed at work', 'التَّشْغِيلُ عَبْرَ الخَطِّ ٥', D(2027, 1, 6), D(2027, 1, 8), 'plan', True),
  ('X5', 'B6', 'Owner acceptance at work (after B0 sign-off)', 'قَبُولُ المَالِكِ فِي العَمَلِ', D(2027,1,16), D(2027,1,17), 'plan', True),
  ('M4', 'B6', 'B6 go-live', 'تَشْغِيلُ الخَطِّ ٦', D(2027,1,18), D(2027,1,18), 'plan', True),
