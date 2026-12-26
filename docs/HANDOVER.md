@@ -91,7 +91,7 @@ Full findings and accepted risks: [security-review-2026-12-25.md](security-revie
 - **B0** (WhatsApp, voice, TV, Siri): built. Device tests T1–T9 are pending. Review **1 Jan**, sign-off **15 Jan 2027**.
 - **B5** (`whatsupsalma.crocobite.com`): gate, tunnel, Caddy and G1 checks are ready, and the VPS is bought. **Deploy Sun 27 Dec** (`deploy/README.md`). Go-live **18 Jan**.
 - **B6** (work): the Chrome extension (developer mode), the screen's «📋 المَهَامُّ» tab, and the swipe app. No Web Store, by the owner's decision.
-- **The owner's PC:** Cowork installed **1.26.1** unattended on 26 Dec (most checks passed). The 1.26.2 update prompt is `handoffs/2026-12-26-cowork-unattended-1.26.2.md`; its report `salma-1.26.2-report.md` is expected. **Owner steps open:** network to **Private** (Windows blocks the TV and phone), Claude desktop sign-in (for log counts), TV, iPhone and Android tests.
+- **The owner's PC:** Cowork installed **1.26.1** unattended on 26 Dec (most checks passed). The 1.26.2 update prompt is `handoffs/2026-12-26-cowork-unattended-1.26.2.md`; its report `salma-1.26.2-report.md` is expected. **Owner steps open:** Claude desktop sign-in (for log counts), TV, iPhone and Android tests.
 - **Blockers:** no brain-model key yet (decide 28 Dec), so CR-15 questions and the app's "shorter" and "clarify" can't run for real.
 - **The CR register** is `pm/status.md`. The latest are CR-18 (easy panel), CR-19 (dark/light and read-aloud) and CR-20 (swipe app, PWA).
 
