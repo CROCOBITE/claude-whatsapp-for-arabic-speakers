@@ -23,7 +23,7 @@ Roles:
 | Item | Owner | Due |
 |---|---|---|
 | ✅ Cowork's unattended test of 1.26.1: passed; 2 defects fixed in 1.26.2 | QA (Cowork) | 26 Dec |
-| Owner steps from the Cowork report: network to **Private**, Claude desktop sign-in (for log counts), ~~PC clock~~ (✅ 26 Dec), then B9, C10–C14, C2b, C3b–C3f | Product Owner | before 31 Dec |
+| Owner steps from the Cowork report: ~~network to Private~~ (✅ 26 Dec), Claude desktop sign-in (for log counts), ~~PC clock~~ (✅ 26 Dec), then B9, C10–C14, C2b, C3b–C3f | Product Owner | before 31 Dec |
 | Device tests T1–T9 on the TV and iPhone, plus the swipe app on Android | Product Owner + QA | 31 Dec |
 
 ## 📋 To do (sprint backlog)
