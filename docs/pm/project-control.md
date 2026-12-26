@@ -94,7 +94,7 @@ This is the single reference for **baselines, milestones, the timeline, change r
 | I4 | Cowork report on 1.26.x | 25 Dec | QA | ✅ Received 26 Dec: 1.26.1 installed (update in 3 min 13 s), WhatsApp stayed linked; 2 defects fixed in 1.26.2; owner steps left (below) |
 | I7 | PC network set to **Public**: Windows blocks the TV and phone | 26 Dec | PO | Open: set it to Private before device tests |
 | I8 | No draft since 24 Dec 19:27 (digests continue); cause unknown without `daemon.log`, likely no model attached | 26 Dec | PO + SM | Open: check the log after the Claude desktop sign-in; linked to I1 |
-| I9 | PC clock exactly 24 h slow (Salma corrects for it) | 26 Dec | PO | Open: set the clock |
+| I9 | PC clock exactly 24 h slow (Salma corrects for it) | 26 Dec | PO | ✅ Fixed by the owner, 26 Dec |
 | I5 | PMO work must move to a private repository | 25 Dec | PO + SM | Open: 27 Dec |
 | I6 | Device tests T1–T9 not run | 22 Dec | PO + QA | Open: 31 Dec |
 
